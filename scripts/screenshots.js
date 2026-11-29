@@ -8,7 +8,7 @@
  * to Dark, the note after leaving the screen mid-practice, and the big
  * practice display (Settings → Appearance → Practice display: Big), and calls
  * said as rotation names (the setting, a named call, the stats naming them, and
- * a preset of your own that keeps the names).
+ * a preset of your own that keeps the names, and fives & sixes for rifle/sabre).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -407,6 +407,19 @@ async function main() {
     await rot.page.waitForTimeout(200);
     await shot(rot.page, '39-preset-rotation-names');
     await rot.context.close();
+
+    // Fives & sixes on (rifle/sabre): two more names after the quad, and the warning that
+    // "fives" sounds like the count five that Quads 155 still calls.
+    const rifle = await open('light');
+    await rifle.page.getByTestId('go-to-settings').click();
+    await rifle.page.waitForTimeout(600);
+    await rifle.page.getByRole('radio', { name: /Say calls as rotations/ }).click();
+    await rifle.page.getByRole('switch', { name: 'Fives & sixes' }).click();
+    await rifle.page.getByTestId('sounds-alike-note').waitFor({ timeout: 5_000 });
+    await scrollTo(exact(rifle.page, 'Quad'));
+    await rifle.page.waitForTimeout(200);
+    await shot(rifle.page, '40-fives-sixes');
+    await rifle.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {

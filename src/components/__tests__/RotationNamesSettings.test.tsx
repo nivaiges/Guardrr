@@ -98,3 +98,38 @@ describe('<RotationNamesSettings>', () => {
     expect(screen.getByText('One name needs a longer phrase.')).toBeOnTheScreen();
   });
 });
+
+describe('<RotationNamesSettings> fives & sixes', () => {
+  const ROTATIONS_ON: State = { ...COUNTS, naming: 'rotations' };
+
+  it('adds Fives and Sixes after the quad, and removes them again', async () => {
+    const states: State[] = [];
+    await render(<Harness initial={ROTATIONS_ON} onState={(s) => states.push(s)} />);
+    expect(screen.queryByLabelText(/^Fives:/)).toBeNull();
+    expect(screen.getByText(/Rifle and sabre/)).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Fives & sixes'), 'valueChange', true);
+    expect(states.at(-1)?.map).toEqual({ ...DEFAULT_ROTATION_MAP, fives: 4, sixes: 4.5 });
+    expect(screen.getByLabelText('Fives: 4')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Sixes: 4&')).toBeOnTheScreen();
+    // The quad now stops before the fives.
+    expect(screen.getByLabelText('Quad later').props.accessibilityState.disabled).toBe(true);
+    await fireEvent(screen.getByLabelText('Fives & sixes'), 'valueChange', false);
+    expect(states.at(-1)?.map).toEqual(DEFAULT_ROTATION_MAP);
+    expect(screen.queryByLabelText(/^Sixes:/)).toBeNull();
+  });
+
+  it('warns when "fives" and a spoken "five" are both called', async () => {
+    const rifle = { ...DEFAULT_ROTATION_MAP, fives: 4, sixes: 4.5 };
+    await render(<Harness initial={{ ...ROTATIONS_ON, map: rifle }} />);
+    // Quads 155 still calls 5, said "five".
+    expect(screen.getByTestId('sounds-alike-note')).toHaveTextContent(/"Fives" sounds like "5"/);
+    await fireEvent.press(screen.getByTestId('use-rotation-calls'));
+    expect(screen.queryByTestId('sounds-alike-note')).toBeNull();
+  });
+
+  it("can't be turned on when the quad is already at the end", async () => {
+    const late = { single: 29, double: 30, triple: 31, quad: 31.5 };
+    await render(<Harness initial={{ ...ROTATIONS_ON, map: late }} />);
+    expect(screen.getByLabelText('Fives & sixes').props.disabled).toBe(true);
+  });
+});

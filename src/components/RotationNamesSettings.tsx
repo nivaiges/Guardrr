@@ -2,6 +2,7 @@
  * Settings → Calls → "Say calls as": counts ("two and") or rotation names
  * ("double"). With rotations, each name gets a stepper for the count it's
  * caught on, and "Use these calls" practices only the named calls.
+ * "Fives & sixes" adds the two rifle/sabre names after the quad.
  */
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -11,24 +12,28 @@ import {
   CallNaming,
   DEFAULT_CALL_NAMING,
   DEFAULT_ROTATION_MAP,
-  ROTATIONS,
   ROTATION_CALL_CHOICES,
   RotationMap,
   TossSettings,
   callLabel,
   callNamingLabel,
+  canAddExtraRotations,
   displayLabelForCall,
+  hasExtraRotations,
   rotationCalls,
   rotationChoiceIndex,
   rotationChoiceLimits,
   rotationLabel,
+  rotationsIn,
+  soundsLikeCountNote,
   unnamedCallsNote,
   usesRotationCalls,
+  withExtraRotations,
   withRotationCalls,
   withRotationChoice,
 } from '../engine';
 import { Theme, themed, useTheme } from '../theme';
-import { Segmented, Stepper } from './controls';
+import { Segmented, Stepper, Toggle } from './controls';
 
 export interface RotationNamesSettingsProps {
   naming: CallNaming | undefined;
@@ -54,7 +59,10 @@ export function RotationNamesSettings({
   const named = rotationCalls(map, settings.phraseLength);
   const using = usesRotationCalls(settings, map);
   const unnamed = naming === 'rotations' ? unnamedCallsNote(settings, map, callLabel) : null;
-  const longer = ROTATIONS.length - named.length;
+  const names = rotationsIn(map);
+  const longer = names.length - named.length;
+  const extras = hasExtraRotations(map);
+  const soundsAlike = naming === 'rotations' ? soundsLikeCountNote(settings, map, callLabel) : null;
   return (
     <View testID="rotation-names">
       <Segmented<CallNaming>
@@ -77,7 +85,7 @@ export function RotationNamesSettings({
             Set the count each toss is caught on at your tempo. The voice says the name, the screen
             still shows the catch count.
           </Text>
-          {ROTATIONS.map((rotation) => {
+          {names.map((rotation) => {
             const { min, max } = rotationChoiceLimits(map, rotation);
             const name = rotationLabel(rotation);
             return (
@@ -93,6 +101,17 @@ export function RotationNamesSettings({
               />
             );
           })}
+          <Toggle
+            label="Fives & sixes"
+            value={extras}
+            onChange={(on) => onChange(naming, withExtraRotations(map, on))}
+            disabled={!extras && !canAddExtraRotations(map)}
+          />
+          {!extras ? (
+            <Text style={styles.note}>
+              Rifle and sabre: add five- and six-rotation tosses after the quad.
+            </Text>
+          ) : null}
           <Pressable
             style={({ pressed }) => [
               styles.button,
@@ -116,6 +135,13 @@ export function RotationNamesSettings({
               {longer === 1 ? 'One name needs' : `${longer} names need`} a longer phrase.
             </Text>
           ) : null}
+          {soundsAlike ? (
+            <View style={styles.warningBox} accessibilityLiveRegion="polite">
+              <Text style={styles.warning} testID="sounds-alike-note">
+                {soundsAlike}
+              </Text>
+            </View>
+          ) : null}
           {unnamed ? (
             <Text style={styles.note} testID="unnamed-calls-note">
               {unnamed}
@@ -130,6 +156,14 @@ export function RotationNamesSettings({
 const getStyles = themed((t: Theme) =>
   StyleSheet.create({
     note: { fontSize: 14, color: t.textMuted, marginBottom: 4 },
+    warningBox: {
+      marginTop: 4,
+      marginBottom: 8,
+      padding: 12,
+      borderRadius: 12,
+      backgroundColor: t.warningBackground,
+    },
+    warning: { fontSize: 14, color: t.warningText },
     button: {
       marginTop: 4,
       marginBottom: 4,
