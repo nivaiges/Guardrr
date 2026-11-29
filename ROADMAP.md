@@ -69,7 +69,11 @@
 - [x] Rotation names: save the map with a custom preset (a quad's count changes with the tempo) —
       a preset saved with **Say calls as: Rotations** keeps the names and brings them back;
       "Save rotation names to …" when the map moves.
-- [ ] Rotation names: optionally "fives" / "sixes" for rifle and sabre.
+- [x] Rotation names: optionally "fives" / "sixes" for rifle and sabre — Settings → Calls →
+      Rotations → **Fives & sixes** adds two names after the quad, with a warning when "fives"
+      would be called next to a spoken "five".
+- [ ] Fives & sixes: check on device that "fives" and "sixes" are told apart from "five" / "six"
+      at 155 BPM even with the warning heeded, and whether rifle lines want "quints" instead.
 - [ ] Presets with names: check on device whether applying a preset _without_ names should switch
       back to counts (today it leaves how calls are said alone), and whether built-in presets
       like Quads 155 should carry a suggested map.
@@ -86,8 +90,9 @@
 - [x] Component tests: SessionStatsCard (totals, tally, latest, call detail) and
       SessionHistoryCard (filters, share, trends, call detail, delete/undo, clear all).
 - [x] Component tests: VoicePicker, AppearanceSettings, CountOffWordsField.
-- [ ] Component tests for SettingsPanel; then App-level flows (Start/Stop with fake timers and
-      mocked audio/speech).
+- [x] Component tests for SettingsPanel (tempo, phrase, count-off, rotation names, call buzz,
+      previews locked while practicing, live note, warnings).
+- [ ] App-level component flows (Start/Stop with fake timers and mocked audio/speech).
 - [ ] Accessibility: the Segmented and preset "radio" chips pass `selected` (plus `aria-checked`);
       check on device whether TalkBack reads them as "selected" or wants `checked` for radios.
 - [x] Display: a larger count for propping the phone up across the floor — Settings → Appearance →

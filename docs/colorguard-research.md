@@ -68,6 +68,13 @@ a single depends on height and tempo. Guardrr's calls are **count-based**
    Calls → Say calls as: Rotations), defaulting to The DrillMaster's single 2,
    double "2 and", triple 3, quad "3 and"; the voice then says the name and the
    screen keeps the catch count.
+7. **"Fives" and "sixes" are an opt-in pair** (since 2026-11-29). The glossary
+   lists them as rifle/sabre vocabulary; flag lines rarely throw them, so they
+   stay off unless the performer turns on Settings → Calls → Rotations →
+   **Fives & sixes**. They're spoken in the plural as guards say them
+   ("fives"), which is close to the count "five" — so the app warns when a
+   picked call is still said as "five"/"five and" (or "six"/"six and") next to
+   a named fives/sixes, and suggests naming those calls or leaving them out.
 
 ## Sources
 

@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026-11-29
+
+### Added
+
+- **Fives & sixes for rifle and sabre** (roadmap: "Rotation names: optionally fives / sixes").
+  Settings → Calls → **Say calls as: Rotations** now has a **Fives & sixes** switch. On, two
+  more steppers appear after the quad — **Fives** and **Sixes**, starting on the next two calls
+  after the quad (4 and 4& on the default map) — and the voice says "fives" / "sixes" for them.
+  **Use these calls** includes them; stats, History, the CSV and presets that keep rotation
+  names all carry them like the other names.
+- **"Sounds alike" warning.** With fives/sixes on, if a picked call is still said as a count
+  that sounds like one of them ("five", "five and", "six", "six and"), a warning box says so:
+  _"Fives" sounds like "5". Name those calls or leave them out to keep the calls apart._
+  (Quads 155 calls 5, so you'll see it straight away; **Use these calls** clears it.)
+- **SettingsPanel component tests**: BPM stepper and tap tempo, phrase length and the call's
+  count, count-off patterns and the "Your words" field, rotation names reaching the saved cue
+  options, call buzz styles and "Feel a …", previews locked while practicing, the live note and
+  "Start changes now", and the warnings box.
+- Smoke test: Fives & sixes add 4 and 4& to the named calls and are saved (125 checks). New
+  screenshot `40-fives-sixes` in the README gallery. 24 new unit and component tests (759 total).
+
+### Decisions
+
+- **A pair, off by default.** Most flag lines never throw fives or sixes; an always-on pair
+  would add two steppers and two names nobody uses. A stored map has both or neither (one alone
+  is treated as broken and falls back to the four names), so older saved maps and presets read
+  unchanged.
+- **Spoken as "fives" / "sixes"**, the plural guards use (per the glossary in
+  `docs/colorguard-research.md`), rather than "quint"/"sext". The cost is that "fives" is close
+  to "five" — hence the warning instead of silently allowing both in one drill.
+- Turning the pair on can't push the quad: if the quad already sits at the end of the longest
+  phrase (32) the switch is disabled.
+
+### To test on your phone
+
+- Turn on **Rotations → Fives & sixes**, tap **Use these calls** and practice: are "fives" and
+  "sixes" clear at 155 BPM, and do rifle performers say them that way (or "quints")?
+- Leave 5 in the calls to see the warning; does it read clearly in the yellow box?
+- Speech itself isn't verifiable headlessly; the smoke test checks the calls and saved map.
+
 ## 2026-11-28
 
 ### Added
