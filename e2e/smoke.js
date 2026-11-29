@@ -374,6 +374,26 @@ async function main() {
         .getAttribute('aria-checked')) === 'true',
     );
     await page.getByTestId('preset-delete').click();
+    // 5c3. Fives & sixes (rifle / sabre): two more names after the quad, saved.
+    await page.getByRole('switch', { name: 'Fives & sixes' }).click();
+    await page.getByTestId('use-rotation-calls').click();
+    check(
+      'Fives & sixes add 4 and 4& to the named calls',
+      await page.getByText('Calls: 2, 2 and, 3, 3 and, 4, 4 and').isVisible(),
+    );
+    const savedFives = await page
+      .waitForFunction(
+        () => {
+          const map = JSON.parse(localStorage.getItem('guardrr.settings') ?? '{}').cue?.rotationMap;
+          return map?.fives === 4 && map?.sixes === 4.5;
+        },
+        null,
+        { timeout: 3000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    check('Fives & sixes are saved with the rotation map', savedFives);
+    await page.getByRole('switch', { name: 'Fives & sixes' }).click();
     await page.getByRole('radio', { name: /Say calls as counts/ }).click();
     await page.getByRole('switch', { name: 'Include "and" calls (e.g. "2 and")' }).click();
     await page.getByTestId('call-shortcut-all').click();
