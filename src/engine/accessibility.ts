@@ -47,12 +47,13 @@ export function displayAccessibilityLabel(model: PracticeDisplay): string {
     return `Ready. ${model.beats.length}-count phrase. Press Start to practice.`;
   }
   const parts = [
-    `Count ${model.count} of ${model.beats.length}.`,
+    `Count ${model.count}${model.onAnd ? ' and' : ''} of ${model.beats.length}.`,
     sentence(spokenCallLabel(model.headline)),
     sentence(spokenCallLabel(model.detail)),
   ];
-  if (model.countsToCatch === 0.5) parts.push('Catch on the next and.');
-  else if (model.countsToCatch !== null) {
+  if (model.countsToCatch === 0.5) {
+    parts.push(model.onAnd ? 'Catch on the next count.' : 'Catch on the next and.');
+  } else if (model.countsToCatch !== null) {
     const whole = Math.floor(model.countsToCatch);
     const counts =
       whole === model.countsToCatch ? plural(whole, 'count') : `${whole} and a half counts`;

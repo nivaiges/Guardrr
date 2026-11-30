@@ -76,6 +76,10 @@ describe('displayAccessibilityLabel', () => {
     expect(displayAccessibilityLabel(displayAt(five, 33))).toContain(
       '3 and a half counts to the catch.',
     );
+    // An "and" cue (shown with "Show the and" on) says so.
+    expect(displayAccessibilityLabel(displayAt(five, 33))).toMatch(/^Count 1 and of 16\. /);
+    // On the "and" of 4, half a count before a catch on 5.
+    expect(displayAccessibilityLabel(displayAt(five, 39))).toContain('Catch on the next count.');
     expect(displayAccessibilityLabel(displayAt(five, 40))).toBe(
       'Count 5 of 16. Catch. Mark time. Toss: 5.',
     );

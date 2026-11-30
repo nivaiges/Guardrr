@@ -1,5 +1,5 @@
 import { CallSequence, DEFAULT_TOSS_SETTINGS, TossSettings } from '../announce';
-import { PracticeDisplay, practiceDisplay } from '../display';
+import { PracticeDisplay, countdownText, practiceDisplay } from '../display';
 import { CallNameOptions, PracticeCue, cueForTick } from '../practice';
 import { Rng } from '../random';
 import { DEFAULT_ROTATION_MAP } from '../rotations';
@@ -147,5 +147,38 @@ describe('practiceDisplay', () => {
     });
     expect(onCount(all, 13).phase).toBe('catch');
     expect(onCount(all, 13).detail).toBe('Release in 3 counts');
+  });
+
+  describe('on the "and"s', () => {
+    const settings: TossSettings = { ...DEFAULT_TOSS_SETTINGS, allowedTossCounts: [3] };
+    const all = displays(settings, 36);
+
+    it('flags "and" cues and keeps the count they follow', () => {
+      expect(practiceDisplay(null, settings).onAnd).toBe(false);
+      expect(onCount(all, 16)).toMatchObject({ count: 1, onAnd: false, phase: 'release' });
+      expect(onAnd(all, 16)).toMatchObject({ count: 1, onAnd: true, phase: 'in-air' });
+      // The current dot stays on the count during its "and".
+      expect(onAnd(all, 17).beats.find((b) => b.current)?.count).toBe(2);
+    });
+
+    it('counts down to the catch in halves', () => {
+      expect(countdownText(onCount(all, 17))).toBe('1 to catch');
+      expect(countdownText(onAnd(all, 16))).toBe('1½ to catch');
+      expect(countdownText(onAnd(all, 17))).toBe('½ to catch');
+      expect(countdownText(onCount(all, 18))).toBe(' ');
+    });
+  });
+});
+
+describe('countdownText', () => {
+  it.each([
+    [null, false, ' '],
+    [0.5, false, 'catch on the "and"'],
+    [0.5, true, '½ to catch'],
+    [1, false, '1 to catch'],
+    [1.5, true, '1½ to catch'],
+    [14, false, '14 to catch'],
+  ])('%p (on an "and": %p) → %p', (countsToCatch, onAnd, text) => {
+    expect(countdownText({ countsToCatch, onAnd })).toBe(text);
   });
 });

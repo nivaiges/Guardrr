@@ -107,6 +107,12 @@ export interface PracticeSettings {
   appearance: AppearancePreference;
   /** Practice display: the normal card, or big for reading across the floor (displaySize.ts). */
   displaySize: DisplaySize;
+  /**
+   * Show the "and" of every count on the practice display (an "&" beside the
+   * count, half-count countdowns); off by default: the screen then only
+   * changes on counts and on "and" catches.
+   */
+  showAnds: boolean;
 }
 
 export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
@@ -122,6 +128,7 @@ export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
   historyTempoFilter: ALL_TEMPOS,
   appearance: DEFAULT_APPEARANCE,
   displaySize: DEFAULT_DISPLAY_SIZE,
+  showAnds: false,
 };
 
 export function serializeSettings(settings: PracticeSettings): string {
@@ -211,5 +218,6 @@ export function parseStoredSettings(json: string | null | undefined): PracticeSe
     historyTempoFilter: parseTempoFilterKey(raw.historyTempoFilter),
     appearance: isAppearancePreference(raw.appearance) ? raw.appearance : DEFAULT_APPEARANCE,
     displaySize: isDisplaySize(raw.displaySize) ? raw.displaySize : DEFAULT_DISPLAY_SIZE,
+    showAnds: bool(raw.showAnds, false),
   };
 }

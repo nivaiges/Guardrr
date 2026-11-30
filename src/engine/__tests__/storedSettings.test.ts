@@ -36,6 +36,7 @@ const custom: PracticeSettings = {
   historyTempoFilter: 'tempo:155/16',
   appearance: 'dark',
   displaySize: 'big',
+  showAnds: true,
 };
 
 describe('stored settings', () => {
@@ -256,6 +257,14 @@ describe('stored settings', () => {
     expect(parse(true)).toBe('system');
     // Settings saved before the option existed follow the phone, as before.
     expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).appearance).toBe('system');
+  });
+
+  it('shows the "and"s only when asked', () => {
+    expect(DEFAULT_PRACTICE_SETTINGS.showAnds).toBe(false);
+    expect(parseStoredSettings(JSON.stringify({ showAnds: true })).showAnds).toBe(true);
+    expect(parseStoredSettings(JSON.stringify({ showAnds: 'yes' })).showAnds).toBe(false);
+    // Settings saved before the option existed keep the count-only display.
+    expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).showAnds).toBe(false);
   });
 
   it('keeps the normal practice display unless Big was chosen', () => {

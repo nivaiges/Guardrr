@@ -47,6 +47,12 @@ export interface PracticeDisplay {
   /** The current count (1-based), or null when not practicing. */
   count: number | null;
   /**
+   * The cue is the "and" after `count` (the second half of the count). The
+   * display only gets "and" cues when "Show the and" is on, or when a catch
+   * lands there.
+   */
+  onAnd: boolean;
+  /**
    * The call for the current phrase as a label ("5", "2&", or "Double" with
    * rotation names on), or null.
    */
@@ -115,6 +121,7 @@ export function practiceDisplay(
       headline: 'Ready',
       detail: 'Press Start',
       count: null,
+      onAnd: false,
       callLabel: null,
       nextCallLabel: null,
       countsToCatch: null,
@@ -167,10 +174,33 @@ export function practiceDisplay(
     headline,
     detail,
     count: cue.count,
+    onAnd: cue.subdivision > 0,
     callLabel: label,
     nextCallLabel: nextLabel,
     countsToCatch,
     countsToRelease: toRelease,
     beats: beatsFor(settings, call, cue.count),
   };
+}
+
+/** "1", "1½", "½": counts with the "and" as a half. */
+function halves(n: number): string {
+  const whole = Math.floor(n);
+  const half = n - whole >= 0.5;
+  if (!half) return String(whole);
+  return whole === 0 ? '½' : `${whole}½`;
+}
+
+/**
+ * The countdown line under the detail while the flag is in the air: "3 to
+ * catch", "1½ to catch" or "½ to catch" (on an "and", with "Show the and"
+ * on), or 'catch on the "and"' when, on a count, the catch is the very next
+ * "and". A space when there's no countdown, so the line keeps its height.
+ */
+export function countdownText(model: Pick<PracticeDisplay, 'countsToCatch' | 'onAnd'>): string {
+  const n = model.countsToCatch;
+  if (n === null) return ' ';
+  // Half a count from a count is its "and"; from an "and" it's the next count.
+  if (n === 0.5 && !model.onAnd) return 'catch on the "and"';
+  return `${halves(n)} to catch`;
 }
