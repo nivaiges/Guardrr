@@ -93,6 +93,10 @@
 - [x] Component tests for SettingsPanel (tempo, phrase, count-off, rotation names, call buzz,
       previews locked while practicing, live note, warnings).
 - [ ] App-level component flows (Start/Stop with fake timers and mocked audio/speech).
+  - [x] `usePracticeSession` flows: Start → count-in → call → release, Drop, Stop, Resume vs
+        Start, Show the "and" applied mid-session (clicks, voice, haptics, keep-awake mocked).
+  - [ ] The whole `App` (pages, buttons, History saving on Stop) — needs camera, storage and
+        speech-voice mocks.
 - [ ] Accessibility: the Segmented and preset "radio" chips pass `selected` (plus `aria-checked`);
       check on device whether TalkBack reads them as "selected" or wants `checked` for radios.
 - [x] Display: a larger count for propping the phone up across the floor — Settings → Appearance →
@@ -102,7 +106,12 @@
       and whether performers want the Toss/Next row hidden or the camera off in Big.
 - [ ] Big display: in landscape (phone on its side) the count is capped by the height; consider a
       side-by-side layout (count left, cues right) if performers prop the phone sideways.
-- [ ] Display: flash/animate on "and" ticks too (today the screen only re-renders on counts and on "and" catches).
+- [x] Display: show the "and" ticks too — Settings → Appearance → **Show the "and"**: an "&"
+      lights up beside the count on every "and", the countdown goes in halves ("1½ to catch").
+- [ ] Show the "and": check on device that re-rendering twice per count at 155 BPM doesn't make
+      the clicks or the call stutter on older Android phones (the camera preview runs too).
+- [ ] Show the "and": consider lighting the "and" in the phrase strip too (a half dot), if the "&"
+      beside the count is too small to catch in Normal size from a distance.
 - [ ] Saved settings: migrate by `version` if the stored shape ever changes (v1 today; unknown fields are ignored).
 - [x] Save past sessions (date, tosses, duration, tally) so stats survive Stop → Start and app restarts; a simple history list (History card).
 - [x] User-saved custom presets ("save current settings as…") — Presets → Save as preset…, delete with Undo, up to 12.

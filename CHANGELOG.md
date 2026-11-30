@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026-11-30
+
+### Added
+
+- **Show the "and"** (roadmap: "Display: flash on and ticks too"). Settings → Appearance →
+  **Show the "and"** (off by default, saved). With it on, an **"&"** lights up beside the big
+  count on every "and" — so "1 &" in the air for a 4& — and the countdown goes in halves:
+  "2½ to catch", "1½ to catch", "½ to catch". Useful with "and" calls (3&, 4&) at Quads 155,
+  where the catch lands between two numbers.
+- Screen readers: the display's label says "Count 1 and of 16." on an "and", and half a count
+  before a catch on a count it now says "Catch on the next count." (not "the next and").
+- **Hook tests for the practice session** (roadmap: "App-level component flows", first part):
+  `usePracticeSession` under fake timers with clicks, voice, haptics and keep-awake mocked —
+  Start → count-in → call ("five" on count 5) → release on count 9, Drop, Stop (stats kept,
+  keep-awake off, nothing plays after), Resume (same session, fresh count-in) vs Start, and
+  Show the "and" switched on mid-session.
+- Smoke test: Show the "and" is saved, the countdown goes in halves, and the "&" is lit on some
+  ticks and hidden on others (128 checks). Screenshots `41-show-ands-setting` and
+  `42-show-ands-in-air` in the README gallery. 20 new unit, component and hook tests (779 total).
+
+### Decisions
+
+- **Off by default.** The screen re-rendering twice per count is more work (and more visual
+  noise) than most performers need; the clicks already mark the "and"s when "and" clicks are on.
+- **No animation, just a state change**, so there's nothing for reduce-motion to turn off. The
+  "&" keeps its room (invisible) on counts, mirrored on the left, so the number never shifts
+  sideways twice a count.
+- The phrase strip doesn't change on the "and": the current dot stays on its count. The "&" is a
+  third the size of the count, so it grows with the Big display.
+- Screenshot `42` freezes the page clock (Playwright `page.clock`) and steps it to an "and" in the
+  air, because an "and" lasts less than 0.2 s at 155 BPM.
+
+### To test on your phone
+
+- Settings → Appearance → **Show the "and"**, then practice Quads 155: is the "&" readable at a
+  glance, and does the screen keep up with 155 BPM without the clicks or the call stuttering
+  (especially on Android with the camera on)?
+- Is "½ to catch" useful, or would you rather the countdown stay in whole counts with the "&"?
+- Rendering is verified in the web build; smoothness on a real phone is not.
+
 ## 2026-11-29
 
 ### Added
