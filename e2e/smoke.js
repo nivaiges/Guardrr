@@ -1073,6 +1073,55 @@ async function main() {
     );
     await now.close();
 
+    // 5d'. Show the "and": the "&" lights up beside the count and the countdown goes in halves.
+    const ands = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ands.addInitScript(instrument);
+    const andsPage = await ands.newPage();
+    andsPage.on('pageerror', (e) => errors.push(`pageerror (show ands): ${e.message}`));
+    await andsPage.goto(base);
+    await andsPage.getByTestId('go-to-settings').click();
+    await andsPage.getByRole('switch', { name: 'Show the "and"' }).click();
+    const savedAnds = await andsPage
+      .waitForFunction(
+        () => JSON.parse(localStorage.getItem('guardrr.settings') ?? '{}').showAnds === true,
+        null,
+        { timeout: 3000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    check('Show the "and" is saved', savedAnds);
+    await andsPage.getByTestId('go-to-practice').click();
+    await andsPage.getByRole('button', { name: 'Start practice' }).click();
+    // A half-count countdown lasts one tick, so poll every frame (waitFor polls slower).
+    const halfCountdown = await andsPage
+      .waitForFunction(
+        () =>
+          [...document.querySelectorAll('div')].some((d) => /^\d*½ to catch$/.test(d.textContent)),
+        null,
+        { polling: 'raf', timeout: (COUNT_IN + 6) * MS_PER_COUNT },
+      )
+      .then(() => true)
+      .catch(() => false);
+    check('with Show the "and", the countdown goes in halves', halfCountdown);
+    // Sample the "&" for a few counts: it is shown on some ticks and hidden on others.
+    const andOpacities = new Set();
+    for (let i = 0; i < 12; i++) {
+      andOpacities.add(
+        await andsPage
+          .getByTestId('display-and')
+          .evaluate((el) => getComputedStyle(el).opacity)
+          .catch(() => 'missing'),
+      );
+      await andsPage.waitForTimeout(MS_PER_COUNT / 4);
+    }
+    check(
+      'the "&" beside the count lights on the "and"s only',
+      andOpacities.has('1') && andOpacities.has('0'),
+      [...andOpacities].join(', '),
+    );
+    await andsPage.getByRole('button', { name: 'Stop practice' }).click();
+    await ands.close();
+
     // 5e. Leaving the screen stops the session and says so (timers pause in the background).
     const away = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await away.addInitScript(instrument);

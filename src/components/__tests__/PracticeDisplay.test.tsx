@@ -19,10 +19,10 @@ import { PracticeDisplay } from '../PracticeDisplay';
 const FIVES: TossSettings = { ...DEFAULT_TOSS_SETTINGS, allowedTossCounts: [5] };
 
 /** The display model on 0-based count `countIndex` (on the count, not its "and"). */
-function modelAt(countIndex: number, settings: TossSettings = FIVES): DisplayModel {
+function modelAt(countIndex: number, settings: TossSettings = FIVES, onAnd = false): DisplayModel {
   const calls = new CallSequence(settings, () => 0);
   let cue = null;
-  for (let tick = 0; tick <= countIndex * 2; tick++)
+  for (let tick = 0; tick <= countIndex * 2 + (onAnd ? 1 : 0); tick++)
     cue = cueForTick(
       { tick, countIndex: Math.floor(tick / 2), subdivision: tick % 2 },
       settings,
@@ -108,5 +108,33 @@ describe('<PracticeDisplay>', () => {
     expect(
       flat(screen.getByLabelText(displayAccessibilityLabel(model)).props.style).backgroundColor,
     ).toBe(darkTheme.phase.release);
+  });
+
+  describe('with "Show the and"', () => {
+    it('has no "&" unless asked', async () => {
+      await render(<PracticeDisplay model={modelAt(16, FIVES, true)} />);
+      expect(screen.queryByTestId('display-and')).toBeNull();
+    });
+
+    it('lights the "&" on an "and" and counts down in halves', async () => {
+      await render(<PracticeDisplay model={modelAt(16, FIVES, true)} showAnds />);
+      expect(screen.getByTestId('display-count')).toHaveTextContent('1');
+      expect(flat(screen.getByTestId('display-and').props.style).opacity).toBeUndefined();
+      expect(screen.getByText('3½ to catch')).toBeOnTheScreen();
+    });
+
+    it('keeps the "&" room on a count, invisible, so the count stays put', async () => {
+      await render(<PracticeDisplay model={modelAt(17)} showAnds />);
+      expect(flat(screen.getByTestId('display-and').props.style).opacity).toBe(0);
+      expect(screen.getByText('3 to catch')).toBeOnTheScreen();
+    });
+
+    it('sizes the "&" to a third of the count', async () => {
+      const metrics = displayMetrics('big', 390, 844);
+      await render(<PracticeDisplay model={modelAt(17)} metrics={metrics} showAnds />);
+      expect(flat(screen.getByTestId('display-and').props.style).fontSize).toBe(
+        Math.round(metrics.countFontSize / 3),
+      );
+    });
   });
 });

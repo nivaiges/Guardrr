@@ -17,7 +17,10 @@ import { PracticeSession, createPracticeSession } from './session';
 
 export interface PracticeSessionState {
   running: boolean;
-  /** Latest cue on a count (not updated on silent "and" ticks unless something happens). */
+  /**
+   * Latest cue: every count, an "and" when a catch lands on it, and every
+   * "and" when `showAnds` is on.
+   */
   cue: PracticeCue | null;
   /** Stats of the current run, or of the last one after Stop (reset on Start). */
   stats: SessionStats;
@@ -60,6 +63,8 @@ export function usePracticeSession(
   voiceRate?: number,
   /** Voice identifier (already checked against the phone's voices); undefined = system default. */
   voice?: string,
+  /** Re-render on every "and" too (the display shows them); applies from the next tick. */
+  showAnds = false,
 ): PracticeSessionState {
   const [running, setRunning] = useState(false);
   const [cue, setCue] = useState<PracticeCue | null>(null);
@@ -68,6 +73,7 @@ export function usePracticeSession(
   const session = useRef<PracticeSession | null>(null);
   const clicks = useRef<ClickPlayer | null>(null);
   const bpmRef = useRef(bpm);
+  const showAndsRef = useRef(showAnds);
   const [activeSettings, setActiveSettings] = useState(settings);
   const [pendingChange, setPendingChange] = useState<PendingSettingsChange | null>(null);
   const [nextCountIndex, setNextCountIndex] = useState(0);
@@ -95,6 +101,10 @@ export function usePracticeSession(
       clicks.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    showAndsRef.current = showAnds;
+  }, [showAnds]);
 
   useEffect(() => {
     bpmRef.current = bpm;
@@ -155,8 +165,9 @@ export function usePracticeSession(
           // re-renders when something was counted.
           const now = performance.now();
           setStats((prev) => recordCue(prev, c, now));
-          // Re-render on counts, and on an "and" only when a catch lands there.
-          if (c.subdivision === 0 || c.catch) setCue(c);
+          // Re-render on counts, and on an "and" only when a catch lands there
+          // (or on every "and" when the display shows them).
+          if (c.subdivision === 0 || c.catch || showAndsRef.current) setCue(c);
           if (c.subdivision === 0) {
             setNextCountIndex((n) => n + 1);
             syncFromSession(s);

@@ -13,7 +13,7 @@ import {
   displaySizeNote,
 } from '../engine';
 import { Theme, themed, useTheme } from '../theme';
-import { Segmented } from './controls';
+import { Segmented, Toggle } from './controls';
 
 /**
  * Settings → Appearance: follow the phone's light/dark setting, or force
@@ -24,11 +24,16 @@ export function AppearanceSettings({
   onChange,
   displaySize,
   onDisplaySizeChange,
+  showAnds = false,
+  onShowAndsChange,
 }: {
   value: AppearancePreference;
   onChange: (value: AppearancePreference) => void;
   displaySize: DisplaySize;
   onDisplaySizeChange: (value: DisplaySize) => void;
+  /** Show every "and" on the practice display; the toggle is hidden without a handler. */
+  showAnds?: boolean;
+  onShowAndsChange?: (value: boolean) => void;
 }) {
   const styles = getStyles(useTheme());
   const systemScheme = useColorScheme();
@@ -62,6 +67,16 @@ export function AppearanceSettings({
       <Text style={styles.note} testID="display-size-note">
         {displaySizeNote(displaySize)}
       </Text>
+      {onShowAndsChange ? (
+        <>
+          <Toggle label='Show the "and"' value={showAnds} onChange={onShowAndsChange} />
+          <Text style={styles.note} testID="show-ands-note">
+            {showAnds
+              ? 'An "&" lights up beside the count on every "and"; the countdown goes in halves.'
+              : 'The count changes on the numbers only (and on catches that land on an "and").'}
+          </Text>
+        </>
+      ) : null}
     </View>
   );
 }

@@ -10,14 +10,17 @@ function Harness({
   initialSize = 'normal',
   onTheme,
   onSize,
+  onShowAnds,
 }: {
   initial?: AppearancePreference;
   initialSize?: DisplaySize;
   onTheme?: (v: AppearancePreference) => void;
   onSize?: (v: DisplaySize) => void;
+  onShowAnds?: (v: boolean) => void;
 }) {
   const [theme, setTheme] = useState(initial);
   const [size, setSize] = useState(initialSize);
+  const [ands, setAnds] = useState(false);
   return (
     <AppearanceSettings
       value={theme}
@@ -29,6 +32,11 @@ function Harness({
       onDisplaySizeChange={(v) => {
         setSize(v);
         onSize?.(v);
+      }}
+      showAnds={ands}
+      onShowAndsChange={(v) => {
+        setAnds(v);
+        onShowAnds?.(v);
       }}
     />
   );
@@ -101,5 +109,31 @@ describe('<AppearanceSettings>', () => {
     );
     await fireEvent.press(screen.getByRole('radio', { name: 'Normal practice display' }));
     expect(onSize).toHaveBeenLastCalledWith('normal');
+  });
+
+  it('turns "Show the and" on and off, with a note for each', async () => {
+    scheme('light');
+    const onShowAnds = jest.fn();
+    await render(<Harness onShowAnds={onShowAnds} />);
+    const toggle = screen.getByLabelText('Show the "and"');
+    expect(toggle).toHaveProp('value', false);
+    expect(screen.getByTestId('show-ands-note')).toHaveTextContent(/numbers only/);
+    await fireEvent(toggle, 'valueChange', true);
+    expect(onShowAnds).toHaveBeenLastCalledWith(true);
+    expect(screen.getByLabelText('Show the "and"')).toHaveProp('value', true);
+    expect(screen.getByTestId('show-ands-note')).toHaveTextContent(/countdown goes in halves/);
+  });
+
+  it('hides the "and" toggle without a handler', async () => {
+    scheme('light');
+    await render(
+      <AppearanceSettings
+        value="system"
+        onChange={jest.fn()}
+        displaySize="normal"
+        onDisplaySizeChange={jest.fn()}
+      />,
+    );
+    expect(screen.queryByLabelText('Show the "and"')).toBeNull();
   });
 });

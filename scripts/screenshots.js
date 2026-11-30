@@ -8,7 +8,8 @@
  * to Dark, the note after leaving the screen mid-practice, and the big
  * practice display (Settings → Appearance → Practice display: Big), and calls
  * said as rotation names (the setting, a named call, the stats naming them, and
- * a preset of your own that keeps the names, and fives & sixes for rifle/sabre).
+ * a preset of your own that keeps the names, and fives & sixes for rifle/sabre),
+ * and "Show the and" (the setting, and the "&" lit up mid-toss).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -118,7 +119,7 @@ async function main() {
   const shots = [];
   const errors = [];
 
-  const open = async (colorScheme) => {
+  const open = async (colorScheme, { clock = false } = {}) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 2,
@@ -127,6 +128,8 @@ async function main() {
     });
     await context.addInitScript(setUp, sampleHistory(Date.now()));
     const page = await context.newPage();
+    // A controllable clock (it runs normally until paused) for moments that last one tick.
+    if (clock) await page.clock.install();
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(base);
     await page.getByRole('button', { name: 'Start practice' }).waitFor({ timeout: 20_000 });
@@ -420,6 +423,34 @@ async function main() {
     await rifle.page.waitForTimeout(200);
     await shot(rifle.page, '40-fives-sixes');
     await rifle.context.close();
+
+    // Settings → Appearance → Show the "and", then the display on an "and" mid-toss.
+    const ands = await open('light', { clock: true });
+    await ands.page.getByTestId('go-to-settings').click();
+    await ands.page.waitForTimeout(600);
+    await ands.page.getByRole('switch', { name: 'Show the "and"' }).click();
+    await scrollTo(exact(ands.page, 'Appearance'));
+    await ands.page.waitForTimeout(200);
+    await shot(ands.page, '41-show-ands-setting');
+    await ands.page.getByTestId('go-to-practice').click();
+    await ands.page.waitForTimeout(600);
+    await ands.page.getByRole('button', { name: 'Start practice' }).click();
+    await exact(ands.page, 'Release!').waitFor({ timeout: 10_000 });
+    // An "and" lasts a fraction of a second: freeze the page clock and step it to the
+    // first "and" in the air, so the screenshot can't land on the next count.
+    await ands.page.clock.pauseAt(new Date(Date.now() + 20));
+    for (let i = 0; i < 80; i++) {
+      const onAnd = await ands.page.evaluate(
+        () =>
+          getComputedStyle(document.querySelector('[data-testid="display-and"]')).opacity === '1' &&
+          [...document.querySelectorAll('div')].some((d) => / to catch$/.test(d.textContent)),
+      );
+      if (onAnd) break;
+      await ands.page.clock.runFor(10);
+    }
+    await ands.page.waitForTimeout(100);
+    await shot(ands.page, '42-show-ands-in-air');
+    await ands.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {

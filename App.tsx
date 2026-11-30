@@ -145,7 +145,7 @@ export default function App() {
     nextCountIndex,
     stop,
     toggleDrop,
-  } = usePracticeSession(bpm, settings, cueOptions, countIn, voiceRate, voice);
+  } = usePracticeSession(bpm, settings, cueOptions, countIn, voiceRate, voice, saved.showAnds);
   // Right after a release Drop marks the toss before it (see DROP_GRACE_COUNTS).
   // "Say calls as": stats and History name calls the way the voice says them.
   const callNames = useMemo(
@@ -329,7 +329,12 @@ export default function App() {
             </View>
 
             <View style={styles.displayArea}>
-              <PracticeDisplay model={display} overlay metrics={displaySizeMetrics} />
+              <PracticeDisplay
+                model={display}
+                overlay
+                metrics={displaySizeMetrics}
+                showAnds={saved.showAnds}
+              />
             </View>
 
             <View style={styles.controls}>
@@ -464,6 +469,8 @@ export default function App() {
               onChange={(next) => update((s) => ({ ...s, appearance: next }))}
               displaySize={saved.displaySize}
               onDisplaySizeChange={(next) => update((s) => ({ ...s, displaySize: next }))}
+              showAnds={saved.showAnds}
+              onShowAndsChange={(next) => update((s) => ({ ...s, showAnds: next }))}
             />
 
             <SettingsPanel

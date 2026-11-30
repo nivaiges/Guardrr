@@ -6,6 +6,7 @@ import {
   NORMAL_DISPLAY_METRICS,
   PhraseBeat,
   PracticeDisplay as DisplayModel,
+  countdownText,
   displayAccessibilityLabel,
   phraseStripLayout,
 } from '../engine';
@@ -38,12 +39,6 @@ function Beat({ beat, size }: { beat: PhraseBeat; size: number }) {
   );
 }
 
-function countdownText(model: DisplayModel): string {
-  if (model.countsToCatch === null) return ' ';
-  if (model.countsToCatch === 0.5) return 'catch on the "and"';
-  return `${model.countsToCatch} to catch`;
-}
-
 /**
  * The big count/cue display with a strip showing where you are in the phrase.
  *
@@ -55,8 +50,14 @@ export function PracticeDisplay({
   model,
   overlay = false,
   metrics = NORMAL_DISPLAY_METRICS,
+  showAnds = false,
 }: {
   model: DisplayModel;
+  /**
+   * Leave room for an "&" beside the count, shown on "and" cues. The room is
+   * kept on counts too (and mirrored on the left), so the count never shifts.
+   */
+  showAnds?: boolean;
   /** Font and dot sizes: normal, or big for across the floor (see displaySize.ts). */
   metrics?: DisplayMetrics;
   /**
@@ -73,6 +74,8 @@ export function PracticeDisplay({
   const strip = phraseStripLayout(model.beats.length, stripWidth, metrics.maxDotSize);
   const big = metrics.maxWidth === null;
   const callValue = { fontSize: metrics.callValueFontSize };
+  // The "&" is a third of the count, sitting at the count's baseline.
+  const andSize = { fontSize: Math.round(metrics.countFontSize / 3) };
   return (
     <View
       style={[
@@ -100,17 +103,29 @@ export function PracticeDisplay({
         </View>
       </View>
 
-      {/* Already huge: don't let large-text settings push it off screen. */}
-      <Text
-        style={[
-          styles.count,
-          { fontSize: metrics.countFontSize, lineHeight: metrics.countLineHeight },
-        ]}
-        maxFontSizeMultiplier={1}
-        testID="display-count"
-      >
-        {model.count ?? '–'}
-      </Text>
+      <View style={styles.countRow}>
+        {showAnds ? <Text style={[styles.and, andSize, styles.andHidden]}>{'&'}</Text> : null}
+        {/* Already huge: don't let large-text settings push it off screen. */}
+        <Text
+          style={[
+            styles.count,
+            { fontSize: metrics.countFontSize, lineHeight: metrics.countLineHeight },
+          ]}
+          maxFontSizeMultiplier={1}
+          testID="display-count"
+        >
+          {model.count ?? '–'}
+        </Text>
+        {showAnds ? (
+          <Text
+            style={[styles.and, andSize, !model.onAnd && styles.andHidden]}
+            maxFontSizeMultiplier={1}
+            testID="display-and"
+          >
+            {'&'}
+          </Text>
+        ) : null}
+      </View>
       <Text
         style={[
           styles.headline,
@@ -188,6 +203,9 @@ const getStyles = themed((t: Theme) =>
       minWidth: 40,
       fontVariant: ['tabular-nums'],
     },
+    countRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' },
+    and: { fontWeight: '800', color: t.text, marginHorizontal: 4 },
+    andHidden: { opacity: 0 },
     count: {
       fontSize: 120,
       lineHeight: 132,

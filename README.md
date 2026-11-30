@@ -86,6 +86,8 @@ back, with a **Resume** button for 30 minutes that keeps counting the same sessi
 count-in (one History entry; the time away isn't counted). The app follows the phone's light/dark appearance (or always light / always dark: Settings → Appearance).
 If the phone is propped up across the floor, Settings → Appearance → Practice display → **Big**
 roughly doubles the count and enlarges the cues so they read from a few meters away.
+Settings → Appearance → **Show the "and"** lights an "&" beside the count on every "and" (handy
+for "and" calls like 3& or 4&) and counts down to the catch in halves ("1½ to catch").
 With VoiceOver or TalkBack on, Start and Stop are announced (tempo and call count, then the
 session summary) and the big display reads its whole state when focused — but the screen reader
 never narrates counts during practice, so it can't talk over the metronome or the call.
@@ -142,6 +144,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Last session named by rotation: Triple called most, Triple (3) — every session, Latest: Triple · Quad · Triple ✗](docs/screenshots/38-rotation-stats.png) | ![Rifle 155, "said as rotations", offering Save rotation names after the quad moved](docs/screenshots/39-preset-rotation-names.png) | ![Fives on 4 and Sixes on 4& after the quad, with a warning that "Fives" sounds like the count 5](docs/screenshots/40-fives-sixes.png) |
 
+| Show the "and"                                                                                                                                         | The "&" on an "and"                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| ![Settings → Appearance → Show the "and" on: an "&" lights up on every "and", the countdown goes in halves](docs/screenshots/41-show-ands-setting.png) | ![A 4& in the air on the "and" of 1: a big "1 &", 3 to catch](docs/screenshots/42-show-ands-in-air.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript
@@ -183,7 +189,7 @@ without a phone (`scripts/morning-check.sh`):
 3. Builds the **web** version and runs `e2e/smoke.js` in headless Chromium: presses Start and
    practices for ~7 seconds, checking the tempo and drift of the clicks, the count-in, when the
    call is spoken and when the release lands, Drop / Undo drop, Stop, that settings and the session history
-   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, and that nothing logs an error. Clicks and speech are recorded, not
+   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", and that nothing logs an error. Clicks and speech are recorded, not
    played.
 
 It runs in two places: the **Morning check** GitHub workflow (summary, screenshots and logs on
