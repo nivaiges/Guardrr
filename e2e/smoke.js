@@ -1105,7 +1105,14 @@ async function main() {
     check('with Show the "and", the countdown goes in halves', halfCountdown);
     // Sample the "&" for a few counts: it is shown on some ticks and hidden on others.
     const andOpacities = new Set();
+    // And the ring in the phrase strip: one ring on an "and", none on a count.
+    const stripRings = new Set();
     for (let i = 0; i < 12; i++) {
+      stripRings.add(
+        await andsPage.evaluate(
+          () => document.querySelectorAll('[data-testid="phrase-strip-and"]').length,
+        ),
+      );
       andOpacities.add(
         await andsPage
           .getByTestId('display-and')
@@ -1118,6 +1125,11 @@ async function main() {
       'the "&" beside the count lights on the "and"s only',
       andOpacities.has('1') && andOpacities.has('0'),
       [...andOpacities].join(', '),
+    );
+    check(
+      'the current strip dot is a ring on the "and"s only',
+      stripRings.has(0) && stripRings.has(1) && stripRings.size === 2,
+      [...stripRings].join(', '),
     );
     await andsPage.getByRole('button', { name: 'Stop practice' }).click();
     await ands.close();
