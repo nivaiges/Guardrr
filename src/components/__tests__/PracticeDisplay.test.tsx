@@ -129,6 +129,22 @@ describe('<PracticeDisplay>', () => {
       expect(screen.getByText('3 to catch')).toBeOnTheScreen();
     });
 
+    it('turns the current dot into a ring on its "and"', async () => {
+      const model = modelAt(20, FIVES, true); // the "and" of count 5
+      await render(<PracticeDisplay model={model} showAnds />);
+      const holes = screen.getAllByTestId('phrase-strip-and');
+      expect(holes).toHaveLength(1);
+      // The hole is the display's background, so the dot reads as a ring.
+      expect(flat(holes[0].props.style).backgroundColor).toBe(lightTheme.phase[model.phase]);
+    });
+
+    it('keeps the current dot solid on a count, and without "Show the and"', async () => {
+      await render(<PracticeDisplay model={modelAt(20)} showAnds />);
+      expect(screen.queryByTestId('phrase-strip-and')).toBeNull();
+      await render(<PracticeDisplay model={modelAt(20, FIVES, true)} />);
+      expect(screen.queryByTestId('phrase-strip-and')).toBeNull();
+    });
+
     it('sizes the "&" to a third of the count', async () => {
       const metrics = displayMetrics('big', 390, 844);
       await render(<PracticeDisplay model={modelAt(17)} metrics={metrics} showAnds />);

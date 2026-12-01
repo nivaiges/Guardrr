@@ -12,9 +12,24 @@ import {
 } from '../engine';
 import { Theme, themed, useTheme } from '../theme';
 
-function Beat({ beat, size }: { beat: PhraseBeat; size: number }) {
+function Beat({
+  beat,
+  size,
+  andHole,
+}: {
+  beat: PhraseBeat;
+  size: number;
+  /**
+   * With "Show the and": on the current count's "and" the dot gets a hole in
+   * this color (the display's background), so it reads solid on the count and
+   * as a ring on its "and". Null: no hole.
+   */
+  andHole: string | null;
+}) {
   // The "and" marker hangs off the right edge; it grows with the dot.
   const and = Math.max(5, Math.round(size / 3));
+  // Inside the dot, so it never crowds the next one even at the smallest size.
+  const hole = Math.max(3, Math.round(size * 0.4));
   const theme = useTheme();
   const styles = getStyles(theme);
   const color = theme.marker[beat.marker ?? 'idle'];
@@ -27,6 +42,12 @@ function Beat({ beat, size }: { beat: PhraseBeat; size: number }) {
         beat.current && styles.beatCurrent,
       ]}
     >
+      {andHole !== null && beat.andCurrent && (
+        <View
+          testID="phrase-strip-and"
+          style={{ backgroundColor: andHole, width: hole, height: hole, borderRadius: hole / 2 }}
+        />
+      )}
       {beat.catchOnAnd && (
         <View
           style={[
@@ -56,6 +77,7 @@ export function PracticeDisplay({
   /**
    * Leave room for an "&" beside the count, shown on "and" cues. The room is
    * kept on counts too (and mirrored on the left), so the count never shifts.
+   * The current dot in the phrase strip turns into a ring on its "and".
    */
   showAnds?: boolean;
   /** Font and dot sizes: normal, or big for across the floor (see displaySize.ts). */
@@ -156,7 +178,12 @@ export function PracticeDisplay({
             style={[styles.stripRow, { gap: strip.gap }]}
           >
             {row.map((count) => (
-              <Beat key={count} beat={model.beats[count - 1]} size={strip.dotSize} />
+              <Beat
+                key={count}
+                beat={model.beats[count - 1]}
+                size={strip.dotSize}
+                andHole={showAnds ? theme.phase[model.phase] : null}
+              />
             ))}
           </View>
         ))}
