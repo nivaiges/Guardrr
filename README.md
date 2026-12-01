@@ -87,7 +87,8 @@ count-in (one History entry; the time away isn't counted). The app follows the p
 If the phone is propped up across the floor, Settings → Appearance → Practice display → **Big**
 roughly doubles the count and enlarges the cues so they read from a few meters away.
 Settings → Appearance → **Show the "and"** lights an "&" beside the count on every "and" (handy
-for "and" calls like 3& or 4&) and counts down to the catch in halves ("1½ to catch").
+for "and" calls like 3& or 4&), turns the current dot in the phrase strip into a ring on its
+"and", and counts down to the catch in halves ("1½ to catch").
 With VoiceOver or TalkBack on, Start and Stop are announced (tempo and call count, then the
 session summary) and the big display reads its whole state when focused — but the screen reader
 never narrates counts during practice, so it can't talk over the metronome or the call.
@@ -144,9 +145,9 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Last session named by rotation: Triple called most, Triple (3) — every session, Latest: Triple · Quad · Triple ✗](docs/screenshots/38-rotation-stats.png) | ![Rifle 155, "said as rotations", offering Save rotation names after the quad moved](docs/screenshots/39-preset-rotation-names.png) | ![Fives on 4 and Sixes on 4& after the quad, with a warning that "Fives" sounds like the count 5](docs/screenshots/40-fives-sixes.png) |
 
-| Show the "and"                                                                                                                                         | The "&" on an "and"                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| ![Settings → Appearance → Show the "and" on: an "&" lights up on every "and", the countdown goes in halves](docs/screenshots/41-show-ands-setting.png) | ![A 4& in the air on the "and" of 1: a big "1 &", 3 to catch](docs/screenshots/42-show-ands-in-air.png) |
+| Show the "and"                                                                                                                                         | The "&" on an "and"                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| ![Settings → Appearance → Show the "and" on: an "&" lights up on every "and", the countdown goes in halves](docs/screenshots/41-show-ands-setting.png) | ![A 4& in the air on the "and" of 1: a big "1 &", 3 to catch, the first strip dot a ring](docs/screenshots/42-show-ands-in-air.png) |
 
 ## Tech
 

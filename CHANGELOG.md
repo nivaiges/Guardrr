@@ -1,5 +1,40 @@
 # Changelog
 
+## 2026-12-01
+
+### Added
+
+- **The "and" in the phrase strip** (roadmap: "Show the and: consider lighting the and in the
+  phrase strip too"). With Settings → Appearance → **Show the "and"** on, the current dot in the
+  strip under the count now turns into a **ring** on every "and" — a hole in the display's color
+  in the middle of the filled dot — and is solid again on the next count. So at a glance the
+  strip says "on 5" vs "on 5 &", matching the "&" beside the big number.
+- Engine: each phrase-strip beat has `andCurrent` (the cue is that count's "and"), so the strip
+  is still drawn from the pure display model.
+- Smoke test: with Show the "and" on, the display shows exactly one ring on some ticks and none
+  on others (129 checks). Screenshot `42-show-ands-in-air` refreshed (the first dot is a ring).
+  4 new unit and component tests (783 total).
+
+### Decisions
+
+- **A ring, not a half dot between two dots.** A tick in the gap after the current dot was the
+  first idea, but the current dot is drawn 1.4× its size, which leaves 1–3 pt of gap at the
+  sizes a 16- or 32-count phrase uses on a phone — the tick would touch both dots. The hole sits
+  inside the dot, so it can't crowd anything at any strip size, and solid → ring → solid is a
+  change of shape (not just color), which reads better for color-blind performers.
+- **Only with Show the "and"**, like the "&": off by default, the strip still changes on the
+  numbers only. A catch on an "and" keeps its own little side dot; on that "and" the dot gets the
+  ring as well.
+- The hole is 40% of the dot (at least 3 pt) and takes the display's phase color, so it stays a
+  "hole" as the background changes for release / catch.
+
+### To test on your phone
+
+- Show the "and" on, Quads 155: can you tell solid from ring on the current dot from where you
+  stand, in Normal and Big? Is it more useful than the "&" or just extra flicker?
+- Try a 32-count phrase (smallest dots): is the ring still visible?
+- Rendering is verified in the web build; how it reads in a gym is not.
+
 ## 2026-11-30
 
 ### Added

@@ -110,8 +110,10 @@
       lights up beside the count on every "and", the countdown goes in halves ("1½ to catch").
 - [ ] Show the "and": check on device that re-rendering twice per count at 155 BPM doesn't make
       the clicks or the call stutter on older Android phones (the camera preview runs too).
-- [ ] Show the "and": consider lighting the "and" in the phrase strip too (a half dot), if the "&"
-      beside the count is too small to catch in Normal size from a distance.
+- [x] Show the "and": light the "and" in the phrase strip too — the current dot turns into a ring
+      (a hole in the display's color) on its "and", solid again on the next count.
+- [ ] Strip ring: check on device that the ring reads from a distance at the smallest strip size
+      (32-count phrases on a narrow phone); if not, also shrink the current dot on the "and".
 - [ ] Saved settings: migrate by `version` if the stored shape ever changes (v1 today; unknown fields are ignored).
 - [x] Save past sessions (date, tosses, duration, tally) so stats survive Stop → Start and app restarts; a simple history list (History card).
 - [x] User-saved custom presets ("save current settings as…") — Presets → Save as preset…, delete with Undo, up to 12.
