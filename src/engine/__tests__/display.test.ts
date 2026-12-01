@@ -161,6 +161,27 @@ describe('practiceDisplay', () => {
       expect(onAnd(all, 17).beats.find((b) => b.current)?.count).toBe(2);
     });
 
+    it('marks the current beat\'s "and" in the strip, and only on an "and"', () => {
+      const and = (d: PracticeDisplay) => d.beats.filter((b) => b.andCurrent).map((b) => b.count);
+      expect(and(onAnd(all, 16))).toEqual([1]);
+      expect(and(onAnd(all, 20))).toEqual([5]);
+      expect(and(onAnd(all, 31))).toEqual([16]);
+      expect(and(onCount(all, 17))).toEqual([]);
+      expect(practiceDisplay(null, settings).beats.some((b) => b.andCurrent)).toBe(false);
+    });
+
+    it('keeps the catch marker when the catch is on the current "and"', () => {
+      const s: TossSettings = { ...DEFAULT_TOSS_SETTINGS, allowedTossCounts: [2.5] };
+      const d = onAnd(displays(s, 20), 17);
+      expect(d.phase).toBe('catch');
+      expect(d.beats[1]).toMatchObject({
+        count: 2,
+        marker: 'catch',
+        catchOnAnd: true,
+        andCurrent: true,
+      });
+    });
+
     it('counts down to the catch in halves', () => {
       expect(countdownText(onCount(all, 17))).toBe('1 to catch');
       expect(countdownText(onAnd(all, 16))).toBe('1½ to catch');

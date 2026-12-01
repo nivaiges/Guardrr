@@ -36,6 +36,11 @@ export interface PhraseBeat {
   /** Count already played this phrase (not including the current one). */
   past: boolean;
   current: boolean;
+  /**
+   * The cue is this count's "and": the playhead sits between this dot and the
+   * next. Only the current beat can have it; the strip draws a half-step tick.
+   */
+  andCurrent: boolean;
 }
 
 export interface PracticeDisplay {
@@ -74,6 +79,7 @@ function beatsFor(
   settings: TossSettings,
   call: number | null,
   current: number | null,
+  onAnd = false,
 ): PhraseBeat[] {
   const announceCount = announceCountInPhrase(settings.phraseLength, settings.leadCounts);
   const catchCount = call === null ? null : Math.floor(catchPositionOf(call));
@@ -90,6 +96,7 @@ function beatsFor(
       catchOnAnd: count === catchCount && call !== null && catchesOnAnd(call),
       past: current !== null && count < current,
       current: count === current,
+      andCurrent: onAnd && count === current,
     });
   }
   return beats;
@@ -179,7 +186,7 @@ export function practiceDisplay(
     nextCallLabel: nextLabel,
     countsToCatch,
     countsToRelease: toRelease,
-    beats: beatsFor(settings, call, cue.count),
+    beats: beatsFor(settings, call, cue.count, cue.subdivision > 0),
   };
 }
 
