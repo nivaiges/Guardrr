@@ -3,7 +3,8 @@
  *
  * A custom preset has the same shape as a built-in one (tempo + toss
  * settings; sound options stay personal), plus the rotation map when it is
- * saved with calls said by name (a quad's count depends on the tempo), a
+ * saved with calls said by name (a quad's count depends on the tempo), the
+ * clicks and count-off when saved with "Keep the sounds too", a
  * name the performer typed and a
  * description generated from its settings, so it reads like the built-ins
  * on the settings screen. Saving is offered only when the settings don't
@@ -16,6 +17,13 @@ import { TossSettings, validateTossSettings } from './announce';
 import { callLabel, isValidCall } from './calls';
 import { callSetSummary, callShortcutOf, clampBpm, isCallRange } from './editSettings';
 import { PRACTICE_PRESETS, PracticePreset, tossMatchesPreset } from './presets';
+import {
+  PRESET_SOUNDS_DESCRIPTION,
+  PresetSounds,
+  parseStoredPresetSounds,
+  presetSoundsOf,
+  samePresetSounds,
+} from './presetSounds';
 import {
   RotationMap,
   isValidRotationMap,
@@ -66,10 +74,29 @@ export function describeToss(toss: TossSettings): string {
 /** Added to a preset's description when it says calls by rotation name. */
 export const ROTATION_NAMES_DESCRIPTION = 'said as rotations';
 
-/** The description shown for a custom preset: its drill, and whether it names calls. */
-export function describeCustomPreset(toss: TossSettings, rotationMap?: RotationMap): string {
-  const drill = describeToss(toss);
-  return rotationMap ? `${drill} · ${ROTATION_NAMES_DESCRIPTION}` : drill;
+/**
+ * The description shown for a custom preset: its drill, whether it names
+ * calls and whether it keeps its sounds.
+ */
+export function describeCustomPreset(
+  toss: TossSettings,
+  rotationMap?: RotationMap,
+  sounds?: PresetSounds,
+): string {
+  return [
+    describeToss(toss),
+    ...(rotationMap ? [ROTATION_NAMES_DESCRIPTION] : []),
+    ...(sounds ? [PRESET_SOUNDS_DESCRIPTION] : []),
+  ].join(' · ');
+}
+
+/**
+ * True when the preset keeps its sounds and the current clicks or count-off
+ * differ from them. A preset without sounds never differs: sounds stay
+ * personal for it.
+ */
+export function presetSoundsDiffer(settings: PracticeSettings, preset: PracticePreset): boolean {
+  return !!preset.sounds && !samePresetSounds(preset.sounds, presetSoundsOf(settings.cue));
 }
 
 /**
@@ -163,13 +190,15 @@ export interface SavePresetResult {
 /**
  * Add the current tempo and toss settings as a named preset. `nowMs` makes
  * the id (bumped if it's somehow taken), so presets keep their identity
- * across renames and app restarts.
+ * across renames and app restarts. With `keepSounds` the preset also keeps
+ * the current clicks and count-off (see presetSounds.ts).
  */
 export function saveCustomPreset(
   custom: readonly PracticePreset[],
   settings: PracticeSettings,
   name: string,
   nowMs: number,
+  keepSounds = false,
 ): SavePresetResult {
   const fail = (problem: SavePresetResult['problem']): SavePresetResult => ({
     presets: [...custom],
@@ -187,13 +216,15 @@ export function saveCustomPreset(
     allowedTossCounts: [...settings.toss.allowedTossCounts].sort((a, b) => a - b),
   };
   const rotationMap = rotationMapToSave(settings);
+  const sounds = keepSounds ? presetSoundsOf(settings.cue) : undefined;
   const saved: PracticePreset = {
     id: `${ID_PREFIX}${stamp}`,
     name: normalizePresetName(name),
-    description: describeCustomPreset(toss, rotationMap),
+    description: describeCustomPreset(toss, rotationMap, sounds),
     bpm: settings.bpm,
     toss,
     ...(rotationMap ? { rotationMap } : {}),
+    ...(sounds ? { sounds } : {}),
   };
   return { presets: [...custom, saved], saved, problem: null };
 }
@@ -234,7 +265,9 @@ export function renameCustomPreset(
 /**
  * Overwrite a custom preset with the current tempo and toss settings (same
  * name, id and place), and the rotation map when calls are said by name. A
- * preset updated while calls are said as counts keeps the names it had. Refused when the settings already match a different
+ * preset updated while calls are said as counts keeps the names it had. A
+ * preset that keeps its sounds takes the current clicks and count-off.
+ * Refused when the settings already match a different
  * preset, so the list never holds two copies of one setup.
  */
 export function updateCustomPreset(
@@ -254,17 +287,19 @@ export function updateCustomPreset(
     allowedTossCounts: [...settings.toss.allowedTossCounts].sort((a, b) => a - b),
   };
   const rotationMap = rotationMapToSave(settings) ?? custom[index].rotationMap;
+  const sounds = custom[index].sounds ? presetSoundsOf(settings.cue) : undefined;
   const changed: PracticePreset = {
     ...custom[index],
-    description: describeCustomPreset(toss, rotationMap),
+    description: describeCustomPreset(toss, rotationMap, sounds),
     bpm: clampBpm(settings.bpm),
     toss,
     ...(rotationMap ? { rotationMap: { ...rotationMap } } : {}),
+    ...(sounds ? { sounds } : {}),
   };
   return { presets: custom.map((p, i) => (i === index ? changed : p)), changed, problem: null };
 }
 
-export type PresetUpdateKind = 'tempo' | 'names' | 'settings';
+export type PresetUpdateKind = 'tempo' | 'names' | 'sounds' | 'settings';
 
 export interface PresetUpdateOffer {
   preset: PracticePreset;
@@ -272,6 +307,8 @@ export interface PresetUpdateOffer {
    * 'tempo': the settings still match the preset but the tempo moved
    * ("Save 150 BPM to …"); 'names': same settings and tempo, but calls are
    * said as rotations with a different map ("Save rotation names to …");
+   * 'sounds': same settings, tempo and names, but the preset keeps its sounds
+   * and the clicks or count-off were changed ("Save sounds to …");
    * 'settings': the settings were changed after the
    * preset was applied and now match no preset ("Update … with these").
    */
@@ -292,7 +329,8 @@ export function presetUpdateOffer(
   if (current) {
     if (!isCustomPreset(current)) return null;
     if (clampBpm(settings.bpm) !== current.bpm) return { preset: current, kind: 'tempo' };
-    return rotationNamesDiffer(settings, current) ? { preset: current, kind: 'names' } : null;
+    if (rotationNamesDiffer(settings, current)) return { preset: current, kind: 'names' };
+    return presetSoundsDiffer(settings, current) ? { preset: current, kind: 'sounds' } : null;
   }
   const last = custom.find((p) => p.id === lastCustomId);
   return last ? { preset: last, kind: 'settings' } : null;
@@ -312,6 +350,8 @@ export function presetUpdateButton(
         text: `Save rotation names to “${name}”`,
         label: `Save the rotation names to preset ${name}`,
       };
+    case 'sounds':
+      return { text: `Save sounds to “${name}”`, label: `Save the sounds to preset ${name}` };
     default:
       return { text: `Update “${name}”`, label: `Update preset ${name} with these settings` };
   }
@@ -389,12 +429,13 @@ export function moveCustomPreset(
 export function serializeCustomPresets(custom: readonly PracticePreset[]): string {
   return JSON.stringify({
     version: CUSTOM_PRESETS_VERSION,
-    presets: custom.map(({ id, name, bpm, toss, rotationMap }) => ({
+    presets: custom.map(({ id, name, bpm, toss, rotationMap, sounds }) => ({
       id,
       name,
       bpm,
       toss,
       ...(rotationMap ? { rotationMap } : {}),
+      ...(sounds ? { sounds } : {}),
     })),
   });
 }
@@ -446,13 +487,16 @@ function parsePreset(raw: unknown): PracticePreset | null {
   const rotationMap = isValidRotationMap(raw.rotationMap)
     ? parseStoredRotationMap(raw.rotationMap)
     : undefined;
+  // Broken sounds only lose the sounds, too.
+  const sounds = parseStoredPresetSounds(raw.sounds);
   return {
     id,
     name: normalizePresetName(name),
-    description: describeCustomPreset(toss, rotationMap),
+    description: describeCustomPreset(toss, rotationMap, sounds),
     bpm: clampBpm(bpm),
     toss,
     ...(rotationMap ? { rotationMap } : {}),
+    ...(sounds ? { sounds } : {}),
   };
 }
 

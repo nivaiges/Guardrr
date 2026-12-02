@@ -2,7 +2,8 @@
  * Practice presets: one-tap starting points for the settings screen.
  *
  * A preset sets the tempo and the toss settings (phrase, lead counts, calls,
- * repeats). Sound options (accent, "and" clicks) are personal and left alone.
+ * repeats). Sound options (accent, "and" clicks) are personal and left alone,
+ * unless a preset of your own was saved with "Keep the sounds too".
  * Every preset is valid by construction (checked in the tests), and
  * `matchingPreset` tells the UI which preset, if any, the current settings
  * still equal — editing any field afterwards simply "un-selects" it.
@@ -13,6 +14,7 @@
  */
 
 import { TossSettings } from './announce';
+import { PresetSounds, applyPresetSounds } from './presetSounds';
 import { RotationMap } from './rotations';
 import { PracticeSettings, QUADS_TOSS_SETTINGS } from './storedSettings';
 
@@ -29,6 +31,12 @@ export interface PracticePreset {
    * this map. Absent: applying leaves how calls are said alone.
    */
   rotationMap?: RotationMap;
+  /**
+   * Custom presets saved with "Keep the sounds too": the clicks and the
+   * count-off (see presetSounds.ts). Applying the preset sets them. Absent:
+   * applying leaves the sounds alone.
+   */
+  sounds?: PresetSounds;
 }
 
 export const PRACTICE_PRESETS: readonly PracticePreset[] = [
@@ -107,22 +115,19 @@ export function presetById(id: string): PracticePreset | undefined {
 
 /**
  * Settings with the preset applied; sound options are kept. A preset with a
- * rotation map also turns on "Say calls as: Rotations" with that map.
+ * rotation map also turns on "Say calls as: Rotations" with that map, and a
+ * preset that keeps its sounds sets the clicks and the count-off.
  */
 export function applyPreset(settings: PracticeSettings, preset: PracticePreset): PracticeSettings {
+  let cue = settings.cue;
+  if (preset.rotationMap)
+    cue = { ...cue, callNaming: 'rotations' as const, rotationMap: { ...preset.rotationMap } };
+  if (preset.sounds) cue = applyPresetSounds(cue, preset.sounds);
   return {
     ...settings,
     bpm: preset.bpm,
     toss: { ...preset.toss, allowedTossCounts: [...preset.toss.allowedTossCounts] },
-    ...(preset.rotationMap
-      ? {
-          cue: {
-            ...settings.cue,
-            callNaming: 'rotations' as const,
-            rotationMap: { ...preset.rotationMap },
-          },
-        }
-      : {}),
+    cue,
   };
 }
 
