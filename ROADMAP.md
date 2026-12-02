@@ -92,11 +92,14 @@
 - [x] Component tests: VoicePicker, AppearanceSettings, CountOffWordsField.
 - [x] Component tests for SettingsPanel (tempo, phrase, count-off, rotation names, call buzz,
       previews locked while practicing, live note, warnings).
-- [ ] App-level component flows (Start/Stop with fake timers and mocked audio/speech).
+- [x] App-level component flows (Start/Stop with fake timers and mocked audio/speech).
   - [x] `usePracticeSession` flows: Start → count-in → call → release, Drop, Stop, Resume vs
         Start, Show the "and" applied mid-session (clicks, voice, haptics, keep-awake mocked).
-  - [ ] The whole `App` (pages, buttons, History saving on Stop) — needs camera, storage and
-        speech-voice mocks.
+  - [x] The whole `App` (`__tests__/App.test.tsx`): Start → call → Stop saving History (storage
+        and screen), a second session, leaving the screen (stop, saved, Resume = same entry) and a
+        preset applied from the settings page.
+  - [ ] App tests: Drop and the History card after Stop, the swipe-hint retiring on the first
+        visit to settings, and Start changes now.
 - [ ] Accessibility: the Segmented and preset "radio" chips pass `selected` (plus `aria-checked`);
       check on device whether TalkBack reads them as "selected" or wants `checked` for radios.
 - [x] Display: a larger count for propping the phone up across the floor — Settings → Appearance →
@@ -181,7 +184,12 @@
 - [ ] Custom presets: drag to reorder, if Move earlier / later feels slow with many presets.
 - [x] Page dots: tap to switch pages.
 - [ ] Page dots: check on device they don't sit under the iOS home indicator (safe-area insets).
-- [ ] Custom presets: optionally include sound options (accent, "and" clicks, voice) — today a preset is tempo + toss settings only, like the built-ins.
+- [x] Custom presets: optionally include sound options — **Keep the sounds too** when saving keeps
+      the accent, the "and" clicks and the count-off (pattern and own words); "Save sounds to …"
+      when they change. The voice and haptics stay personal.
+- [ ] Presets with sounds: check on device whether performers also want the voice speed kept per
+      drill (e.g. Faster for Quads 155), and whether applying a preset _without_ sounds should
+      leave them as they are (today) or reset them to the defaults.
 - [x] Show which preset a History session used (the preset's name at save time, under each session's date).
 - [ ] History: a session whose phrase length changed mid-practice is saved with the last phrase length; consider saving each segment.
 - [x] Live changes: choose a voice while practicing — the list stays open during practice and

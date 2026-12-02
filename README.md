@@ -43,7 +43,10 @@ select one to rename or delete it, with Undo). Tweak one of your presets and **U
 writes the change back to it; change only the tempo and it offers **Save 150 BPM to "name"**.
 Saved while calls are said as rotations, a preset of your own also keeps the rotation names
 (a quad has a different count at 120 than at 155): applying it says calls by name again, and
-moving a name offers **Save rotation names to "name"**.
+moving a name offers **Save rotation names to "name"**. Switch on **Keep the sounds too** when
+saving and the preset also keeps its clicks and count-off (accent on 1, the quiet "and" clicks,
+the spoken count-off and your own count-off words) — handy for a drill with its own captain's cue.
+The voice and the haptics always stay yours.
 
 Below that you can fine-tune:
 
@@ -149,6 +152,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | ![Settings → Appearance → Show the "and" on: an "&" lights up on every "and", the countdown goes in halves](docs/screenshots/41-show-ands-setting.png) | ![A 4& in the air on the "and" of 1: a big "1 &", 3 to catch, the first strip dot a ring](docs/screenshots/42-show-ands-in-air.png) |
 
+| Saving a preset with its sounds                                                                                                               | A preset that keeps its sounds                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| ![The save form with Keep the sounds too on: Accent on 1, "and" clicks, count-off "5 6, 5 6 7 8"](docs/screenshots/43-preset-keep-sounds.png) | ![Ands with clicks selected: "keeps its sounds", and the sounds listed under it](docs/screenshots/44-preset-with-sounds.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript
@@ -190,7 +197,7 @@ without a phone (`scripts/morning-check.sh`):
 3. Builds the **web** version and runs `e2e/smoke.js` in headless Chromium: presses Start and
    practices for ~7 seconds, checking the tempo and drift of the clicks, the count-in, when the
    call is spoken and when the release lands, Drop / Undo drop, Stop, that settings and the session history
-   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", and that nothing logs an error. Clicks and speech are recorded, not
+   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", and that nothing logs an error. Clicks and speech are recorded, not
    played.
 
 It runs in two places: the **Morning check** GitHub workflow (summary, screenshots and logs on

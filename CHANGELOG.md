@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026-12-02
+
+### Added
+
+- **Presets that keep their sounds** (roadmap: "Custom presets: optionally include sound
+  options"). Settings → Presets → **Save as preset…** now has a **Keep the sounds too** switch
+  (off by default). On, the preset also keeps the **accent on 1**, the **quiet "and" clicks** and
+  the **spoken count-off** (on/off, its pattern, and your own words), and a note under the switch
+  says exactly what will be kept. Applying the preset brings them back; the preset's line says
+  "keeps its sounds" and a second line lists them ("Sounds: No accent, “and” clicks, count-off
+  “hit it”"). Change the clicks or the count-off afterwards and Presets offers **Save sounds to
+  "name"**; **Update "name"** refreshes them too.
+- **Whole-App tests** (roadmap: "App-level component flows", second part): `__tests__/App.test.tsx`
+  renders the real `App` under fake timers with clicks, speech, haptics, keep-awake, the camera and
+  sharing mocked, and the AsyncStorage jest mock so the real settings / History / preset stores
+  run. Covered: the practice page with the saved tempo, Start → count-in → "five" → Stop with the
+  session saved to History, a second session as its own entry, leaving the screen mid-session
+  (stopped, saved, the note, Resume continuing the same History entry) and a preset applied from
+  the settings page and saved.
+- Smoke test: a preset saved with its sounds lists them, offers "Save sounds to …" after the
+  accent changes, and turns the accent back off when applied (131 checks). Screenshots
+  `43-preset-keep-sounds` and `44-preset-with-sounds` in the README gallery. 20 new unit,
+  component and App tests (803 total).
+
+### Decisions
+
+- **What counts as "sounds": the clicks and the count-off only.** Those belong to a drill (a
+  captain's "hit it" for one routine, "and" clicks for a drill full of "and" catches, no accent
+  for a straight-time warm-up). The **voice** isn't kept because a voice belongs to one phone (a
+  preset shared later or restored on a new phone would point at a voice that isn't there), and
+  its speed stays with it for now. **Haptics** aren't kept: how a performer wants to feel the
+  cues doesn't change with the drill.
+- **Opt-in per preset, off by default**, so existing habits don't change: a preset saved without
+  sounds still leaves them alone when applied, and never offers to save them.
+- Sounds don't decide which preset is "selected" (like rotation names): the drill does. A sound
+  change on a selected preset that keeps sounds is offered as an update instead.
+- Comparing sounds ignores what you can't hear: the pattern only matters with the count-off on,
+  the words only with "Your words". Stored sounds that don't parse only lose the sounds; the
+  drill still loads, and presets saved before today load unchanged.
+
+### To test on your phone
+
+- Turn off **Accent count 1** (or pick a count-off), **Save as preset…**, switch on **Keep the
+  sounds too**, save. Apply another preset, then yours: does the accent go off again?
+- Is "Keep the sounds too" clear enough, or would you expect it to keep the voice speed as well?
+- The App tests run in Jest only; audio and speech on a real phone are not part of them.
+
 ## 2026-12-01
 
 ### Added
