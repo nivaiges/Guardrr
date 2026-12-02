@@ -312,6 +312,25 @@ async function main() {
     await page.waitForTimeout(200);
     await shot(page, '15-move-preset');
 
+    // A preset that keeps its sounds: odd calls with the quiet "and" clicks on, and the save
+    // form with "Keep the sounds too" on.
+    await page.getByTestId('call-shortcut-odd').click();
+    await page.getByRole('switch', { name: 'Quiet click on the "and"s' }).click();
+    await page.getByTestId('preset-save').click();
+    await page.getByTestId('preset-name').fill('Ands with clicks');
+    await page.getByRole('switch', { name: 'Keep the sounds too' }).click();
+    await scrollTo(exact(page, 'Presets'));
+    await page.waitForTimeout(200);
+    await shot(page, '43-preset-keep-sounds');
+    await page.getByTestId('preset-save-confirm').click();
+    await page.getByTestId('preset-sounds').waitFor();
+    await page.waitForTimeout(200);
+    await shot(page, '44-preset-with-sounds');
+    // Back to plain clicks and no third preset, so the shots after this are unchanged.
+    await page.getByTestId('preset-delete').click();
+    await page.getByRole('switch', { name: 'Quiet click on the "and"s' }).click();
+    await page.getByTestId('call-shortcut-even').click();
+
     // Settings → Appearance: Dark, with the phone (browser) still light.
     await page.getByRole('radio', { name: 'Always dark' }).click();
     await scrollTo(exact(page, 'Appearance'));

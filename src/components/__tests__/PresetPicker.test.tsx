@@ -50,8 +50,8 @@ function Harness({
         settings={settings}
         customPresets={custom}
         onApply={(p) => setSettings((s) => applyPreset(s, p))}
-        onSave={(name) => {
-          const result = saveCustomPreset(custom, settings, name, clock++);
+        onSave={(name, keepSounds) => {
+          const result = saveCustomPreset(custom, settings, name, clock++, keepSounds);
           setCustom(result.presets);
           return result;
         }}
@@ -75,6 +75,15 @@ function Harness({
       />
       {/* Stand-in for the tempo stepper elsewhere in Settings. */}
       <SettingsProbe settings={settings} onTempo={(bpm) => setSettings((s) => ({ ...s, bpm }))} />
+      {/* Stand-in for Settings → Sound → Accent on 1. */}
+      <Pressable
+        testID="toggle-accent"
+        onPress={() =>
+          setSettings((s) => ({ ...s, cue: { ...s.cue, accentDownbeat: !s.cue.accentDownbeat } }))
+        }
+      >
+        <Text testID="accent">{settings.cue.accentDownbeat ? 'accent' : 'no accent'}</Text>
+      </Pressable>
       {/* Stand-in for Settings → Calls → Say calls as / the rotation map. */}
       <NamingProbe
         settings={settings}
@@ -279,6 +288,81 @@ describe('<PresetPicker>', () => {
       await fireEvent.press(screen.getByTestId('say-rotations'));
       await fireEvent.press(chip('Odd ones, your preset'));
       expect(screen.getByTestId('naming')).toHaveTextContent('rotations quad 3.5');
+    });
+  });
+
+  describe('keeping the sounds', () => {
+    const QUIET: PracticeSettings = {
+      ...HAND_TUNED,
+      cue: { ...HAND_TUNED.cue, accentDownbeat: false, andClicks: true },
+    };
+
+    it('offers the switch only when saving, off by default, and explains it', async () => {
+      await render(<Harness initial={QUIET} />);
+      await fireEvent.press(screen.getByTestId('preset-save'));
+      const toggle = screen.getByRole('switch', { name: 'Keep the sounds too' });
+      expect(toggle).not.toBeChecked();
+      expect(screen.getByText(/your sounds stay as they are/)).toBeOnTheScreen();
+      await fireEvent(toggle, 'valueChange', true);
+      expect(
+        screen.getByText(/^No accent, “and” clicks, no count-off\. Applying/),
+      ).toBeOnTheScreen();
+    });
+
+    it('saves the sounds, shows them under the presets and brings them back', async () => {
+      await render(<Harness initial={QUIET} />);
+      await fireEvent.press(screen.getByTestId('preset-save'));
+      await fireEvent.changeText(screen.getByTestId('preset-name'), 'Quiet');
+      await fireEvent(
+        screen.getByRole('switch', { name: 'Keep the sounds too' }),
+        'valueChange',
+        true,
+      );
+      await fireEvent.press(screen.getByTestId('preset-save-confirm'));
+      expect(chip('Quiet, your preset')).toBeSelected();
+      expect(screen.getByText(/keeps its sounds/)).toBeOnTheScreen();
+      expect(screen.getByTestId('preset-sounds')).toHaveTextContent(
+        'Sounds: No accent, “and” clicks, no count-off',
+      );
+
+      // Turn the accent back on: offered as a sounds update; elsewhere and back restores it.
+      await fireEvent.press(screen.getByTestId('toggle-accent'));
+      expect(
+        screen.getByRole('button', { name: 'Save the sounds to preset Quiet' }),
+      ).toBeOnTheScreen();
+      await fireEvent.press(chip('Quick 8'));
+      expect(screen.getByTestId('accent')).toHaveTextContent(/^accent$/);
+      expect(screen.queryByTestId('preset-sounds')).toBeNull();
+      await fireEvent.press(chip('Quiet, your preset'));
+      expect(screen.getByTestId('accent')).toHaveTextContent('no accent');
+    });
+
+    it('updates the sounds with "Save sounds to …"', async () => {
+      await render(<Harness initial={QUIET} />);
+      await fireEvent.press(screen.getByTestId('preset-save'));
+      await fireEvent(
+        screen.getByRole('switch', { name: 'Keep the sounds too' }),
+        'valueChange',
+        true,
+      );
+      await fireEvent.press(screen.getByTestId('preset-save-confirm'));
+      await fireEvent.press(screen.getByTestId('toggle-accent'));
+      await fireEvent.press(screen.getByTestId('preset-update'));
+      expect(screen.queryByTestId('preset-update')).toBeNull();
+      expect(screen.getByTestId('preset-sounds')).toHaveTextContent(
+        'Sounds: Accent on 1, “and” clicks, no count-off',
+      );
+    });
+
+    it('leaves the sounds alone for a preset saved without them', async () => {
+      await render(<Harness initial={QUIET} />);
+      await saveAs('Plain');
+      expect(screen.queryByTestId('preset-sounds')).toBeNull();
+      await fireEvent.press(screen.getByTestId('toggle-accent'));
+      expect(screen.queryByTestId('preset-update')).toBeNull();
+      await fireEvent.press(chip('Quick 8'));
+      await fireEvent.press(chip('Plain, your preset'));
+      expect(screen.getByTestId('accent')).toHaveTextContent(/^accent$/);
     });
   });
 });

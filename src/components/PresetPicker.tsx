@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Theme, themed, useTheme } from '../theme';
+import { Toggle } from './controls';
 import {
   ChangePresetResult,
   DeletedPreset,
@@ -12,8 +13,11 @@ import {
   PresetMove,
   SavePresetResult,
   allPresets,
+  KEEP_SOUNDS_LABEL,
   canSavePreset,
+  describePresetSounds,
   isCustomPreset,
+  keepSoundsNote,
   matchingAnyPreset,
   presetMoves,
   presetNameMessage,
@@ -28,7 +32,8 @@ export interface PresetPickerProps {
   /** The performer's own presets, shown after the built-in ones. */
   customPresets: readonly PracticePreset[];
   onApply: (preset: PracticePreset) => void;
-  onSave: (name: string) => SavePresetResult;
+  /** Save the settings under a name; with `keepSounds`, the clicks and count-off too. */
+  onSave: (name: string, keepSounds: boolean) => SavePresetResult;
   onDelete: (id: string) => DeletedPreset | null;
   onRestore: (deleted: DeletedPreset) => void;
   onRename: (id: string, name: string) => ChangePresetResult;
@@ -71,6 +76,8 @@ export function PresetPicker({
   const [form, setForm] = useState<{ mode: 'save' } | { mode: 'rename'; id: string } | null>(null);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // "Keep the sounds too" in the save form; off each time the form opens.
+  const [keepSounds, setKeepSounds] = useState(false);
   const [deleted, setDeleted] = useState<DeletedPreset | null>(null);
   // The custom preset applied (or saved) last, so tweaks can be written back to it.
   const [lastCustomId, setLastCustomId] = useState<string | null>(null);
@@ -87,6 +94,7 @@ export function PresetPicker({
   const openForm = (next: { mode: 'save' } | { mode: 'rename'; id: string }, prefill: string) => {
     setName(prefill);
     setError(null);
+    setKeepSounds(false);
     setForm(next);
   };
   const closeForm = () => {
@@ -101,7 +109,7 @@ export function PresetPicker({
     return false;
   };
   const save = () => {
-    const result = onSave(name);
+    const result = onSave(name, keepSounds);
     if (result.saved) {
       closeForm();
       setDeleted(null);
@@ -194,6 +202,11 @@ export function PresetPicker({
         })}
       </View>
       <Text style={styles.description}>{note}</Text>
+      {current?.sounds ? (
+        <Text style={styles.description} testID="preset-sounds">
+          Sounds: {describePresetSounds(current.sounds)}
+        </Text>
+      ) : null}
 
       {current && isCustomPreset(current) && !renaming ? (
         <View style={styles.linkRow}>
@@ -289,6 +302,16 @@ export function PresetPicker({
               {error}
             </Text>
           ) : null}
+          {naming ? (
+            <View style={styles.keepSounds} testID="preset-keep-sounds">
+              <Toggle label={KEEP_SOUNDS_LABEL} value={keepSounds} onChange={setKeepSounds} />
+              <Text style={styles.keepSoundsNote}>
+                {keepSounds
+                  ? keepSoundsNote(settings.cue)
+                  : 'Off: the preset sets the tempo, phrase and calls; your sounds stay as they are.'}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.buttonRow}>
             <Pressable
               style={[styles.button, styles.primaryButton]}
@@ -371,6 +394,8 @@ const getStyles = themed((t: Theme) =>
     primaryButton: { backgroundColor: t.primary },
     primaryButtonText: { color: t.onPrimary },
     form: { marginTop: 10 },
+    keepSounds: { marginTop: 4 },
+    keepSoundsNote: { fontSize: 13, color: t.textMuted },
     input: {
       fontSize: 17,
       color: t.text,

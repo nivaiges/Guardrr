@@ -21,7 +21,8 @@ export interface CustomPresets {
   /** The performer's presets, in the order they were saved (or moved to). */
   presets: readonly PracticePreset[];
   /** Save the settings under a name; saved right away when it works. */
-  savePreset: (settings: PracticeSettings, name: string) => SavePresetResult;
+  /** With `keepSounds` the preset keeps the clicks and count-off too. */
+  savePreset: (settings: PracticeSettings, name: string, keepSounds?: boolean) => SavePresetResult;
   /** Delete a preset; returns what Undo (`restorePreset`) needs, or null. */
   deletePreset: (id: string) => DeletedPreset | null;
   restorePreset: (deleted: DeletedPreset) => void;
@@ -67,8 +68,8 @@ export function useCustomPresets(): CustomPresets {
   }, []);
 
   const savePreset = useCallback(
-    (settings: PracticeSettings, name: string) => {
-      const result = saveCustomPreset(current.current, settings, name, Date.now());
+    (settings: PracticeSettings, name: string, keepSounds = false) => {
+      const result = saveCustomPreset(current.current, settings, name, Date.now(), keepSounds);
       if (result.saved) commit(result.presets);
       return result;
     },

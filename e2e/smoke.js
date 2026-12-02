@@ -374,6 +374,30 @@ async function main() {
         .getAttribute('aria-checked')) === 'true',
     );
     await page.getByTestId('preset-delete').click();
+    // 5c2b. A preset saved with "Keep the sounds too" brings the clicks back.
+    await page.getByRole('switch', { name: 'Accent count 1' }).click();
+    await page.getByTestId('preset-save').click();
+    await page.getByTestId('preset-name').fill('No accent drill');
+    await page.getByRole('switch', { name: 'Keep the sounds too' }).click();
+    await page.getByTestId('preset-save-confirm').click();
+    check(
+      'a preset saved with its sounds lists them',
+      ((await page.getByTestId('preset-sounds').textContent()) ?? '').startsWith(
+        'Sounds: No accent',
+      ),
+    );
+    await page.getByRole('switch', { name: 'Accent count 1' }).click();
+    const soundsOffer = (await page.getByTestId('preset-update').textContent()) ?? '';
+    await page.getByRole('radio', { name: 'Quick 8', exact: true }).click();
+    await page.getByRole('radio', { name: 'No accent drill, your preset' }).click();
+    check(
+      'changed sounds are offered, and applying the preset turns the accent off again',
+      soundsOffer === 'Save sounds to “No accent drill”' &&
+        !(await page.getByRole('switch', { name: 'Accent count 1' }).isChecked()),
+      soundsOffer,
+    );
+    await page.getByRole('switch', { name: 'Accent count 1' }).click();
+    await page.getByTestId('preset-delete').click();
     // 5c3. Fives & sixes (rifle / sabre): two more names after the quad, saved.
     await page.getByRole('switch', { name: 'Fives & sixes' }).click();
     await page.getByTestId('use-rotation-calls').click();

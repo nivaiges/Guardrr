@@ -455,7 +455,7 @@ export default function App() {
               settings={saved}
               customPresets={customPresets}
               onApply={applyPresetToSettings}
-              onSave={(name) => savePreset(saved, name)}
+              onSave={(name, keepSounds) => savePreset(saved, name, keepSounds)}
               onDelete={deletePreset}
               onRestore={restorePreset}
               onRename={renamePreset}
