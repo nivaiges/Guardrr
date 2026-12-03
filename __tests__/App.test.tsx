@@ -1,8 +1,9 @@
 /**
  * The whole App under fake timers: the practice page, Start → count-in →
  * call → Stop, History saved on Stop (in storage and on the settings page),
- * leaving the screen mid-session (stop + Resume), and a preset applied from
- * the settings page. Clicks, speech, haptics, keep-awake, the camera and
+ * leaving the screen mid-session (stop + Resume), a preset applied from the
+ * settings page, Drop and the History card, the swipe hint retiring on the
+ * first visit to settings, and Start changes now. Clicks, speech, haptics, keep-awake, the camera and
  * sharing are replaced by recorders; storage is the AsyncStorage jest mock,
  * so the real settings / history / preset stores run.
  */
@@ -84,7 +85,9 @@ async function playMs(ms: number) {
   });
 }
 
-async function storedHistory(): Promise<{ startedAt: number; tosses: number; bpm: number }[]> {
+async function storedHistory(): Promise<
+  { startedAt: number; tosses: number; bpm: number; drops?: number; phraseLength: number }[]
+> {
   const json = await AsyncStorage.getItem(HISTORY_STORAGE_KEY);
   if (!json) return [];
   const parsed = JSON.parse(json);
@@ -200,5 +203,63 @@ describe('App', () => {
     expect(screen.getByText('108 BPM · 16 counts · call on 9')).toBeTruthy();
     const stored = JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}');
     expect(stored).toMatchObject({ bpm: 108, toss: { phraseLength: 16, leadCounts: 8 } });
+  });
+  it('marks a drop, keeps it after Stop and shows it on the History card', async () => {
+    await renderApp();
+    expect(screen.queryByRole('button', { name: /^Drop/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    // Count-in (8), then the release on 1 and the catch on 5: two counts after it.
+    await playMs(15 * MS_PER_COUNT);
+    await fireEvent.press(screen.getByRole('button', { name: /^Drop/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    await playMs(10);
+
+    const sessions = await storedHistory();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]).toMatchObject({ tosses: 1, drops: 1 });
+
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    expect(screen.getByLabelText(/^1 session, 1 toss, 0% caught,/)).toBeTruthy();
+    expect(
+      screen.getByLabelText(/: 1 toss, 1 dropped, 0% caught, .*120 BPM, 8-count phrase$/),
+    ).toBeTruthy();
+  });
+
+  it('retires the swipe hint on the first visit to the settings page', async () => {
+    await renderApp({ ...SAVED, swipeHintSeen: false });
+    expect(screen.getByText('Swipe left for settings & stats ›')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    await playMs(600);
+    expect(screen.getByText('Settings & stats ›')).toBeTruthy();
+    const stored = JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}');
+    expect(stored).toMatchObject({ swipeHintSeen: true });
+  });
+
+  it('starts a phrase change now, in the same session, with Start changes now', async () => {
+    await renderApp();
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    await playMs(14 * MS_PER_COUNT);
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+
+    // While practicing a new phrase length waits for its toss…
+    await fireEvent.press(screen.getByRole('radio', { name: '16 counts' }));
+    expect(screen.getByText('120 BPM · 8 counts · call on 5')).toBeTruthy();
+    expect(screen.getByTestId('live-settings-note')).toBeTruthy();
+
+    // …unless it's started now: the subtitle switches at once.
+    await fireEvent.press(screen.getByTestId('apply-now'));
+    expect(screen.getByText('120 BPM · 16 counts · call on 13')).toBeTruthy();
+    expect(screen.queryByTestId('apply-now')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
+
+    // Through the fresh count-in and the next toss in the 16-count phrase, then Stop.
+    await playMs(26 * MS_PER_COUNT);
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    await playMs(10);
+    const sessions = await storedHistory();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]).toMatchObject({ phraseLength: 16 });
+    expect(sessions[0].tosses).toBeGreaterThanOrEqual(2);
   });
 });
