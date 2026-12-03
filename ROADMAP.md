@@ -98,7 +98,7 @@
   - [x] The whole `App` (`__tests__/App.test.tsx`): Start → call → Stop saving History (storage
         and screen), a second session, leaving the screen (stop, saved, Resume = same entry) and a
         preset applied from the settings page.
-  - [ ] App tests: Drop and the History card after Stop, the swipe-hint retiring on the first
+  - [x] App tests: Drop and the History card after Stop, the swipe-hint retiring on the first
         visit to settings, and Start changes now.
 - [ ] Accessibility: the Segmented and preset "radio" chips pass `selected` (plus `aria-checked`);
       check on device whether TalkBack reads them as "selected" or wants `checked` for radios.
@@ -153,7 +153,12 @@
 - [x] Count-in: optionally speak the count-off ("5 6, 5 6 7 8") over the count-in clicks instead of clicks alone.
 - [ ] Count-off: check on device that the TTS words land on the clicks at fast tempos (speech-engine
       latency); if they lag, pre-roll each word by the measured latency or use recorded count words.
-- [ ] Check on device that a "Slow" call still finishes before the release at high tempos with 1–2 lead counts; if not, warn in Settings.
+- [x] Warn in Settings when a call can't be said before the release (high tempo, 1–2 lead
+      counts, slow voice): estimated from syllables and the voice speed, with the lead counts or
+      voice speed that would fit (`callTooLongWarning`).
+- [ ] Spoken-call warning: time real calls on device ("three and", "seven and", "triple" at each
+      speed) and tune `MS_PER_SYLLABLE` (250 ms at 1.0 today), adding the engine's start-up delay
+      once measured.
 - [x] Stats: let the performer mark drops (e.g. a big "Drop" button) to track a catch rate, not just calls made.
 - [x] Drop button: a grace period for drops marked just after the next release — for 2 counts after a
       release (until that toss is caught) Drop marks the toss before it; the button says which ("toss 3 · 5").

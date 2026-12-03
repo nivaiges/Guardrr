@@ -80,8 +80,8 @@ and calls (or a preset) start with the next toss that hasn't been called yet —
 finishes its phrase first, and Settings says which toss the change starts with. When that's further
 away than a count-in, **Start changes now** restarts the phrase with a fresh count-in instead
 (same session, same stats). Only previews (Test voice, Feel a 5) wait for Stop. Combinations that work but may be
-surprising (e.g. the next call spoken before a long toss is caught) are explained under the
-settings. Settings are saved on the phone and come back the next time you open the app.
+surprising (e.g. the next call spoken before a long toss is caught, or a call too long to say
+before the release at a fast tempo with a short lead) are explained under the settings. Settings are saved on the phone and come back the next time you open the app.
 The screen stays on while practicing; if you lock the phone or switch apps, practice stops (the
 metronome can't keep time in the background yet — see
 [docs/background-audio.md](docs/background-audio.md)) and the practice page says so when you come

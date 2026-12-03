@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026-12-03
+
+### Added
+
+- **A warning when the call can't be said before the release** (roadmap: "a Slow call still
+  finishes before the release at high tempos with 1–2 lead counts; if not, warn in Settings").
+  At a fast tempo with the call made only a count or two early, a two- or three-syllable call
+  ("seven and", "triple") can still be talking when count 1 comes. Settings now says so with the
+  other warnings at the bottom, e.g. Quads 155 called 1 count early: “three and” takes about 0.5 s
+  to say at Fast, but the release comes 0.4 s after the call. To hear it all before you let go,
+  call 2 counts before the release or pick the Faster voice. It goes away as soon as the lead,
+  tempo, calls or voice speed make room, and it follows **Say calls as: Rotations** ("triple" is
+  two syllables where "three" is one).
+- Engine: `callTooLongWarning` / `describeCallTooLong` (`src/engine/callTiming.ts`), with
+  `syllablesIn` and `estimatedSpeechMs`.
+- **Whole-App tests, part three** (roadmap: "App tests: Drop and the History card after Stop, the
+  swipe hint, Start changes now"): a drop marked mid-session is saved and shows on the History
+  card (the Drop button stays after Stop to undo it); the first visit to settings retires the
+  "Swipe left" hint and saves it; a phrase change made while practicing waits for its toss until
+  **Start changes now** switches it at once, in the same History entry.
+- Smoke test: the warning shows for Quads 155 called 1 count early and Faster clears it (133
+  checks). Screenshot `45-call-too-long` in the README gallery. 23 new unit, component and App
+  tests (826 total).
+
+### Decisions
+
+- **An estimate from syllables, not a measurement.** TTS engines don't say how long an utterance
+  will take before speaking it, so the app counts syllables (a table for every number word, "and"
+  and the rotation names; vowel groups for anything else) at about 4 a second at speed 1.0,
+  divided by the voice speed (Slow 0.8 … Faster 1.3). The speech engine's start-up delay is left
+  out until it's measured on a phone (it's its own roadmap item), so the warning is for
+  combinations that can't work, not a promise that everything else lands on time.
+- **Warn only when the call is still talking at the release** (no extra margin). With a margin,
+  default calls with one lead count at 155 BPM would warn all the time; the bar is "you can't
+  hear it all before you let go". The longest call to say decides, not the biggest number ("three
+  and" is longer than "eight").
+- **The fix it suggests is concrete**: the fewest lead counts that leave room (left out when that
+  would be longer than the phrase) and the slowest voice speed that would fit, or else a slower
+  tempo. No built-in preset warns, even with the Slow voice.
+
+### To test on your phone
+
+- Quads 155, lead 1 count (Settings → Phrase → Call 1 before release), voice Fast: does "three
+  and" really run into count 1? Then try Faster: does it fit now, as the app claims?
+- At Slow, does a "seven" with one lead count at 150 BPM sound late? If the warning is too eager
+  or too shy, tell me which calls and speeds — the 250 ms per syllable is a first guess.
+
 ## 2026-12-02
 
 ### Added
