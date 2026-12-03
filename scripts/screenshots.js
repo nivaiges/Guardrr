@@ -470,6 +470,20 @@ async function main() {
     await ands.page.waitForTimeout(100);
     await shot(ands.page, '42-show-ands-in-air');
     await ands.context.close();
+
+    // Quads 155 called just 1 count early: "three and" can't be said before the release.
+    const late = await open('light');
+    await late.page.getByTestId('go-to-settings').click();
+    await late.page.waitForTimeout(600);
+    for (let i = 0; i < 3; i++) {
+      await late.page.getByRole('button', { name: /^Call \d before release .* minus 1$/ }).click();
+    }
+    const warning = late.page.getByLabel(/^Warning: “three and”/);
+    await warning.waitFor({ timeout: 5_000 });
+    await scrollTo(exact(late.page, 'Voice'));
+    await late.page.waitForTimeout(200);
+    await shot(late.page, '45-call-too-long');
+    await late.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {

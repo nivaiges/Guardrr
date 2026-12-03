@@ -1259,6 +1259,29 @@ async function main() {
     });
     check('dark theme background', bg === 'rgb(13, 17, 23)', bg);
     await darkPage.screenshot({ path: path.join(outDir, 'dark.png'), fullPage: true });
+
+    // 7. A call that can't be said before the release is flagged (Quads 155, 1 count early).
+    await darkPage.getByTestId('go-to-settings').click();
+    await darkPage.waitForTimeout(600);
+    for (let i = 0; i < 3; i++) {
+      await darkPage.getByRole('button', { name: /^Call \d before release .* minus 1$/ }).click();
+    }
+    const tooLong = darkPage.getByLabel(/^Warning: “three and” takes about/);
+    check(
+      'a call too long for one lead count is flagged',
+      await tooLong
+        .waitFor({ timeout: 5_000 })
+        .then(() => true)
+        .catch(() => false),
+    );
+    await darkPage.getByRole('radio', { name: 'Faster speech' }).click();
+    check(
+      'the Faster voice clears the spoken-call warning',
+      await tooLong
+        .waitFor({ state: 'detached', timeout: 5_000 })
+        .then(() => true)
+        .catch(() => false),
+    );
   } catch (e) {
     check('smoke test ran to the end', false, e instanceof Error ? e.message : String(e));
   } finally {

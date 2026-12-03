@@ -36,6 +36,8 @@ import {
   effectiveCountIn,
   liveSettingsNote,
   settingsWarnings,
+  callTooLongWarning,
+  describeCallTooLong,
   tapTempoBpm,
   tossRangeOf,
   voicePickerMode,
@@ -166,7 +168,13 @@ export function SettingsPanel({
   const range = tossRangeOf(settings);
   const callNote = callSetNote(settings);
   const announceCount = announceCountInPhrase(settings.phraseLength, settings.leadCounts);
-  const warnings = settingsWarnings(settings);
+  // The call's own warnings, plus one when the voice can't finish the call
+  // before the release (it depends on the tempo and the voice speed too).
+  const callTooLong = callTooLongWarning(settings, bpm, voiceRate, cueOptions);
+  const warnings = [
+    ...settingsWarnings(settings).map((w) => ({ code: w.code, text: describeWarning(w) })),
+    ...(callTooLong ? [{ code: callTooLong.code, text: describeCallTooLong(callTooLong) }] : []),
+  ];
   // Previews speak, so they'd talk over the practice calls.
   const previewLocked = running;
   const liveNote = liveSettingsNote(running, pendingChange);
@@ -427,12 +435,8 @@ export function SettingsPanel({
       {warnings.length > 0 ? (
         <View style={styles.warnings} accessibilityRole="summary" accessibilityLiveRegion="polite">
           {warnings.map((w) => (
-            <Text
-              key={w.code}
-              style={styles.warning}
-              accessibilityLabel={`Warning: ${describeWarning(w)}`}
-            >
-              ⚠︎ {describeWarning(w)}
+            <Text key={w.code} style={styles.warning} accessibilityLabel={`Warning: ${w.text}`}>
+              ⚠︎ {w.text}
             </Text>
           ))}
         </View>

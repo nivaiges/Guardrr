@@ -156,6 +156,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | ![The save form with Keep the sounds too on: Accent on 1, "and" clicks, count-off "5 6, 5 6 7 8"](docs/screenshots/43-preset-keep-sounds.png) | ![Ands with clicks selected: "keeps its sounds", and the sounds listed under it](docs/screenshots/44-preset-with-sounds.png) |
 
+| The call can't be said in time                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Quads 155 called 1 count early: a warning that "three and" takes about 0.5 s to say at Fast but the release comes 0.4 s after the call](docs/screenshots/45-call-too-long.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript

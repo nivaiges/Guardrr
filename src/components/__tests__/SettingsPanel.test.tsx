@@ -219,6 +219,37 @@ describe('<SettingsPanel>', () => {
     expect(screen.getAllByLabelText(/^Warning: /).length).toBeGreaterThan(0);
   });
 
+  it('warns when the call is still being spoken at the release, until the voice is faster', async () => {
+    // 150 BPM, "seven" called 1 count early (400 ms) with the Slow voice (~0.6 s).
+    const settings: TossSettings = {
+      phraseLength: 16,
+      leadCounts: 1,
+      allowedTossCounts: [3, 7],
+      allowRepeats: true,
+    };
+    await render(<Harness initial={{ settings, bpm: 150, voiceRate: 0.8 }} />);
+    expect(screen.getByLabelText(/^Warning: “seven” takes about 0\.6 s/)).toHaveTextContent(
+      /call 2 counts before the release or pick the Faster voice\./,
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: 'Faster speech' }));
+    expect(screen.queryByLabelText(/^Warning: “seven”/)).toBeNull();
+  });
+
+  it('drops the spoken-call warning once the call is made earlier', async () => {
+    const settings: TossSettings = {
+      phraseLength: 16,
+      leadCounts: 1,
+      allowedTossCounts: [7],
+      allowRepeats: true,
+    };
+    await render(<Harness initial={{ settings, bpm: 150, voiceRate: 0.8 }} />);
+    expect(screen.getByLabelText(/^Warning: “seven”/)).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Call 1 before release (on count 16) plus 1' }),
+    );
+    expect(screen.queryByLabelText(/^Warning: “seven”/)).toBeNull();
+  });
+
   it('has no warnings for the default drill', async () => {
     await render(<Harness />);
     expect(screen.queryAllByLabelText(/^Warning: /)).toHaveLength(0);
