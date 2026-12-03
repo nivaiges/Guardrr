@@ -29,3 +29,4 @@ export * from './interruption';
 export * from './displaySize';
 export * from './rotations';
 export * from './presetSounds';
+export * from './callTiming';
