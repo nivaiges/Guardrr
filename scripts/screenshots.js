@@ -9,7 +9,8 @@
  * practice display (Settings → Appearance → Practice display: Big), and calls
  * said as rotation names (the setting, a named call, the stats naming them, and
  * a preset of your own that keeps the names, and fives & sixes for rifle/sabre),
- * and "Show the and" (the setting, and the "&" lit up mid-toss).
+ * and "Show the and" (the setting, and the "&" lit up mid-toss), and the voice
+ * list on an iPhone-like set of voices (novelty voices tucked away, search).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -69,6 +70,39 @@ function setUp(history) {
   }
 }
 
+/** Runs in the page: an iPhone-like list of English voices, novelty ones included. */
+function fakeVoices(voices) {
+  const list = voices.map(([name, lang, kind]) => ({
+    name,
+    lang,
+    voiceURI: `com.apple.${kind}.${name.replace(/ /g, '')}`,
+    localService: true,
+    default: false,
+  }));
+  window.speechSynthesis.getVoices = () => list;
+}
+
+const IPHONE_VOICES = [
+  ['Samantha', 'en-US', 'voice.compact.en-US'],
+  ['Ava', 'en-US', 'voice.enhanced.en-US'],
+  ['Evan', 'en-US', 'voice.compact.en-US'],
+  ['Zoe', 'en-US', 'voice.premium.en-US'],
+  ['Fred', 'en-US', 'speech.synthesis.voice'],
+  ['Daniel', 'en-GB', 'voice.compact.en-GB'],
+  ['Serena', 'en-GB', 'voice.compact.en-GB'],
+  ['Karen', 'en-AU', 'voice.compact.en-AU'],
+  ['Moira', 'en-IE', 'voice.compact.en-IE'],
+  ['Rishi', 'en-IN', 'voice.compact.en-IN'],
+  ['Bubbles', 'en-US', 'speech.synthesis.voice'],
+  ['Bad News', 'en-US', 'speech.synthesis.voice'],
+  ['Cellos', 'en-US', 'speech.synthesis.voice'],
+  ['Jester', 'en-US', 'speech.synthesis.voice'],
+  ['Superstar', 'en-US', 'speech.synthesis.voice'],
+  ['Trinoids', 'en-US', 'speech.synthesis.voice'],
+  ['Whisper', 'en-US', 'speech.synthesis.voice'],
+  ['Zarvox', 'en-US', 'speech.synthesis.voice'],
+];
+
 /** A few past sessions so the History card has something to show. */
 function sampleHistory(now) {
   const hour = 3_600_000;
@@ -119,7 +153,7 @@ async function main() {
   const shots = [];
   const errors = [];
 
-  const open = async (colorScheme, { clock = false } = {}) => {
+  const open = async (colorScheme, { clock = false, voices = null } = {}) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 2,
@@ -127,6 +161,7 @@ async function main() {
       permissions: ['camera'],
     });
     await context.addInitScript(setUp, sampleHistory(Date.now()));
+    if (voices) await context.addInitScript(fakeVoices, voices);
     const page = await context.newPage();
     // A controllable clock (it runs normally until paused) for moments that last one tick.
     if (clock) await page.clock.install();
@@ -484,6 +519,23 @@ async function main() {
     await late.page.waitForTimeout(200);
     await shot(late.page, '45-call-too-long');
     await late.context.close();
+
+    // The voice list on a phone with 18 English voices: the 8 novelty voices are
+    // tucked behind one row, and a search field narrows the rest.
+    const voices = await open('light', { voices: IPHONE_VOICES });
+    await voices.page.getByTestId('go-to-settings').click();
+    await voices.page.waitForTimeout(600);
+    await scrollTo(voices.page.getByTestId('voice-picker'));
+    await voices.page.getByTestId('voice-picker').click();
+    await voices.page.getByTestId('voice-novelty-toggle').waitFor({ timeout: 5_000 });
+    await scrollTo(voices.page.getByTestId('voice-picker'));
+    await voices.page.waitForTimeout(200);
+    await shot(voices.page, '46-voice-list');
+    await voices.page.getByLabel('Search voices').fill('uk');
+    await scrollTo(voices.page.getByTestId('voice-picker'));
+    await voices.page.waitForTimeout(200);
+    await shot(voices.page, '47-voice-search');
+    await voices.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {

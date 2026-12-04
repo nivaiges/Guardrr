@@ -1,7 +1,14 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { VoiceInfo, voiceLabel, voicePickerMode } from '../engine';
+import {
+  VoiceInfo,
+  noVoiceMatchText,
+  noveltyToggleLabel,
+  voiceLabel,
+  voiceListView,
+  voicePickerMode,
+} from '../engine';
 import { Theme, themed, useTheme } from '../theme';
 
 export interface VoicePickerProps {
@@ -25,6 +32,9 @@ export interface VoicePickerProps {
  * A row showing the current voice that opens a list: tapping a voice picks
  * it and speaks a sample, so voices can be compared by ear. While practicing
  * it picks without a sample; the next call is the sample.
+ *
+ * Apple's novelty voices (Bubbles, Zarvox …) are tucked behind a "Show N
+ * novelty voices" row, and a long list gets a search field (voiceList.ts).
  */
 export function VoicePicker({
   voices,
@@ -37,6 +47,8 @@ export function VoicePicker({
   const mode = voicePickerMode(running);
   const styles = getStyles(useTheme());
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [showNovelty, setShowNovelty] = useState(false);
   const current = value ? voices.find((v) => v.identifier === value) : undefined;
   const currentLabel = current
     ? voiceLabel(current)
@@ -51,9 +63,15 @@ export function VoicePicker({
     onChange(id);
     if (mode.previews) onPreview(id);
   };
+  const view = voiceListView(voices, {
+    query,
+    showNovelty,
+    selected: current ? current.identifier : null,
+  });
+  const searching = view.searchable && query.trim().length > 0;
   const options: { id: string | null; label: string }[] = [
     { id: null, label: 'System default' },
-    ...voices.map((v) => ({ id: v.identifier, label: voiceLabel(v) })),
+    ...view.shown.map((v) => ({ id: v.identifier, label: voiceLabel(v) })),
   ];
 
   return (
@@ -72,8 +90,24 @@ export function VoicePicker({
           {currentLabel} {open ? '▴' : '▾'}
         </Text>
       </Pressable>
+      {open && view.searchable ? (
+        <TextInput
+          style={styles.search}
+          value={query}
+          onChangeText={setQuery}
+          placeholder={`Search ${voices.length} voices`}
+          placeholderTextColor={styles.searchPlaceholder.color}
+          accessibilityLabel="Search voices"
+          autoCapitalize="none"
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          returnKeyType="search"
+          testID="voice-search"
+        />
+      ) : null}
       {open ? (
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           style={styles.list}
           nestedScrollEnabled
           accessibilityRole="radiogroup"
@@ -102,6 +136,7 @@ export function VoicePicker({
               </Pressable>
             );
           })}
+          {view.noMatches ? <Text style={styles.empty}>{noVoiceMatchText(query)}</Text> : null}
           {voices.length === 0 ? (
             <Text style={styles.empty}>
               No other English voices found. Add voices in your phone&apos;s text-to-speech
@@ -109,6 +144,20 @@ export function VoicePicker({
             </Text>
           ) : null}
         </ScrollView>
+      ) : null}
+      {open && view.noveltyCount > 0 && !searching ? (
+        <Pressable
+          style={({ pressed }) => [styles.toggle, pressed && styles.optionPressed]}
+          onPress={() => setShowNovelty(!showNovelty)}
+          accessibilityRole="button"
+          accessibilityLabel={noveltyToggleLabel(view.noveltyCount, showNovelty)}
+          accessibilityHint="Voices that sing or whisper; too slow for a timed call"
+          testID="voice-novelty-toggle"
+        >
+          <Text style={styles.toggleText}>
+            {noveltyToggleLabel(view.noveltyCount, showNovelty)}
+          </Text>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -132,5 +181,19 @@ const getStyles = themed((t: Theme) =>
     optionText: { fontSize: 16, color: t.text },
     optionTextSelected: { color: t.onPrimary, fontWeight: '600' },
     empty: { fontSize: 14, color: t.textMuted, padding: 14 },
+    toggle: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10 },
+    toggleText: { fontSize: 15, color: t.textMuted, fontWeight: '600' },
+    search: {
+      fontSize: 16,
+      color: t.text,
+      backgroundColor: t.surface,
+      borderWidth: 2,
+      borderColor: t.control,
+      borderRadius: 10,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      marginBottom: 8,
+    },
+    searchPlaceholder: { color: t.textMuted },
   }),
 );

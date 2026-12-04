@@ -114,4 +114,67 @@ describe('<VoicePicker>', () => {
     expect(screen.getByText(/No other English voices found/)).toBeOnTheScreen();
     expect(screen.getAllByRole('radio')).toHaveLength(1);
   });
+
+  describe('novelty voices and search', () => {
+    const novelty = (name: string): VoiceInfo => ({
+      identifier: `com.apple.speech.synthesis.voice.${name.replace(/ /g, '')}`,
+      name,
+      quality: 'Default',
+      language: 'en-US',
+    });
+    const BUBBLES = novelty('Bubbles');
+    const BAD_NEWS = novelty('Bad News');
+    const labels = () => screen.getAllByRole('radio').map((r) => r.props.accessibilityLabel);
+
+    it('hides novelty voices behind a toggle row', async () => {
+      await render(<Harness voices={[SAMANTHA, BUBBLES, BAD_NEWS]} />);
+      await fireEvent.press(row());
+      expect(labels()).toEqual(['System default', 'Samantha (US)']);
+      await fireEvent.press(screen.getByRole('button', { name: 'Show 2 novelty voices' }));
+      expect(labels()).toEqual([
+        'System default',
+        'Samantha (US)',
+        'Bubbles (US)',
+        'Bad News (US)',
+      ]);
+      await fireEvent.press(screen.getByRole('button', { name: 'Hide novelty voices' }));
+      expect(labels()).toHaveLength(2);
+    });
+
+    it('keeps a chosen novelty voice in the list', async () => {
+      await render(<Harness voices={[SAMANTHA, BUBBLES]} initial={BUBBLES.identifier} />);
+      await fireEvent.press(row());
+      expect(screen.getByRole('radio', { name: 'Bubbles (US)' })).toBeSelected();
+      expect(screen.getByRole('button', { name: 'Show 1 novelty voice' })).toBeOnTheScreen();
+    });
+
+    it('has no toggle or search for a short ordinary list', async () => {
+      await render(<Harness />);
+      await fireEvent.press(row());
+      expect(screen.queryByTestId('voice-novelty-toggle')).toBeNull();
+      expect(screen.queryByTestId('voice-search')).toBeNull();
+    });
+
+    it('searches a long list, novelty voices included', async () => {
+      const many = Array.from({ length: 8 }, (_, i) => ({
+        ...SAMANTHA,
+        identifier: `v${i}`,
+        name: `Voice${i}`,
+      }));
+      const onChange = jest.fn();
+      await render(<Harness voices={[...many, ANDROID, BUBBLES]} onChange={onChange} />);
+      await fireEvent.press(row());
+      const search = screen.getByLabelText('Search voices');
+      expect(search.props.placeholder).toBe('Search 10 voices');
+      await fireEvent.changeText(search, 'uk enh');
+      expect(labels()).toEqual(['System default', 'Voice GBA (UK, enhanced)']);
+      expect(screen.queryByTestId('voice-novelty-toggle')).toBeNull();
+      await fireEvent.changeText(search, 'bubb');
+      await fireEvent.press(screen.getByRole('radio', { name: 'Bubbles (US)' }));
+      expect(onChange).toHaveBeenLastCalledWith(BUBBLES.identifier);
+      await fireEvent.changeText(search, 'zzz');
+      expect(screen.getByText('No voice matches “zzz”.')).toBeOnTheScreen();
+      expect(labels()).toEqual(['System default']);
+    });
+  });
 });

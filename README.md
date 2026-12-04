@@ -160,6 +160,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Quads 155 called 1 count early: a warning that "three and" takes about 0.5 s to say at Fast but the release comes 0.4 s after the call](docs/screenshots/45-call-too-long.png) |
 
+| A long voice list                                                                                                                           | Searching it                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ![18 English voices: the 8 novelty voices tucked behind "Show 8 novelty voices", a search field on top](docs/screenshots/46-voice-list.png) | ![Searching "uk" leaves Daniel (UK) and Serena (UK)](docs/screenshots/47-voice-search.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript
