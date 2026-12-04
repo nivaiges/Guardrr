@@ -15,6 +15,7 @@ export * from './accessibility';
 export * from './countIn';
 export * from './voiceRate';
 export * from './voices';
+export * from './voiceList';
 export * from './stripLayout';
 export * from './history';
 export * from './historyExport';
