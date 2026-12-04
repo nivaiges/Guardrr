@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026-12-04
+
+### Added
+
+- **A tidier voice list** (roadmap: "Voice picker: … whether it needs a search box or a 'hide
+  novelty voices' filter"). An iPhone lists every English voice it has, including Apple's
+  novelty voices — Bubbles, Zarvox, Bad News, Cellos, Whisper and friends, which sing, gargle or
+  whisper the words and can't say "three and" on time. Settings → Voice now hides them behind
+  one **Show N novelty voices** row under the list (tap again to hide them). A voice you already
+  picked stays in the list even if it's one of them. Once the phone has more than 8 English
+  voices, a **Search N voices** field sits above the list: every word you type has to appear in
+  the voice's name, so "uk enh" finds "Daniel (UK, enhanced)", and a search looks through the
+  novelty voices too. Nothing new is saved.
+- Engine: `voiceListView`, `isNoveltyVoice`, `voiceMatches` (`src/engine/voiceList.ts`).
+- Smoke test: a page with 10 iPhone-like voices checks the novelty row and that searching "bubb"
+  finds Bubbles (135 checks). Screenshots `46-voice-list` and `47-voice-search` in the README
+  gallery. 21 new unit and component tests (847 total).
+
+### Fixed
+
+- Screenshots: the big-display and rotation "in the air" shots timed out about one run in
+  three (a triple is in the air for under 0.8 s at 155 BPM and a busy machine missed it between
+  polls). They now freeze the page clock after the release and step it, like the "and" shot.
+
+### Decisions
+
+- **Novelty means Apple's effect voices, by name, from Apple only.** The list is the 19 macOS/iOS
+  "speech synthesis" voices that sing or play an effect (Albert, Bad News, Bahh, Bells, Boing,
+  Bubbles, Cellos, Deranged, Good News, Hysterical, Jester, Organ, Pipe Organ, Princess,
+  Superstar, Trinoids, Whisper, Wobble, Zarvox). The old plain MacinTalk voices (Fred, Kathy,
+  Junior, Ralph) speak normally and stay. A voice only counts if its identifier is Apple's (or,
+  on the web, just its name), so an Android voice called "Organ" wouldn't vanish.
+- **Hidden, not removed.** Some performers may like Whisper for a quiet practice room, so the
+  voices are one tap away rather than gone, and the toggle isn't saved: it's a way to browse,
+  not a setting.
+- **Search only for long lists** (more than 8 voices — about what fits in the list without
+  scrolling). Most Android phones list a handful of voices and get no search field.
+
+### To test on your phone
+
+- iPhone: Settings → Voice. Are Bubbles, Zarvox & co. gone from the list and behind "Show N
+  novelty voices"? Does the count look right? Is anything still in the list that sings or
+  whispers (then its name should go on the list)?
+- Type "uk" or "enhanced" in the search: does the keyboard cover the results? (The list is in
+  the scrolling settings page; if it hides, tell me and I'll scroll it into view.)
+- Android: do you see the search field at all (how many English voices does your phone list)?
+
 ## 2026-12-03
 
 ### Added

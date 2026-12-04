@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. voice picker, count-in options). Hand-picked calls, call shortcuts, History editing and custom presets: done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets and the voice list (novelty row, search): done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -165,7 +165,12 @@
 - [ ] Drop grace period: check on device that 2 counts is the right length (Quick 8 with a 7 leaves
       one count between the catch and the next release).
 - [x] Save drops with past sessions, to show the catch rate per call over time (History → "Dropped most").
-- [ ] Voice picker: check on device how long the iOS English voice list is (novelty voices like "Bubbles" included) and whether it needs a search box or a "hide novelty voices" filter.
+- [x] Voice picker: Apple's novelty voices ("Bubbles", "Zarvox", "Bad News" …) tucked behind a
+      "Show N novelty voices" row (the chosen voice always stays listed), and a search field once
+      a phone has more than 8 English voices (`voiceListView`).
+- [ ] Voice picker on device: check the real iOS identifiers of the novelty voices match
+      (`com.apple.speech.synthesis.voice.*`), whether any Android engine ships novelty voices, and
+      whether 8 is the right point for the search field.
 - [ ] Localized calls (speak the numbers in the phone's language) — today calls are always English words.
 - [x] History: delete one session / clear all (Edit → Delete per session, "Clear all history" with an inline confirm; Undo after every delete).
 - [x] History: catch-rate trend per call over time — bars for each call dropped most, last 10 sessions,
@@ -214,6 +219,8 @@
 - [x] Smoke test: the live-change check ("changes start with toss 2") was flaky — it read the note
       before the re-render after the tap (not a timing problem in the app); it now waits for it.
 - [x] Stats: "called most" wrapped onto two lines when calls tied ("4, 4 and") — short labels, "+N" past two.
+- [x] Screenshots: the "in the air" shots (34, 37) timed out about one run in three; they now
+      freeze the page clock after the release and step it until the countdown shows.
 - [x] Smoke test: the catch-rate trend check failed about one run in seven (when the random dropped
       call was a 2, the same call as an older test session); it now isolates the dropped call.
 - [ ] Your words: check on device that short words ("it", "and") aren't swallowed at fast tempos,

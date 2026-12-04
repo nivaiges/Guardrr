@@ -70,7 +70,8 @@ Below that you can fine-tune:
   the number**, which taps out the call itself (a 5 is five taps; "3&" is three taps and a
   lighter one), or **Taps in fours**, which splits long calls into groups (a 7 is four taps, a
   pause, then three). A **Feel a 5** button plays the buzz on the phone without practicing; tap a call under **Call to feel** to try that one instead.
-- **Voice** — which of the phone's English voices speaks the call (tap one to hear it), how fast
+- **Voice** — which of the phone's English voices speaks the call (tap one to hear it; Apple's
+  singing/whispering novelty voices sit behind one row, and a long list can be searched), how fast
   it's spoken (Slow / Normal / Fast / Faster) and a **Test voice** button to check speed and
   volume before you start.
 
