@@ -82,6 +82,14 @@ function fakeVoices(voices) {
   window.speechSynthesis.getVoices = () => list;
 }
 
+/**
+ * The countdown while a toss is in the air. A toss caught on the very next
+ * "and" (a "1 and", or a single mapped to one) shows 'catch on the "and"'
+ * instead of "N to catch"; waiting for "to catch" alone timed out whenever
+ * the first toss was one of those.
+ */
+const IN_THE_AIR = / to catch$|^catch on the "and"$/;
+
 const IPHONE_VOICES = [
   ['Samantha', 'en-US', 'voice.compact.en-US'],
   ['Ava', 'en-US', 'voice.enhanced.en-US'],
@@ -174,6 +182,26 @@ async function main() {
     await target.screenshot({ path: path.join(outDir, `${name}.png`), animations: 'disabled' });
     shots.push(name);
     console.log(`✓ ${name}.png`);
+  };
+  /**
+   * Right after a release the toss is in the air for only a count or two, which
+   * a busy machine can miss between polls: freeze the page clock and step it
+   * until the countdown shows (the page needs `open(…, { clock: true })`).
+   */
+  const freezeInTheAir = async (page) => {
+    await page.clock.pauseAt(new Date(Date.now() + 20));
+    for (let i = 0; i < 200; i++) {
+      const inAir = await page.evaluate(
+        (source) =>
+          [...document.querySelectorAll('div')].some((d) =>
+            new RegExp(source).test(d.textContent ?? ''),
+          ),
+        IN_THE_AIR.source,
+      );
+      if (inAir) break;
+      await page.clock.runFor(10);
+    }
+    await page.waitForTimeout(100);
   };
   const exact = (page, text) => page.getByText(text, { exact: true }).first();
   const scrollTo = (locator) =>
@@ -397,7 +425,7 @@ async function main() {
     await dark.context.close();
 
     // Settings → Appearance → Practice display: Big, then the big display mid-toss.
-    const big = await open('light');
+    const big = await open('light', { clock: true });
     await big.page.getByTestId('go-to-settings').click();
     await big.page.waitForTimeout(600);
     await big.page
@@ -411,15 +439,12 @@ async function main() {
     await big.page.getByRole('button', { name: 'Start practice' }).click();
     await exact(big.page, 'Release!').waitFor({ timeout: 10_000 });
     await shot(big.page, '33-big-display-release');
-    await big.page
-      .getByText(/ to catch$/)
-      .first()
-      .waitFor({ timeout: 5_000 });
+    await freezeInTheAir(big.page);
     await shot(big.page, '34-big-display-in-air');
     await big.context.close();
 
     // Settings → Calls → Say calls as: Rotations, then a named call while practicing.
-    const rot = await open('light');
+    const rot = await open('light', { clock: true });
     await rot.page.getByTestId('go-to-settings').click();
     await rot.page.waitForTimeout(600);
     await rot.page.getByRole('radio', { name: /Say calls as rotations/ }).click();
@@ -436,11 +461,9 @@ async function main() {
       .waitFor({ timeout: 10_000 });
     await shot(rot.page, '36-rotation-call');
     await exact(rot.page, 'Release!').waitFor({ timeout: 10_000 });
-    await rot.page
-      .getByText(/ to catch$/)
-      .first()
-      .waitFor({ timeout: 5_000 });
+    await freezeInTheAir(rot.page);
     await shot(rot.page, '37-rotation-in-air');
+    await rot.page.clock.resume();
     // A few named tosses (one marked dropped), then the stats name them too.
     await rot.page.getByTestId('drop-target').waitFor({ timeout: 15_000 });
     await rot.page.getByRole('button', { name: 'Drop' }).click();
