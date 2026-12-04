@@ -1282,6 +1282,58 @@ async function main() {
         .then(() => true)
         .catch(() => false),
     );
+
+    // 8. The voice list on a phone with many voices: novelty voices tucked away, search.
+    const voiceCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await voiceCtx.addInitScript(instrument);
+    await voiceCtx.addInitScript(() => {
+      const names = [
+        ['Samantha', 'voice.compact.en-US'],
+        ['Ava', 'voice.enhanced.en-US'],
+        ['Evan', 'voice.compact.en-US'],
+        ['Zoe', 'voice.premium.en-US'],
+        ['Daniel', 'voice.compact.en-GB'],
+        ['Karen', 'voice.compact.en-AU'],
+        ['Moira', 'voice.compact.en-IE'],
+        ['Rishi', 'voice.compact.en-IN'],
+        ['Bubbles', 'speech.synthesis.voice'],
+        ['Zarvox', 'speech.synthesis.voice'],
+      ];
+      const list = names.map(([name, kind]) => ({
+        name,
+        lang: kind.split('.').pop().startsWith('en-') ? kind.split('.').pop() : 'en-US',
+        voiceURI: `com.apple.${kind}.${name}`,
+        localService: true,
+        default: false,
+      }));
+      window.speechSynthesis.getVoices = () => list;
+    });
+    const voicePage = await voiceCtx.newPage();
+    voicePage.on('pageerror', (e) => errors.push(`pageerror (voices): ${e.message}`));
+    await voicePage.goto(base);
+    await voicePage.getByRole('button', { name: 'Start practice' }).waitFor();
+    await voicePage.getByTestId('go-to-settings').click();
+    await voicePage.waitForTimeout(600);
+    await voicePage.getByTestId('voice-picker').click();
+    const voiceRadios = voicePage.getByRole('radiogroup', { name: 'Voices' }).getByRole('radio');
+    const toggle = voicePage.getByRole('button', { name: 'Show 2 novelty voices' });
+    const hidden =
+      (await toggle
+        .waitFor({ timeout: 5_000 })
+        .then(() => true)
+        .catch(() => false)) &&
+      (await voicePage.getByRole('radio', { name: /Bubbles/ }).count()) === 0;
+    check('novelty voices are tucked behind "Show 2 novelty voices"', hidden);
+    await voicePage.getByLabel('Search voices').fill('bubb');
+    const found = await voiceRadios.evaluateAll((els) =>
+      els.map((el) => el.getAttribute('aria-label')),
+    );
+    check(
+      'searching the voice list finds a novelty voice',
+      found.length === 2 && /Bubbles/.test(found[1]),
+      found.join(', '),
+    );
+    await voiceCtx.close();
   } catch (e) {
     check('smoke test ran to the end', false, e instanceof Error ? e.message : String(e));
   } finally {
