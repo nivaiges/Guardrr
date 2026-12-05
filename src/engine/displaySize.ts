@@ -8,6 +8,11 @@
  * as two digits (phrases go up to 32 counts) can be while still fitting the
  * width and leaving room for the headline, the phrase strip and the buttons.
  *
+ * With the phone on its side (wider than tall) the display goes side by side:
+ * the count on the left, the cues and the phrase strip on the right, and the
+ * Start/Drop buttons in a column at the right edge, because stacking them
+ * leaves a 390-pt-high screen no room for the count at all.
+ *
  * Pure layout math, no React: the component passes the window size in.
  */
 
@@ -43,8 +48,21 @@ export function displaySizeNote(size: DisplaySize): string {
     : 'The count fills the width, with larger cues and phrase dots.';
 }
 
+/**
+ * How the practice page is arranged: stacked (portrait: top bar, display,
+ * buttons) or side by side (landscape: count | cues, buttons in a column).
+ */
+export type PracticeLayout = 'stacked' | 'sideBySide';
+
+/** Side by side as soon as the window is wider than it is tall. */
+export function practiceLayout(windowWidth: number, windowHeight: number): PracticeLayout {
+  return windowWidth > windowHeight ? 'sideBySide' : 'stacked';
+}
+
 /** Sizes, in points, the practice display uses. */
 export interface DisplayMetrics {
+  /** Stacked (portrait) or side by side (landscape), see practiceLayout. */
+  layout: PracticeLayout;
   /** Max width of the display card (null = full width minus the page margin). */
   maxWidth: number | null;
   /** The big count. */
@@ -65,6 +83,7 @@ export interface DisplayMetrics {
 }
 
 export const NORMAL_DISPLAY_METRICS: DisplayMetrics = {
+  layout: 'stacked',
   maxWidth: 360,
   countFontSize: 120,
   countLineHeight: 132,
@@ -87,19 +106,60 @@ export const BIG_STRIP_DOT_SIZE = 22;
 /** Never smaller than the normal count, never absurd on a tablet. */
 export const BIG_COUNT_MAX = 300;
 
-/**
- * Metrics for a display size on a window of the given size (points). "Normal"
- * ignores the window; "Big" scales the count so "16" fits the width and the
- * count takes at most ~30% of the height, and scales the text around it.
- */
-export function displayMetrics(
+// Landscape. The practice page keeps clear of the notch / Dynamic Island on
+// both sides (the app doesn't read the safe-area insets; ~44 pt on iPhones),
+// a slim top bar above the display, the page dots below it, and a column for
+// the buttons on the right.
+
+/** Margin on each side of the practice page in landscape (clears the notch). */
+export const LANDSCAPE_SIDE_INSET = 44;
+/** Width of the Start / Drop column on the right in landscape. */
+export const LANDSCAPE_CONTROLS_WIDTH = 190;
+/** Top bar (title, camera flip) above the display in landscape. */
+export const LANDSCAPE_TOP_BAR_HEIGHT = 72;
+/** Page dots below the display in landscape. */
+export const LANDSCAPE_BOTTOM_INSET = 36;
+/** The card's own padding: 16 pt each side, 14 pt top and bottom (over the camera). */
+const CARD_PADDING_X = 16 * 2;
+const CARD_PADDING_Y = 14 * 2;
+/** Share of the card's width the count's column may take; the cues get the rest. */
+export const SIDE_BY_SIDE_COUNT_SHARE = 0.45;
+/** The normal card in landscape: wide enough for the count and the cues side by side. */
+export const SIDE_BY_SIDE_NORMAL_MAX_WIDTH = 600;
+
+/** Room, in points, the card has in landscape on a window of this size. */
+export function sideBySideCardSize(
+  windowWidth: number,
+  windowHeight: number,
+): { width: number; height: number } {
+  return {
+    width: Math.max(0, windowWidth - LANDSCAPE_SIDE_INSET * 2 - LANDSCAPE_CONTROLS_WIDTH),
+    height: Math.max(0, windowHeight - LANDSCAPE_TOP_BAR_HEIGHT - LANDSCAPE_BOTTOM_INSET),
+  };
+}
+
+function sideBySideMetrics(
   size: DisplaySize,
   windowWidth: number,
   windowHeight: number,
 ): DisplayMetrics {
-  if (size === 'normal') return NORMAL_DISPLAY_METRICS;
-  const byWidth = Math.max(0, windowWidth - BIG_DISPLAY_HORIZONTAL_INSET) / TWO_DIGIT_EM_WIDTH;
-  const byHeight = Math.max(0, windowHeight) * BIG_COUNT_HEIGHT_SHARE;
+  if (size === 'normal') {
+    return {
+      ...NORMAL_DISPLAY_METRICS,
+      layout: 'sideBySide',
+      maxWidth: SIDE_BY_SIDE_NORMAL_MAX_WIDTH,
+    };
+  }
+  const card = sideBySideCardSize(windowWidth, windowHeight);
+  // "16" fits the count's column, and the count's line fits the card's height.
+  const byWidth =
+    (Math.max(0, card.width - CARD_PADDING_X) * SIDE_BY_SIDE_COUNT_SHARE) / TWO_DIGIT_EM_WIDTH;
+  const byHeight = Math.max(0, card.height - CARD_PADDING_Y) / 1.1;
+  return { ...scaledBigMetrics(byWidth, byHeight), layout: 'sideBySide' };
+}
+
+/** Big metrics for a count limited by these two sizes (see displayMetrics). */
+function scaledBigMetrics(byWidth: number, byHeight: number): DisplayMetrics {
   const count = Math.floor(
     Math.min(
       BIG_COUNT_MAX,
@@ -111,6 +171,7 @@ export function displayMetrics(
   const factor = count / NORMAL_DISPLAY_METRICS.countFontSize;
   const scaled = (n: number, damping = 1) => Math.round(n * (1 + (factor - 1) * damping));
   return {
+    layout: 'stacked',
     maxWidth: null,
     countFontSize: count,
     countLineHeight: Math.round(count * 1.1),
@@ -121,4 +182,23 @@ export function displayMetrics(
     callValueFontSize: scaled(NORMAL_DISPLAY_METRICS.callValueFontSize, 0.5),
     maxDotSize: BIG_STRIP_DOT_SIZE,
   };
+}
+
+/**
+ * Metrics for a display size on a window of the given size (points). In
+ * landscape both sizes go side by side (see sideBySideMetrics). In portrait
+ * "Normal" ignores the window; "Big" scales the count so "16" fits the width and the
+ * count takes at most ~30% of the height, and scales the text around it.
+ */
+export function displayMetrics(
+  size: DisplaySize,
+  windowWidth: number,
+  windowHeight: number,
+): DisplayMetrics {
+  if (practiceLayout(windowWidth, windowHeight) === 'sideBySide')
+    return sideBySideMetrics(size, windowWidth, windowHeight);
+  if (size === 'normal') return NORMAL_DISPLAY_METRICS;
+  const byWidth = Math.max(0, windowWidth - BIG_DISPLAY_HORIZONTAL_INSET) / TWO_DIGIT_EM_WIDTH;
+  const byHeight = Math.max(0, windowHeight) * BIG_COUNT_HEIGHT_SHARE;
+  return scaledBigMetrics(byWidth, byHeight);
 }

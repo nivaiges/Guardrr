@@ -3,13 +3,21 @@ import {
   BIG_STRIP_DOT_SIZE,
   DEFAULT_DISPLAY_SIZE,
   DISPLAY_SIZES,
+  LANDSCAPE_BOTTOM_INSET,
+  LANDSCAPE_CONTROLS_WIDTH,
+  LANDSCAPE_SIDE_INSET,
+  LANDSCAPE_TOP_BAR_HEIGHT,
   NORMAL_DISPLAY_METRICS,
+  SIDE_BY_SIDE_COUNT_SHARE,
+  SIDE_BY_SIDE_NORMAL_MAX_WIDTH,
   TWO_DIGIT_EM_WIDTH,
   displayMetrics,
   displaySizeAccessibilityLabel,
   displaySizeLabel,
   displaySizeNote,
   isDisplaySize,
+  practiceLayout,
+  sideBySideCardSize,
 } from '../displaySize';
 import { STRIP_DOT_SIZE } from '../stripLayout';
 
@@ -64,10 +72,53 @@ describe('display size', () => {
     expect(m.countFontSize * TWO_DIGIT_EM_WIDTH).toBeLessThanOrEqual(320 - 64);
   });
 
-  it('is limited by the height in landscape', () => {
-    expect(displayMetrics('big', 900, 500).countFontSize).toBe(150);
-    // A phone on its side: never smaller than the normal count.
-    expect(displayMetrics('big', 844, 390).countFontSize).toBe(120);
+  it('stacks in portrait and goes side by side once the window is wider than tall', () => {
+    expect(practiceLayout(390, 844)).toBe('stacked');
+    expect(practiceLayout(500, 500)).toBe('stacked');
+    expect(practiceLayout(844, 390)).toBe('sideBySide');
+    expect(displayMetrics('big', 390, 844).layout).toBe('stacked');
+    expect(displayMetrics('normal', 390, 844).layout).toBe('stacked');
+    expect(displayMetrics('big', 844, 390).layout).toBe('sideBySide');
+    expect(displayMetrics('normal', 844, 390).layout).toBe('sideBySide');
+  });
+
+  it('leaves the card the room between the notch insets, top bar, dots and buttons', () => {
+    expect(sideBySideCardSize(844, 390)).toEqual({
+      width: 844 - 2 * LANDSCAPE_SIDE_INSET - LANDSCAPE_CONTROLS_WIDTH,
+      height: 390 - LANDSCAPE_TOP_BAR_HEIGHT - LANDSCAPE_BOTTOM_INSET,
+    });
+    expect(sideBySideCardSize(100, 50)).toEqual({ width: 0, height: 0 });
+  });
+
+  it('keeps the normal sizes in landscape, on a wider card', () => {
+    const m = displayMetrics('normal', 844, 390);
+    expect(m).toEqual({
+      ...NORMAL_DISPLAY_METRICS,
+      layout: 'sideBySide',
+      maxWidth: SIDE_BY_SIDE_NORMAL_MAX_WIDTH,
+    });
+  });
+
+  it('a phone on its side (844 x 390): a bigger count than normal, inside its column and the card', () => {
+    const m = displayMetrics('big', 844, 390);
+    const card = sideBySideCardSize(844, 390);
+    expect(m.maxWidth).toBeNull();
+    expect(m.countFontSize).toBeGreaterThanOrEqual(170);
+    // "16" fits the count's share of the card, the line fits the card's height.
+    expect(m.countFontSize * TWO_DIGIT_EM_WIDTH).toBeLessThanOrEqual(
+      (card.width - 32) * SIDE_BY_SIDE_COUNT_SHARE + 1,
+    );
+    expect(m.countLineHeight).toBeLessThanOrEqual(card.height - 28);
+    expect(m.headlineFontSize).toBeGreaterThan(30);
+    expect(m.maxDotSize).toBe(BIG_STRIP_DOT_SIZE);
+  });
+
+  it('in landscape a small phone (568 x 320) still gets the normal count, a tablet the cap', () => {
+    expect(displayMetrics('big', 568, 320).countFontSize).toBe(120);
+    expect(displayMetrics('big', 2732, 2048).countFontSize).toBe(BIG_COUNT_MAX);
+    // A wide, short window is limited by the height.
+    const short = displayMetrics('big', 1400, 400);
+    expect(short.countLineHeight).toBeLessThanOrEqual(sideBySideCardSize(1400, 400).height - 28);
   });
 
   it('never goes below the normal count, nor above the cap on a tablet', () => {
