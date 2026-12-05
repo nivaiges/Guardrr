@@ -1334,6 +1334,52 @@ async function main() {
       found.join(', '),
     );
     await voiceCtx.close();
+
+    // The phone on its side: count | cues side by side, the buttons beside the
+    // card (not on top of it), and turning the phone keeps the same page in view.
+    const sideCtx = await browser.newContext({
+      viewport: { width: 844, height: 390 },
+      permissions: ['camera'],
+    });
+    await sideCtx.addInitScript(instrument);
+    const sidePage = await sideCtx.newPage();
+    sidePage.on('pageerror', (e) => errors.push(`pageerror (landscape): ${e.message}`));
+    await sidePage.goto(base);
+    const sideStart = sidePage.getByRole('button', { name: 'Start practice' });
+    await sideStart.waitFor({ timeout: 20_000 });
+    const countColumn = sidePage.getByTestId('display-count-column');
+    check('landscape puts the count and the cues side by side', await countColumn.isVisible());
+    const sideCard = await sidePage.getByTestId('display-cue-column').locator('..').boundingBox();
+    const sideStartBox = await sideStart.boundingBox();
+    const fits =
+      sideCard &&
+      sideStartBox &&
+      sideCard.y >= 0 &&
+      sideCard.y + sideCard.height <= 390 &&
+      sideCard.x + sideCard.width <= 844;
+    const apart = sideCard && sideStartBox && sideStartBox.x >= sideCard.x + sideCard.width;
+    check(
+      'landscape card fits the screen, with Start beside it',
+      Boolean(fits && apart),
+      JSON.stringify({ card: sideCard, start: sideStartBox }),
+    );
+    await sidePage.getByTestId('go-to-settings').click();
+    await sidePage.waitForTimeout(600);
+    await sidePage.setViewportSize({ width: 390, height: 844 });
+    await sidePage.waitForTimeout(400);
+    const back = await sidePage.getByTestId('go-to-practice').boundingBox();
+    check(
+      'turning the phone upright keeps the settings page in view',
+      Boolean(back && back.x >= 0 && back.x < 390),
+      JSON.stringify(back),
+    );
+    await sidePage.getByTestId('go-to-practice').click();
+    await sidePage.waitForTimeout(600);
+    check(
+      'upright again, the display stacks in one column',
+      (await sidePage.getByTestId('display-count-column').count()) === 0,
+    );
+    await sideCtx.close();
   } catch (e) {
     check('smoke test ran to the end', false, e instanceof Error ? e.message : String(e));
   } finally {
