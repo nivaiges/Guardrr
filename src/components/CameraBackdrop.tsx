@@ -10,6 +10,11 @@ export interface CameraBackdropProps {
   facing: CameraFacing;
   /** False while another page is showing: the camera is paused to save battery. */
   active: boolean;
+  /**
+   * Phone on its side: the "Turn on camera" button sits in the top bar's row,
+   * between the title and the flip button, clear of the side-by-side display.
+   */
+  landscape?: boolean;
 }
 
 /**
@@ -18,7 +23,12 @@ export interface CameraBackdropProps {
  * them with the back camera. Asks for camera access the first time; if it's
  * refused, the screen falls back to the plain background with a way back in.
  */
-export function CameraBackdrop({ enabled, facing, active }: CameraBackdropProps) {
+export function CameraBackdrop({
+  enabled,
+  facing,
+  active,
+  landscape = false,
+}: CameraBackdropProps) {
   const styles = getStyles(useTheme());
   const [permission, requestPermission] = useCameraPermissions();
   const undecided = permission !== null && !permission.granted && permission.canAskAgain;
@@ -32,7 +42,7 @@ export function CameraBackdrop({ enabled, facing, active }: CameraBackdropProps)
 
   if (!permission.granted) {
     return (
-      <View style={styles.blocked} pointerEvents="box-none">
+      <View style={[styles.blocked, landscape && styles.blockedLandscape]} pointerEvents="box-none">
         <Pressable
           style={styles.allowButton}
           onPress={() =>
@@ -82,6 +92,7 @@ const getStyles = themed((t: Theme) =>
       justifyContent: 'flex-start',
       paddingTop: 120,
     },
+    blockedLandscape: { paddingTop: 22 },
     allowButton: {
       paddingVertical: 10,
       paddingHorizontal: 16,

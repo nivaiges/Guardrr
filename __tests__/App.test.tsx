@@ -3,7 +3,8 @@
  * call → Stop, History saved on Stop (in storage and on the settings page),
  * leaving the screen mid-session (stop + Resume), a preset applied from the
  * settings page, Drop and the History card, the swipe hint retiring on the
- * first visit to settings, and Start changes now. Clicks, speech, haptics, keep-awake, the camera and
+ * first visit to settings, Start changes now, and the side-by-side layout with
+ * the phone on its side. Clicks, speech, haptics, keep-awake, the camera and
  * sharing are replaced by recorders; storage is the AsyncStorage jest mock,
  * so the real settings / history / preset stores run.
  */
@@ -261,5 +262,28 @@ describe('App', () => {
     expect(sessions).toHaveLength(1);
     expect(sessions[0]).toMatchObject({ phraseLength: 16 });
     expect(sessions[0].tosses).toBeGreaterThanOrEqual(2);
+  });
+
+  it('goes side by side with the phone on its side, and back when it turns upright', async () => {
+    const dims = jest.requireActual<{ default: () => unknown }>(
+      'react-native/Libraries/Utilities/useWindowDimensions',
+    );
+    const window = { width: 844, height: 390, scale: 3, fontScale: 1 };
+    const spy = jest.spyOn(dims, 'default').mockImplementation(() => window);
+    await renderApp();
+    expect(screen.getByTestId('display-count-column')).toContainElement(
+      screen.getByTestId('display-count'),
+    );
+    // Practice works the same way: Start, through the count-in, Drop shows up.
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    await playMs(14 * MS_PER_COUNT);
+    expect(screen.getByRole('button', { name: 'Drop' })).toBeTruthy();
+
+    // Upright again: one column, and the session keeps going.
+    spy.mockImplementation(() => ({ ...window, width: 390, height: 844 }));
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    await fireEvent.press(screen.getByTestId('go-to-practice'));
+    expect(screen.queryByTestId('display-count-column')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
   });
 });

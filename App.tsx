@@ -31,6 +31,9 @@ import {
   CallBuzzSample,
   CameraSettings as CameraSettingsValue,
   CueOptions,
+  LANDSCAPE_BOTTOM_INSET,
+  LANDSCAPE_CONTROLS_WIDTH,
+  LANDSCAPE_SIDE_INSET,
   PageIndex,
   PracticePreset,
   SessionContext,
@@ -270,6 +273,8 @@ export default function App() {
   // Two pages side by side: practice (camera) and settings & stats.
   const { width, height } = useWindowDimensions();
   const displaySizeMetrics = displayMetrics(saved.displaySize, width, height);
+  // Phone on its side: count | cues, with the buttons in a column on the right.
+  const landscape = displaySizeMetrics.layout === 'sideBySide';
   const pager = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState<PageIndex>(0);
   const onPagerScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
@@ -278,6 +283,14 @@ export default function App() {
     pager.current?.scrollTo({ x: p * width, animated: true });
     setPage(p);
   };
+  // Turning the phone changes the page width: keep the same page in view.
+  const pageRef = useRef(page);
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
+  useEffect(() => {
+    pager.current?.scrollTo({ x: pageRef.current * width, animated: false });
+  }, [width]);
   // The first visit to the settings page retires the "swipe left" hint.
   const { swipeHintSeen } = saved;
   useEffect(() => {
@@ -298,8 +311,13 @@ export default function App() {
         >
           {/* Page 1: practice, over the camera. */}
           <View style={[styles.practicePage, { width, height }]} testID="practice-page">
-            <CameraBackdrop enabled={camera.enabled} facing={camera.facing} active={page === 0} />
-            <View style={styles.topBar}>
+            <CameraBackdrop
+              enabled={camera.enabled}
+              facing={camera.facing}
+              active={page === 0}
+              landscape={landscape}
+            />
+            <View style={[styles.topBar, landscape && styles.topBarLandscape]}>
               <View style={styles.titlePill}>
                 <Text style={styles.title} accessibilityRole="header">
                   Guardrr
@@ -328,78 +346,84 @@ export default function App() {
               ) : null}
             </View>
 
-            <View style={styles.displayArea}>
-              <PracticeDisplay
-                model={display}
-                overlay
-                metrics={displaySizeMetrics}
-                showAnds={saved.showAnds}
-              />
-            </View>
+            <View style={landscape ? styles.bodyLandscape : styles.body}>
+              <View style={[styles.displayArea, landscape && styles.displayAreaLandscape]}>
+                <PracticeDisplay
+                  model={display}
+                  overlay
+                  metrics={displaySizeMetrics}
+                  showAnds={saved.showAnds}
+                />
+              </View>
 
-            <View style={styles.controls}>
-              {interrupted && !running ? (
-                <View style={styles.notePill}>
-                  <Text style={styles.noteText} testID="interrupted-note">
-                    {interruptedNote(interrupted.summary, resumable)}
-                  </Text>
-                  {resumable ? (
+              <View style={[styles.controls, landscape && styles.controlsLandscape]}>
+                {interrupted && !running ? (
+                  <View style={styles.notePill}>
+                    <Text style={styles.noteText} testID="interrupted-note">
+                      {interruptedNote(interrupted.summary, resumable)}
+                    </Text>
+                    {resumable ? (
+                      <Pressable
+                        testID="resume-practice"
+                        style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}
+                        onPress={onResume}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Resume practice at toss ${interrupted.summary.tosses + 1}`}
+                        accessibilityHint="Keeps counting this session, after a fresh count-in"
+                      >
+                        <Text style={styles.resumeText}>
+                          Resume · toss {interrupted.summary.tosses + 1}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : null}
+                <View style={[styles.buttonRow, landscape && styles.buttonColumn]}>
+                  <Pressable
+                    style={[styles.startButton, running && styles.stopButton]}
+                    onPress={running ? onStop : onStart}
+                    accessibilityRole="button"
+                    accessibilityLabel={running ? 'Stop practice' : 'Start practice'}
+                    accessibilityHint={
+                      running
+                        ? undefined
+                        : 'Starts the metronome; the first toss is called during the count-in'
+                    }
+                  >
+                    <Text style={styles.startText}>{running ? 'Stop' : 'Start'}</Text>
+                  </Pressable>
+                  {drop ? (
                     <Pressable
-                      testID="resume-practice"
-                      style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}
-                      onPress={onResume}
+                      style={({ pressed }) => [
+                        styles.dropButton,
+                        landscape && styles.dropButtonLandscape,
+                        pressed && styles.pressed,
+                      ]}
+                      onPress={toggleDrop}
                       accessibilityRole="button"
-                      accessibilityLabel={`Resume practice at toss ${interrupted.summary.tosses + 1}`}
-                      accessibilityHint="Keeps counting this session, after a fresh count-in"
+                      accessibilityLabel={drop.label}
+                      accessibilityHint={drop.hint}
                     >
-                      <Text style={styles.resumeText}>
-                        Resume · toss {interrupted.summary.tosses + 1}
-                      </Text>
+                      <Text style={styles.dropText}>{drop.label}</Text>
+                      {drop.detail ? (
+                        <Text style={styles.dropDetail} testID="drop-target">
+                          {drop.detail}
+                        </Text>
+                      ) : null}
                     </Pressable>
                   ) : null}
                 </View>
-              ) : null}
-              <View style={styles.buttonRow}>
                 <Pressable
-                  style={[styles.startButton, running && styles.stopButton]}
-                  onPress={running ? onStop : onStart}
+                  testID="go-to-settings"
+                  style={({ pressed }) => [styles.pageLink, pressed && styles.pressed]}
+                  onPress={() => goToPage(1)}
                   accessibilityRole="button"
-                  accessibilityLabel={running ? 'Stop practice' : 'Start practice'}
-                  accessibilityHint={
-                    running
-                      ? undefined
-                      : 'Starts the metronome; the first toss is called during the count-in'
-                  }
+                  accessibilityLabel="Settings, stats and history"
+                  accessibilityHint="Or swipe left"
                 >
-                  <Text style={styles.startText}>{running ? 'Stop' : 'Start'}</Text>
+                  <Text style={styles.pageLinkText}>{settingsLinkLabel(swipeHintSeen)}</Text>
                 </Pressable>
-                {drop ? (
-                  <Pressable
-                    style={({ pressed }) => [styles.dropButton, pressed && styles.pressed]}
-                    onPress={toggleDrop}
-                    accessibilityRole="button"
-                    accessibilityLabel={drop.label}
-                    accessibilityHint={drop.hint}
-                  >
-                    <Text style={styles.dropText}>{drop.label}</Text>
-                    {drop.detail ? (
-                      <Text style={styles.dropDetail} testID="drop-target">
-                        {drop.detail}
-                      </Text>
-                    ) : null}
-                  </Pressable>
-                ) : null}
               </View>
-              <Pressable
-                testID="go-to-settings"
-                style={({ pressed }) => [styles.pageLink, pressed && styles.pressed]}
-                onPress={() => goToPage(1)}
-                accessibilityRole="button"
-                accessibilityLabel="Settings, stats and history"
-                accessibilityHint="Or swipe left"
-              >
-                <Text style={styles.pageLinkText}>{settingsLinkLabel(swipeHintSeen)}</Text>
-              </Pressable>
             </View>
           </View>
 
@@ -538,13 +562,30 @@ const getStyles = themed((t: Theme) =>
     roundButtonText: { fontSize: 22, lineHeight: 24, color: t.text, fontWeight: '700' },
     roundButtonLabel: { fontSize: 11, fontWeight: '600', color: t.text },
     pressed: { opacity: 0.7 },
+    // The top bar is 72 pt high in landscape (LANDSCAPE_TOP_BAR_HEIGHT): 12 + the 60-pt button.
+    topBarLandscape: { paddingTop: 12, paddingHorizontal: LANDSCAPE_SIDE_INSET },
+    body: { flex: 1 },
+    bodyLandscape: {
+      flex: 1,
+      flexDirection: 'row',
+      paddingHorizontal: LANDSCAPE_SIDE_INSET,
+      paddingBottom: LANDSCAPE_BOTTOM_INSET,
+    },
     displayArea: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 16,
     },
+    displayAreaLandscape: { paddingHorizontal: 0 },
     controls: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 40, gap: 10 },
+    controlsLandscape: {
+      width: LANDSCAPE_CONTROLS_WIDTH,
+      justifyContent: 'center',
+      paddingLeft: 12,
+      paddingRight: 0,
+      paddingBottom: 0,
+    },
     notePill: {
       maxWidth: 420,
       paddingVertical: 8,
@@ -565,6 +606,7 @@ const getStyles = themed((t: Theme) =>
     resumeText: { fontSize: 17, fontWeight: '700', color: t.text },
     dots: { position: 'absolute', left: 0, right: 0, bottom: 12, alignItems: 'center' },
     buttonRow: { flexDirection: 'row', gap: 12, justifyContent: 'center' },
+    buttonColumn: { flexDirection: 'column', alignSelf: 'stretch' },
     startButton: {
       paddingVertical: 18,
       minWidth: 150,
@@ -586,6 +628,8 @@ const getStyles = themed((t: Theme) =>
       borderColor: t.dangerText,
       backgroundColor: t.background + 'CC',
     },
+    // In the landscape column nothing stretches it: as tall as the Start button.
+    dropButtonLandscape: { minHeight: 64 },
     dropText: { color: t.text, fontSize: 20, fontWeight: '700' },
     dropDetail: { color: t.dangerText, fontSize: 13, fontWeight: '600' },
     pageLink: {

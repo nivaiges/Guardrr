@@ -80,6 +80,40 @@ describe('<PracticeDisplay>', () => {
     expect(screen.queryAllByText('●')).toHaveLength(0);
   });
 
+  it('stacks everything in one column in portrait', async () => {
+    const model = modelAt(16);
+    await render(<PracticeDisplay model={model} metrics={displayMetrics('big', 390, 844)} />);
+    expect(screen.queryByTestId('display-count-column')).toBeNull();
+    expect(screen.queryByTestId('display-cue-column')).toBeNull();
+    const card = screen.getByLabelText(displayAccessibilityLabel(model));
+    expect(flat(card.props.style).flexDirection).toBeUndefined();
+  });
+
+  it('goes side by side in landscape: the count left, the call, cues and strip right', async () => {
+    const model = modelAt(17);
+    for (const size of ['normal', 'big'] as const) {
+      const metrics = displayMetrics(size, 844, 390);
+      const { unmount } = await render(
+        <PracticeDisplay model={model} metrics={metrics} overlay showAnds />,
+      );
+      const card = screen.getByLabelText(displayAccessibilityLabel(model));
+      expect(flat(card.props.style).flexDirection).toBe('row');
+      const countColumn = screen.getByTestId('display-count-column');
+      const cueColumn = screen.getByTestId('display-cue-column');
+      expect(countColumn).toContainElement(screen.getByTestId('display-count'));
+      expect(countColumn).toContainElement(screen.getByTestId('display-and'));
+      expect(cueColumn).toContainElement(screen.getByText(model.headline));
+      expect(cueColumn).toContainElement(screen.getByText('Toss'));
+      expect(cueColumn).toContainElement(screen.getByText(`${model.countsToCatch} to catch`));
+      expect(cueColumn).toContainElement(screen.getAllByTestId('phrase-strip-row')[0]);
+      expect(flat(screen.getByTestId('display-count').props.style).fontSize).toBe(
+        metrics.countFontSize,
+      );
+      expect(flat(card.props.style).maxWidth).toBe(metrics.maxWidth ?? '100%');
+      await unmount();
+    }
+  });
+
   it("keeps large-text settings from enlarging Big's count (already sized to the screen)", async () => {
     await render(<PracticeDisplay model={modelAt(3)} metrics={displayMetrics('big', 390, 844)} />);
     expect(screen.getByTestId('display-count').props.maxFontSizeMultiplier).toBe(1);

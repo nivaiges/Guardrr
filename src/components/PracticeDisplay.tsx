@@ -95,59 +95,54 @@ export function PracticeDisplay({
   const [stripWidth, setStripWidth] = useState(0);
   const strip = phraseStripLayout(model.beats.length, stripWidth, metrics.maxDotSize);
   const big = metrics.maxWidth === null;
+  // Landscape: count on the left, everything else on the right.
+  const sideBySide = metrics.layout === 'sideBySide';
   const callValue = { fontSize: metrics.callValueFontSize };
   // The "&" is a third of the count, sitting at the count's baseline.
   const andSize = { fontSize: Math.round(metrics.countFontSize / 3) };
-  return (
-    <View
-      style={[
-        styles.display,
-        overlay && styles.overlay,
-        { maxWidth: metrics.maxWidth ?? '100%' },
-        // 85% opaque over the camera: the phase color still reads at a glance.
-        { backgroundColor: theme.phase[model.phase] + (overlay ? 'D9' : '') },
-      ]}
-      accessible
-      accessibilityLabel={displayAccessibilityLabel(model)}
-    >
-      <View style={styles.callRow}>
-        <View style={styles.callPair}>
-          <Text style={styles.callLabel}>Toss</Text>
-          <Text style={[styles.callValue, callValue]} maxFontSizeMultiplier={big ? 1 : 1.5}>
-            {model.callLabel ?? '–'}
-          </Text>
-        </View>
-        <View style={styles.callPair}>
-          <Text style={styles.callLabel}>Next</Text>
-          <Text style={[styles.callValue, callValue]} maxFontSizeMultiplier={big ? 1 : 1.5}>
-            {model.nextCallLabel ?? '–'}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.countRow}>
-        {showAnds ? <Text style={[styles.and, andSize, styles.andHidden]}>{'&'}</Text> : null}
-        {/* Already huge: don't let large-text settings push it off screen. */}
-        <Text
-          style={[
-            styles.count,
-            { fontSize: metrics.countFontSize, lineHeight: metrics.countLineHeight },
-          ]}
-          maxFontSizeMultiplier={1}
-          testID="display-count"
-        >
-          {model.count ?? '–'}
+  const callRow = (
+    <View style={styles.callRow}>
+      <View style={styles.callPair}>
+        <Text style={styles.callLabel}>Toss</Text>
+        <Text style={[styles.callValue, callValue]} maxFontSizeMultiplier={big ? 1 : 1.5}>
+          {model.callLabel ?? '–'}
         </Text>
-        {showAnds ? (
-          <Text
-            style={[styles.and, andSize, !model.onAnd && styles.andHidden]}
-            maxFontSizeMultiplier={1}
-            testID="display-and"
-          >
-            {'&'}
-          </Text>
-        ) : null}
       </View>
+      <View style={styles.callPair}>
+        <Text style={styles.callLabel}>Next</Text>
+        <Text style={[styles.callValue, callValue]} maxFontSizeMultiplier={big ? 1 : 1.5}>
+          {model.nextCallLabel ?? '–'}
+        </Text>
+      </View>
+    </View>
+  );
+  const countRow = (
+    <View style={styles.countRow}>
+      {showAnds ? <Text style={[styles.and, andSize, styles.andHidden]}>{'&'}</Text> : null}
+      {/* Already huge: don't let large-text settings push it off screen. */}
+      <Text
+        style={[
+          styles.count,
+          { fontSize: metrics.countFontSize, lineHeight: metrics.countLineHeight },
+        ]}
+        maxFontSizeMultiplier={1}
+        testID="display-count"
+      >
+        {model.count ?? '–'}
+      </Text>
+      {showAnds ? (
+        <Text
+          style={[styles.and, andSize, !model.onAnd && styles.andHidden]}
+          maxFontSizeMultiplier={1}
+          testID="display-and"
+        >
+          {'&'}
+        </Text>
+      ) : null}
+    </View>
+  );
+  const cues = (
+    <>
       <Text
         style={[
           styles.headline,
@@ -197,6 +192,38 @@ export function PracticeDisplay({
           ))}
         </View>
       )}
+    </>
+  );
+  return (
+    <View
+      style={[
+        styles.display,
+        sideBySide && styles.sideBySide,
+        overlay && styles.overlay,
+        { maxWidth: metrics.maxWidth ?? '100%' },
+        // 85% opaque over the camera: the phase color still reads at a glance.
+        { backgroundColor: theme.phase[model.phase] + (overlay ? 'D9' : '') },
+      ]}
+      accessible
+      accessibilityLabel={displayAccessibilityLabel(model)}
+    >
+      {sideBySide ? (
+        <>
+          <View style={styles.countColumn} testID="display-count-column">
+            {countRow}
+          </View>
+          <View style={styles.cueColumn} testID="display-cue-column">
+            {callRow}
+            {cues}
+          </View>
+        </>
+      ) : (
+        <>
+          {callRow}
+          {countRow}
+          {cues}
+        </>
+      )}
     </View>
   );
 }
@@ -212,6 +239,9 @@ const getStyles = themed((t: Theme) =>
       borderRadius: 16,
     },
     overlay: { marginTop: 0, paddingVertical: 14 },
+    sideBySide: { flexDirection: 'row', alignItems: 'center', columnGap: 16 },
+    countColumn: { alignItems: 'center', justifyContent: 'center' },
+    cueColumn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     callRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

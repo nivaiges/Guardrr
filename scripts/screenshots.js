@@ -10,7 +10,9 @@
  * said as rotation names (the setting, a named call, the stats naming them, and
  * a preset of your own that keeps the names, and fives & sixes for rifle/sabre),
  * and "Show the and" (the setting, and the "&" lit up mid-toss), and the voice
- * list on an iPhone-like set of voices (novelty voices tucked away, search).
+ * list on an iPhone-like set of voices (novelty voices tucked away, search),
+ * and the phone on its side (844 x 390: count and cues side by side, normal
+ * and Big).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -161,9 +163,12 @@ async function main() {
   const shots = [];
   const errors = [];
 
-  const open = async (colorScheme, { clock = false, voices = null } = {}) => {
+  const open = async (
+    colorScheme,
+    { clock = false, voices = null, viewport = { width: 390, height: 844 } } = {},
+  ) => {
     const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
+      viewport,
       deviceScaleFactor: 2,
       colorScheme,
       permissions: ['camera'],
@@ -559,6 +564,28 @@ async function main() {
     await voices.page.waitForTimeout(200);
     await shot(voices.page, '47-voice-search');
     await voices.context.close();
+
+    // The phone on its side: count | cues, buttons in a column on the right.
+    const landscape = { width: 844, height: 390 };
+    const side = await open('light', { viewport: landscape });
+    await side.page.getByRole('button', { name: 'Start practice' }).click();
+    await exact(side.page, 'Release!').waitFor({ timeout: 10_000 });
+    await shot(side.page, '48-landscape-release');
+    await side.context.close();
+
+    const sideBig = await open('light', { clock: true, viewport: landscape });
+    await sideBig.page.getByTestId('go-to-settings').click();
+    await sideBig.page.waitForTimeout(600);
+    await sideBig.page
+      .getByRole('radio', { name: 'Big practice display, for across the floor' })
+      .click();
+    await sideBig.page.getByTestId('go-to-practice').click();
+    await sideBig.page.waitForTimeout(600);
+    await sideBig.page.getByRole('button', { name: 'Start practice' }).click();
+    await exact(sideBig.page, 'Release!').waitFor({ timeout: 10_000 });
+    await freezeInTheAir(sideBig.page);
+    await shot(sideBig.page, '49-landscape-big-in-air');
+    await sideBig.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {
