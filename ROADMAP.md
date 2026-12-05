@@ -107,8 +107,16 @@
       Settings already live on the second page, so no separate "practice mode" was needed.
 - [ ] Big display: check on device how far away it actually reads (gym lighting, camera behind it),
       and whether performers want the Toss/Next row hidden or the camera off in Big.
-- [ ] Big display: in landscape (phone on its side) the count is capped by the height; consider a
-      side-by-side layout (count left, cues right) if performers prop the phone sideways.
+- [x] Big display: in landscape (phone on its side) the count is capped by the height; consider a
+      side-by-side layout (count left, cues right) if performers prop the phone sideways — the
+      app now turns, and in landscape the practice page goes side by side (count | cues, buttons
+      in a column), Normal and Big (`practiceLayout`, `displayMetrics`).
+- [ ] Landscape on device: check the 44-pt side margins clear the notch / Dynamic Island on both
+      sides (the app doesn't read safe-area insets; `react-native-safe-area-context` if not), that
+      the camera preview turns with the phone, and that the pager lands on the right page after
+      turning while on the settings page.
+- [ ] Landscape: consider an option to lock the practice page upright, if the screen turning by
+      itself while the phone is jostled during a toss gets annoying.
 - [x] Display: show the "and" ticks too — Settings → Appearance → **Show the "and"**: an "&"
       lights up beside the count on every "and", the countdown goes in halves ("1½ to catch").
 - [ ] Show the "and": check on device that re-rendering twice per count at 155 BPM doesn't make

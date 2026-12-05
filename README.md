@@ -90,6 +90,9 @@ back, with a **Resume** button for 30 minutes that keeps counting the same sessi
 count-in (one History entry; the time away isn't counted). The app follows the phone's light/dark appearance (or always light / always dark: Settings → Appearance).
 If the phone is propped up across the floor, Settings → Appearance → Practice display → **Big**
 roughly doubles the count and enlarges the cues so they read from a few meters away.
+Turn the phone on its side and the practice page goes side by side: the count on the left, the
+call, cues and phrase strip on the right, Start and Drop in a column beside the card (Normal or
+Big).
 Settings → Appearance → **Show the "and"** lights an "&" beside the count on every "and" (handy
 for "and" calls like 3& or 4&), turns the current dot in the phrase strip into a ring on its
 "and", and counts down to the catch in halves ("1½ to catch").
@@ -165,6 +168,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![18 English voices: the 8 novelty voices tucked behind "Show 8 novelty voices", a search field on top](docs/screenshots/46-voice-list.png) | ![Searching "uk" leaves Daniel (UK) and Serena (UK)](docs/screenshots/47-voice-search.png) |
 
+| On its side (844 × 390)                                                                                                                                            | On its side, Big                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| ![Landscape on the release: "1" on the left, Release! and the phrase strip on the right, Stop and Drop beside the card](docs/screenshots/48-landscape-release.png) | ![Landscape Big mid-toss: a 184-pt "2", "4 count", 2 to catch](docs/screenshots/49-landscape-big-in-air.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript
@@ -206,7 +213,7 @@ without a phone (`scripts/morning-check.sh`):
 3. Builds the **web** version and runs `e2e/smoke.js` in headless Chromium: presses Start and
    practices for ~7 seconds, checking the tempo and drift of the clicks, the count-in, when the
    call is spoken and when the release lands, Drop / Undo drop, Stop, that settings and the session history
-   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", and that nothing logs an error. Clicks and speech are recorded, not
+   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), and that nothing logs an error. Clicks and speech are recorded, not
    played.
 
 It runs in two places: the **Morning check** GitHub workflow (summary, screenshots and logs on

@@ -1,5 +1,58 @@
 # Changelog
 
+## 2026-12-05
+
+### Added
+
+- **Practice with the phone on its side** (roadmap: "Big display: in landscape … consider a
+  side-by-side layout (count left, cues right) if performers prop the phone sideways"). Until
+  today the app was locked upright, so a phone propped sideways across the floor showed the
+  display on its side. It now turns with the phone, and in landscape the practice page goes side
+  by side: the count on the left of the card; the Toss/Next row, the headline, the countdown and
+  the phrase strip on the right; Start, Drop and the settings link in a column at the right edge;
+  a slimmer top bar. It works with both display sizes: Normal keeps its usual fonts on a wider
+  card, and Big sizes the count to its column (about 184 pt on an 844 × 390 phone, up from a
+  120-pt count that didn't fit at all). "Turn on camera" moves up into the top bar's row so it
+  doesn't sit on the card. Settings and stats look the same as before, just wider.
+- Engine: `practiceLayout`, `sideBySideCardSize` and a `layout` field on `DisplayMetrics`
+  (`src/engine/displaySize.ts`).
+- Smoke test: a landscape page checks the card fits the screen with Start beside it, and that
+  turning the phone upright on the settings page keeps that page in view (139 checks).
+  Screenshots `48-landscape-release` and `49-landscape-big-in-air` in the README gallery. 7 new
+  unit, component and App tests (854 total).
+
+### Fixed
+
+- The pager now scrolls back to the page you were on when the window width changes (turning the
+  phone), instead of being left at the old width's offset, half-way between two pages.
+
+### Decisions
+
+- **Turn with the phone, rather than lock to landscape or add a setting.** `app.json` now says
+  `"orientation": "default"`, so whichever way the phone sits wins. The settings page simply
+  gets wider; only the practice page has a landscape layout. If the screen flipping by itself
+  while the phone gets bumped turns out to be annoying, a "keep upright" option is on the
+  roadmap. **This needs a new development build** (the orientation is native config, not
+  something an update can change).
+- **Side by side as soon as the window is wider than it is tall**, for both display sizes: even
+  the Normal card, stacked, doesn't fit a 390-pt-high screen once the top bar and buttons take
+  their share (the first try overlapped everything).
+- **Fixed 44-pt side margins instead of reading the safe-area insets.** That's about the notch on
+  current iPhones and leaves the camera preview full-screen behind it; reading the real insets
+  would need `react-native-safe-area-context` (a native module). On the roadmap to check.
+- **The count gets at most 45% of the card's width**, so the headline ("Mark time", "4 count")
+  and the 16-dot strip still fit on the right at Big.
+
+### To test on your phone
+
+- **Needs a new build** (`eas build --profile development`): an over-the-air update won't let the
+  app turn.
+- Prop the phone sideways and start a session, Normal and Big: does the count read from across
+  the floor? Does anything sit under the notch / Dynamic Island on either side?
+- Does the camera preview turn with the phone (and stay mirrored for the front camera)?
+- On the settings page, turn the phone: do you stay on settings, or land half-way between pages?
+- Does the screen flipping when you bump the phone mid-toss get in the way?
+
 ## 2026-12-04
 
 ### Added
