@@ -11,13 +11,15 @@ import {
   displaySizeAccessibilityLabel,
   displaySizeLabel,
   displaySizeNote,
+  holdScreenNote,
 } from '../engine';
 import { Theme, themed, useTheme } from '../theme';
 import { Segmented, Toggle } from './controls';
 
 /**
  * Settings → Appearance: follow the phone's light/dark setting, or force
- * one; and the practice display's size (Big for across the floor).
+ * one; the practice display's size (Big for across the floor); and whether
+ * the screen holds still while practicing.
  */
 export function AppearanceSettings({
   value,
@@ -26,6 +28,8 @@ export function AppearanceSettings({
   onDisplaySizeChange,
   showAnds = false,
   onShowAndsChange,
+  holdScreen = false,
+  onHoldScreenChange,
 }: {
   value: AppearancePreference;
   onChange: (value: AppearancePreference) => void;
@@ -34,6 +38,9 @@ export function AppearanceSettings({
   /** Show every "and" on the practice display; the toggle is hidden without a handler. */
   showAnds?: boolean;
   onShowAndsChange?: (value: boolean) => void;
+  /** Hold the screen the way it was at Start; the toggle is hidden without a handler. */
+  holdScreen?: boolean;
+  onHoldScreenChange?: (value: boolean) => void;
 }) {
   const styles = getStyles(useTheme());
   const systemScheme = useColorScheme();
@@ -74,6 +81,18 @@ export function AppearanceSettings({
             {showAnds
               ? 'An "&" lights up beside the count on every "and"; the countdown goes in halves.'
               : 'The count changes on the numbers only (and on catches that land on an "and").'}
+          </Text>
+        </>
+      ) : null}
+      {onHoldScreenChange ? (
+        <>
+          <Toggle
+            label="Hold the screen while practicing"
+            value={holdScreen}
+            onChange={onHoldScreenChange}
+          />
+          <Text style={styles.note} testID="hold-screen-note">
+            {holdScreenNote(holdScreen)}
           </Text>
         </>
       ) : null}

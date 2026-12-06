@@ -135,5 +135,27 @@ describe('<AppearanceSettings>', () => {
       />,
     );
     expect(screen.queryByLabelText('Show the "and"')).toBeNull();
+    expect(screen.queryByLabelText('Hold the screen while practicing')).toBeNull();
+  });
+
+  it('turns "Hold the screen" on and off, with a note for each', async () => {
+    scheme('light');
+    const onHold = jest.fn();
+    const props = {
+      value: 'system' as const,
+      onChange: jest.fn(),
+      displaySize: 'normal' as const,
+      onDisplaySizeChange: jest.fn(),
+      onHoldScreenChange: onHold,
+    };
+    const { rerender } = await render(<AppearanceSettings {...props} holdScreen={false} />);
+    const toggle = screen.getByLabelText('Hold the screen while practicing');
+    expect(toggle).toHaveProp('value', false);
+    expect(screen.getByTestId('hold-screen-note')).toHaveTextContent(/turns with the phone/);
+    await fireEvent(toggle, 'valueChange', true);
+    expect(onHold).toHaveBeenLastCalledWith(true);
+    await rerender(<AppearanceSettings {...props} holdScreen />);
+    expect(screen.getByLabelText('Hold the screen while practicing')).toHaveProp('value', true);
+    expect(screen.getByTestId('hold-screen-note')).toHaveTextContent(/Turn the phone before Start/);
   });
 });

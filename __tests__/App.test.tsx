@@ -44,9 +44,11 @@ jest.mock('../src/audio', () => ({
   useCallVoices: () => ({ voices: [], reload: () => {} }),
 }));
 
+const mockScreenHold = jest.fn();
 jest.mock('../src/feedback', () => ({
   createHapticPlayer: () => ({ play: () => {}, stop: () => {} }),
   useKeepAwakeWhile: () => {},
+  useScreenHoldWhile: (...args: unknown[]) => mockScreenHold(...args),
 }));
 
 jest.mock('../src/components/CameraBackdrop', () => ({ CameraBackdrop: () => null }));
@@ -99,6 +101,7 @@ beforeEach(async () => {
   jest.useFakeTimers();
   mockSpoken.length = 0;
   mockClicks.length = 0;
+  mockScreenHold.mockClear();
   appStateListeners = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
     appStateListeners.push(listener as (state: AppStateStatus) => void);
@@ -285,5 +288,24 @@ describe('App', () => {
     await fireEvent.press(screen.getByTestId('go-to-practice'));
     expect(screen.queryByTestId('display-count-column')).toBeNull();
     expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
+  });
+  it('holds the screen while practicing once "Hold the screen" is on', async () => {
+    await renderApp();
+    const last = () => mockScreenHold.mock.calls.at(-1);
+    // Off by default: never held, practicing or not.
+    expect(last()).toEqual([false, false, false]);
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    await fireEvent(screen.getByLabelText('Hold the screen while practicing'), 'valueChange', true);
+    expect(screen.getByTestId('hold-screen-note')).toHaveTextContent(/when you pressed Start/);
+    await playMs(600);
+    const stored = JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}');
+    expect(stored).toMatchObject({ holdScreen: true });
+
+    await fireEvent.press(screen.getByTestId('go-to-practice'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    // The test window is upright (750 × 1334).
+    expect(last()).toEqual([true, true, false]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    expect(last()).toEqual([true, false, false]);
   });
 });

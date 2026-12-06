@@ -61,7 +61,7 @@ import {
   shouldStopForAppState,
   summarizeStats,
 } from './src/engine';
-import { createHapticPlayer, HapticPlayer } from './src/feedback';
+import { createHapticPlayer, HapticPlayer, useScreenHoldWhile } from './src/feedback';
 import { usePracticeSession } from './src/practice';
 import { shareHistory, shareOutcomeMessage } from './src/sharing';
 import { useCustomPresets, usePersistedSettings, useSessionHistory } from './src/storage';
@@ -275,6 +275,8 @@ export default function App() {
   const displaySizeMetrics = displayMetrics(saved.displaySize, width, height);
   // Phone on its side: count | cues, with the buttons in a column on the right.
   const landscape = displaySizeMetrics.layout === 'sideBySide';
+  // "Hold the screen": no turning mid-practice when the phone gets bumped.
+  useScreenHoldWhile(saved.holdScreen, running, width > height);
   const pager = useRef<ScrollViewInstance>(null);
   const [page, setPage] = useState<PageIndex>(0);
   const onPagerScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
@@ -495,6 +497,8 @@ export default function App() {
               onDisplaySizeChange={(next) => update((s) => ({ ...s, displaySize: next }))}
               showAnds={saved.showAnds}
               onShowAndsChange={(next) => update((s) => ({ ...s, showAnds: next }))}
+              holdScreen={saved.holdScreen}
+              onHoldScreenChange={(next) => update((s) => ({ ...s, holdScreen: next }))}
             />
 
             <SettingsPanel
