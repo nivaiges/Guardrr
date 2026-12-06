@@ -12,6 +12,7 @@ import { AppearancePreference, DEFAULT_APPEARANCE, isAppearancePreference } from
 import { isValidCall } from './calls';
 import { DEFAULT_CALL_BUZZ_STYLE, isCallBuzzStyle } from './callBuzz';
 import { DEFAULT_DISPLAY_SIZE, DisplaySize, isDisplaySize } from './displaySize';
+import { DEFAULT_HOLD_SCREEN } from './screenHold';
 import { clampBpm } from './editSettings';
 import {
   DEFAULT_COUNT_IN,
@@ -113,6 +114,11 @@ export interface PracticeSettings {
    * changes on counts and on "and" catches.
    */
   showAnds: boolean;
+  /**
+   * Hold the screen the way it was at Start while practicing, instead of
+   * turning with the phone (screenHold.ts); off by default.
+   */
+  holdScreen: boolean;
 }
 
 export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
@@ -129,6 +135,7 @@ export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
   appearance: DEFAULT_APPEARANCE,
   displaySize: DEFAULT_DISPLAY_SIZE,
   showAnds: false,
+  holdScreen: DEFAULT_HOLD_SCREEN,
 };
 
 export function serializeSettings(settings: PracticeSettings): string {
@@ -219,5 +226,6 @@ export function parseStoredSettings(json: string | null | undefined): PracticeSe
     appearance: isAppearancePreference(raw.appearance) ? raw.appearance : DEFAULT_APPEARANCE,
     displaySize: isDisplaySize(raw.displaySize) ? raw.displaySize : DEFAULT_DISPLAY_SIZE,
     showAnds: bool(raw.showAnds, false),
+    holdScreen: bool(raw.holdScreen, DEFAULT_HOLD_SCREEN),
   };
 }

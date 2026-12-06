@@ -37,6 +37,7 @@ const custom: PracticeSettings = {
   appearance: 'dark',
   displaySize: 'big',
   showAnds: true,
+  holdScreen: true,
 };
 
 describe('stored settings', () => {
@@ -265,6 +266,14 @@ describe('stored settings', () => {
     expect(parseStoredSettings(JSON.stringify({ showAnds: 'yes' })).showAnds).toBe(false);
     // Settings saved before the option existed keep the count-only display.
     expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).showAnds).toBe(false);
+  });
+
+  it('lets the screen turn unless "Hold the screen" was chosen', () => {
+    expect(DEFAULT_PRACTICE_SETTINGS.holdScreen).toBe(false);
+    expect(parseStoredSettings(JSON.stringify({ holdScreen: true })).holdScreen).toBe(true);
+    expect(parseStoredSettings(JSON.stringify({ holdScreen: 'on' })).holdScreen).toBe(false);
+    // Settings saved before the option existed keep turning with the phone.
+    expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).holdScreen).toBe(false);
   });
 
   it('keeps the normal practice display unless Big was chosen', () => {
