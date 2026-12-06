@@ -1158,6 +1158,56 @@ async function main() {
     await andsPage.getByRole('button', { name: 'Stop practice' }).click();
     await ands.close();
 
+    // 5d''. Hold the screen: Start locks the screen the way it is (upright here), Stop unlocks
+    // (expo-screen-orientation unlocks by locking to the default: "natural" on the web).
+    // Headless Chromium can't really lock, so record the calls the app makes. It reports the
+    // (landscape) monitor's orientation, so the app goes by the tall window: "portrait".
+    const hold = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await hold.addInitScript(instrument);
+    await hold.addInitScript(() => {
+      window.__orientationCalls = [];
+      if (screen.orientation) {
+        screen.orientation.lock = async (type) => {
+          window.__orientationCalls.push(`lock ${type}`);
+        };
+        screen.orientation.unlock = () => {
+          window.__orientationCalls.push('unlock');
+        };
+      }
+    });
+    const holdPage = await hold.newPage();
+    holdPage.on('pageerror', (e) => errors.push(`pageerror (hold screen): ${e.message}`));
+    await holdPage.goto(base);
+    await holdPage.getByTestId('go-to-settings').click();
+    await holdPage.getByRole('switch', { name: 'Hold the screen while practicing' }).click();
+    const savedHold = await holdPage
+      .waitForFunction(
+        () => JSON.parse(localStorage.getItem('guardrr.settings') ?? '{}').holdScreen === true,
+        null,
+        { timeout: 3000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    check('Hold the screen is saved', savedHold);
+    await holdPage.getByTestId('go-to-practice').click();
+    await holdPage.getByRole('button', { name: 'Start practice' }).click();
+    const lockCalls = await holdPage
+      .waitForFunction(() => window.__orientationCalls.length > 0, null, { timeout: 3000 })
+      .then(() => holdPage.evaluate(() => window.__orientationCalls.join(', ')))
+      .catch(() => '');
+    check('Start holds the screen upright', lockCalls === 'lock portrait', `"${lockCalls}"`);
+    await holdPage.getByRole('button', { name: 'Stop practice' }).click();
+    const unlockCalls = await holdPage
+      .waitForFunction(() => window.__orientationCalls.length > 1, null, { timeout: 3000 })
+      .then(() => holdPage.evaluate(() => window.__orientationCalls.join(', ')))
+      .catch(() => '');
+    check(
+      'Stop lets the screen turn again',
+      unlockCalls === 'lock portrait, lock natural',
+      `"${unlockCalls}"`,
+    );
+    await hold.close();
+
     // 5e. Leaving the screen stops the session and says so (timers pause in the background).
     const away = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await away.addInitScript(instrument);
