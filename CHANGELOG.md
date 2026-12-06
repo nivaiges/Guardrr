@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-12-06
+
+### Added
+
+- **Hold the screen while practicing** (roadmap: "Landscape: consider an option to lock the
+  practice page upright, if the screen turning by itself while the phone is jostled during a toss
+  gets annoying"). Since yesterday the app turns with the phone. A phone propped against a bag or
+  lying nearly flat on the gym floor can flip its screen when a flag or a foot bumps it, right in
+  the middle of a phrase. Settings → Appearance → **Hold the screen while practicing** freezes the
+  screen the way it is when you press Start (upright, or on its side with the same edge down) and
+  lets it turn again on Stop. Off by default; saved with the other settings.
+- Engine: `practiceScreenLock`, `screenLockLabel`, `holdScreenNote` (`src/engine/screenHold.ts`)
+  and a `holdScreen` saved setting. The lock itself: `useScreenHoldWhile`
+  (`src/feedback/screenHold.ts`) on top of **expo-screen-orientation** (new dependency).
+- Smoke test: turns the switch on, checks it's saved, that Start locks and Stop unlocks (142
+  checks). Screenshots 24, 32 and 41 refreshed (the switch is under the Appearance options).
+  16 new unit, component and App tests (870 total).
+
+### Fixed
+
+- Before it shipped: the first version trusted the platform's reported orientation, and a
+  desktop browser (and headless Chromium) reports the monitor's, so a tall window was held in
+  landscape. When the reported orientation disagrees with the window's shape, the window wins.
+
+### Decisions
+
+- **One switch that holds "the way it is at Start", rather than a choice of Upright / Sideways.**
+  It covers both ways of propping the phone, and nothing has to be changed when you switch
+  between them: turn the phone first, then press Start.
+- **Only while practicing.** Settings and stats still turn with the phone, and so does the
+  practice page between sessions, so the switch never leaves the app stuck sideways.
+- **Off by default**, so nothing changes for anyone who likes the screen turning (and so a
+  phone picked up upright and then propped sideways before Start still turns).
+- **Same edge down**, not just "landscape": holding either landscape edge would still let the
+  screen flip upside down when the phone gets turned over.
+- iPad: iPadOS ignores orientation locks while an app supports split view (`supportsTablet` is
+  on). Left as is; on the roadmap.
+
+### To test on your phone
+
+- **Needs a new development build** (`eas build --profile development`): expo-screen-orientation
+  is a native module, so an over-the-air update won't carry it. (Yesterday's build is needed for
+  turning anyway.) Not verifiable here: the web build only proves the calls are made.
+- Turn the switch on, prop the phone sideways, Start, then nudge or turn the phone: does the
+  screen stay put? After Stop, does it turn again?
+- Start upright and turn the phone during practice: the screen should stay upright.
+- Does it feel like it should be on by default?
+
 ## 2026-12-05
 
 ### Added

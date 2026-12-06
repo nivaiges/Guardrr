@@ -115,8 +115,16 @@
       sides (the app doesn't read safe-area insets; `react-native-safe-area-context` if not), that
       the camera preview turns with the phone, and that the pager lands on the right page after
       turning while on the settings page.
-- [ ] Landscape: consider an option to lock the practice page upright, if the screen turning by
-      itself while the phone is jostled during a toss gets annoying.
+- [x] Landscape: an option to stop the screen turning by itself while the phone is jostled during
+      a toss — Settings → Appearance → **Hold the screen while practicing**: Start holds the screen
+      the way it is (upright or on its side, same edge down), Stop lets it turn
+      (`practiceScreenLock`, expo-screen-orientation).
+- [ ] Hold the screen on device: check the lock lands before the first bump (it's applied right
+      after Start), that Stop really lets the phone turn again on both platforms, and whether
+      performers want it on by default.
+- [ ] Hold the screen on iPad: iPadOS ignores orientation locks while the app can multitask
+      (split view); `requiresFullScreen` would allow it but gives up split view — decide if anyone
+      practices with an iPad.
 - [x] Display: show the "and" ticks too — Settings → Appearance → **Show the "and"**: an "&"
       lights up beside the count on every "and", the countdown goes in halves ("1½ to catch").
 - [ ] Show the "and": check on device that re-rendering twice per count at 155 BPM doesn't make
