@@ -26,10 +26,15 @@ describe('practiceScreenLock', () => {
       ['landscapeRight', 'landscapeRight'],
     ];
     for (const [orientation, lock] of cases) {
-      // The window size doesn't matter once the platform knows the orientation.
-      expect(practiceScreenLock(true, true, orientation, false)).toBe(lock);
-      expect(practiceScreenLock(true, true, orientation, true)).toBe(lock);
+      const windowLandscape = orientation.startsWith('landscape');
+      expect(practiceScreenLock(true, true, orientation, windowLandscape)).toBe(lock);
     }
+  });
+
+  it('goes by the window when the reported orientation disagrees with it', () => {
+    // A desktop browser reports the monitor (landscape) for a tall window.
+    expect(practiceScreenLock(true, true, 'landscapeLeft', false)).toBe('portrait');
+    expect(practiceScreenLock(true, true, 'portraitUp', true)).toBe('landscape');
   });
 
   it('falls back to the window shape when the orientation is unknown', () => {

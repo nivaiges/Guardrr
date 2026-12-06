@@ -34,7 +34,8 @@ export const DEFAULT_HOLD_SCREEN = false;
  * @param running whether a session is playing
  * @param orientation the phone's orientation, read when the session started
  * @param windowLandscape whether the window is wider than tall (the fallback
- *   when the orientation is unknown, e.g. a desktop browser)
+ *   when the orientation is unknown or disagrees with the window, e.g. a
+ *   desktop browser reporting the monitor's orientation)
  */
 export function practiceScreenLock(
   hold: boolean,
@@ -43,7 +44,10 @@ export function practiceScreenLock(
   windowLandscape: boolean,
 ): ScreenLock | null {
   if (!hold || !running) return null;
-  if (orientation !== 'unknown') return orientation;
+  // Trust the reported orientation only when it agrees with the window: a
+  // desktop browser reports the monitor's orientation, not the window's.
+  const reportedLandscape = orientation.startsWith('landscape');
+  if (orientation !== 'unknown' && reportedLandscape === windowLandscape) return orientation;
   return windowLandscape ? 'landscape' : 'portrait';
 }
 
