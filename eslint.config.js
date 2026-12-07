@@ -12,6 +12,10 @@ module.exports = defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
+    files: ['jest.setup.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.jest } },
+  },
+  {
     ignores: ['dist/*', 'node_modules/*', '.expo/*', 'coverage/*', 'test-results/*'],
   },
 ]);

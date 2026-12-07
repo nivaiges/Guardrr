@@ -4,13 +4,14 @@
  * leaving the screen mid-session (stop + Resume), a preset applied from the
  * settings page, Drop and the History card, the swipe hint retiring on the
  * first visit to settings, Start changes now, and the side-by-side layout with
- * the phone on its side. Clicks, speech, haptics, keep-awake, the camera and
+ * the phone on its side, and margins clear of a notch. Clicks, speech, haptics, keep-awake, the camera and
  * sharing are replaced by recorders; storage is the AsyncStorage jest mock,
  * so the real settings / history / preset stores run.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, StyleSheet } from 'react-native';
+import * as SafeArea from 'react-native-safe-area-context';
 
 import App from '../App';
 import { HISTORY_STORAGE_KEY, SETTINGS_STORAGE_KEY, serializeSettings } from '../src/engine';
@@ -289,6 +290,39 @@ describe('App', () => {
     expect(screen.queryByTestId('display-count-column')).toBeNull();
     expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
   });
+  it('keeps clear of the Dynamic Island and the home indicator, upright and on its side', async () => {
+    const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+    // No insets (the jest window, like the web): the old fixed margins.
+    await renderApp();
+    expect(style('practice-top-bar')).toMatchObject({ paddingTop: 56 });
+    expect(style('page-dots-bar')).toMatchObject({ bottom: 12 });
+    screen.unmount();
+
+    // An iPhone with a Dynamic Island, upright.
+    const insets = jest.spyOn(SafeArea, 'useSafeAreaInsets');
+    insets.mockReturnValue({ top: 59, right: 0, bottom: 34, left: 0 });
+    await renderApp();
+    expect(style('practice-top-bar')).toMatchObject({ paddingTop: 71 });
+    expect(style('page-dots-bar')).toMatchObject({ bottom: 34 });
+    expect(
+      StyleSheet.flatten(screen.getByTestId('settings-page').props.contentContainerStyle),
+    ).toMatchObject({ paddingTop: 71, paddingBottom: 58 });
+    screen.unmount();
+
+    // On its side: the island's inset on both sides of the practice page.
+    const dims = jest.requireActual<{ default: () => unknown }>(
+      'react-native/Libraries/Utilities/useWindowDimensions',
+    );
+    jest
+      .spyOn(dims, 'default')
+      .mockImplementation(() => ({ width: 852, height: 393, scale: 3, fontScale: 1 }));
+    insets.mockReturnValue({ top: 0, right: 59, bottom: 21, left: 59 });
+    await renderApp();
+    expect(screen.getByTestId('display-count-column')).toBeTruthy();
+    expect(style('practice-top-bar')).toMatchObject({ paddingLeft: 67, paddingRight: 67 });
+    expect(style('page-dots-bar')).toMatchObject({ bottom: 21 });
+  });
+
   it('holds the screen while practicing once "Hold the screen" is on', async () => {
     await renderApp();
     const last = () => mockScreenHold.mock.calls.at(-1);

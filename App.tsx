@@ -16,6 +16,11 @@ import {
   useColorScheme,
   useWindowDimensions,
 } from 'react-native';
+import {
+  SafeAreaProvider,
+  initialWindowMetrics,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { createVoice, useCallVoices } from './src/audio';
 import { AppearanceSettings } from './src/components/AppearanceSettings';
@@ -31,9 +36,7 @@ import {
   CallBuzzSample,
   CameraSettings as CameraSettingsValue,
   CueOptions,
-  LANDSCAPE_BOTTOM_INSET,
   LANDSCAPE_CONTROLS_WIDTH,
-  LANDSCAPE_SIDE_INSET,
   PageIndex,
   PracticePreset,
   SessionContext,
@@ -49,6 +52,8 @@ import {
   changesStartedNowAnnouncement,
   effectiveCountIn,
   otherPage,
+  pageMargins,
+  practiceLayout,
   pageFromOffset,
   practiceDisplay,
   practiceResumedAnnouncement,
@@ -76,7 +81,19 @@ const SPLASH_TIMEOUT_MS = 2_000;
 /** What a saved session is labelled with besides its start time. */
 type SessionLabel = Omit<SessionContext, 'startedAt'>;
 
+/**
+ * The safe-area provider reads the notch / Dynamic Island / home-indicator
+ * insets for the whole app (zero on the web and on phones without them).
+ */
 export default function App() {
+  return (
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <GuardrrApp />
+    </SafeAreaProvider>
+  );
+}
+
+function GuardrrApp() {
   const { settings: saved, setSettings: update, loaded } = usePersistedSettings();
   useEffect(() => {
     if (loaded) {
@@ -272,9 +289,11 @@ export default function App() {
 
   // Two pages side by side: practice (camera) and settings & stats.
   const { width, height } = useWindowDimensions();
-  const displaySizeMetrics = displayMetrics(saved.displaySize, width, height);
   // Phone on its side: count | cues, with the buttons in a column on the right.
-  const landscape = displaySizeMetrics.layout === 'sideBySide';
+  const landscape = practiceLayout(width, height) === 'sideBySide';
+  // Margins clear of the notch / Dynamic Island / home indicator (at least the old fixed ones).
+  const margins = pageMargins(useSafeAreaInsets(), landscape);
+  const displaySizeMetrics = displayMetrics(saved.displaySize, width, height, margins);
   // "Hold the screen": no turning mid-practice when the phone gets bumped.
   useScreenHoldWhile(saved.holdScreen, running, width > height);
   const pager = useRef<ScrollViewInstance>(null);
@@ -319,7 +338,19 @@ export default function App() {
               active={page === 0}
               landscape={landscape}
             />
-            <View style={[styles.topBar, landscape && styles.topBarLandscape]}>
+            <View
+              testID="practice-top-bar"
+              style={[
+                styles.topBar,
+                landscape
+                  ? {
+                      paddingTop: margins.practiceTop,
+                      paddingLeft: margins.sideLeft,
+                      paddingRight: margins.sideRight,
+                    }
+                  : { paddingTop: margins.practiceTop },
+              ]}
+            >
               <View style={styles.titlePill}>
                 <Text style={styles.title} accessibilityRole="header">
                   Guardrr
@@ -348,7 +379,20 @@ export default function App() {
               ) : null}
             </View>
 
-            <View style={landscape ? styles.bodyLandscape : styles.body}>
+            <View
+              style={
+                landscape
+                  ? [
+                      styles.bodyLandscape,
+                      {
+                        paddingLeft: margins.sideLeft,
+                        paddingRight: margins.sideRight,
+                        paddingBottom: margins.landscapeBottom,
+                      },
+                    ]
+                  : styles.body
+              }
+            >
               <View style={[styles.displayArea, landscape && styles.displayAreaLandscape]}>
                 <PracticeDisplay
                   model={display}
@@ -358,7 +402,13 @@ export default function App() {
                 />
               </View>
 
-              <View style={[styles.controls, landscape && styles.controlsLandscape]}>
+              <View
+                style={[
+                  styles.controls,
+                  { paddingBottom: margins.controlsBottom },
+                  landscape && styles.controlsLandscape,
+                ]}
+              >
                 {interrupted && !running ? (
                   <View style={styles.notePill}>
                     <Text style={styles.noteText} testID="interrupted-note">
@@ -432,7 +482,15 @@ export default function App() {
           {/* Page 2: everything else, one swipe to the right. */}
           <ScrollView
             style={[styles.settingsPage, { width, height }]}
-            contentContainerStyle={styles.container}
+            contentContainerStyle={[
+              styles.container,
+              {
+                paddingTop: margins.settingsTop,
+                paddingBottom: margins.settingsBottom,
+                paddingLeft: margins.settingsLeft,
+                paddingRight: margins.settingsRight,
+              },
+            ]}
             keyboardShouldPersistTaps="handled"
             testID="settings-page"
           >
@@ -525,7 +583,11 @@ export default function App() {
             />
           </ScrollView>
         </ScrollView>
-        <View style={styles.dots} pointerEvents="box-none">
+        <View
+          testID="page-dots-bar"
+          style={[styles.dots, { bottom: margins.dotsBottom }]}
+          pointerEvents="box-none"
+        >
           <PageDots page={page} onPress={() => goToPage(otherPage(page))} />
         </View>
         <StatusBar style={theme.dark ? 'light' : 'dark'} />
@@ -543,7 +605,9 @@ const getStyles = themed((t: Theme) =>
       justifyContent: 'space-between',
       alignItems: 'flex-start',
       gap: 12,
-      paddingTop: 56,
+      // paddingTop comes from pageMargins (56 pt upright, more below a notch). In
+      // landscape the bar is that margin + the 60-pt button (LANDSCAPE_TOP_BAR_HEIGHT
+      // with no insets), with the side margins from pageMargins too.
       paddingHorizontal: 16,
     },
     titlePill: {
@@ -566,14 +630,11 @@ const getStyles = themed((t: Theme) =>
     roundButtonText: { fontSize: 22, lineHeight: 24, color: t.text, fontWeight: '700' },
     roundButtonLabel: { fontSize: 11, fontWeight: '600', color: t.text },
     pressed: { opacity: 0.7 },
-    // The top bar is 72 pt high in landscape (LANDSCAPE_TOP_BAR_HEIGHT): 12 + the 60-pt button.
-    topBarLandscape: { paddingTop: 12, paddingHorizontal: LANDSCAPE_SIDE_INSET },
     body: { flex: 1 },
     bodyLandscape: {
       flex: 1,
       flexDirection: 'row',
-      paddingHorizontal: LANDSCAPE_SIDE_INSET,
-      paddingBottom: LANDSCAPE_BOTTOM_INSET,
+      // Side and bottom padding from pageMargins.
     },
     displayArea: {
       flex: 1,
@@ -582,7 +643,8 @@ const getStyles = themed((t: Theme) =>
       paddingHorizontal: 16,
     },
     displayAreaLandscape: { paddingHorizontal: 0 },
-    controls: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 40, gap: 10 },
+    // paddingBottom from pageMargins: room for the page dots above the home indicator.
+    controls: { alignItems: 'center', paddingHorizontal: 16, gap: 10 },
     controlsLandscape: {
       width: LANDSCAPE_CONTROLS_WIDTH,
       justifyContent: 'center',
@@ -608,7 +670,8 @@ const getStyles = themed((t: Theme) =>
       borderColor: t.primary,
     },
     resumeText: { fontSize: 17, fontWeight: '700', color: t.text },
-    dots: { position: 'absolute', left: 0, right: 0, bottom: 12, alignItems: 'center' },
+    // bottom from pageMargins: just above the home indicator.
+    dots: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
     buttonRow: { flexDirection: 'row', gap: 12, justifyContent: 'center' },
     buttonColumn: { flexDirection: 'column', alignSelf: 'stretch' },
     startButton: {
@@ -648,9 +711,7 @@ const getStyles = themed((t: Theme) =>
       flexGrow: 1,
       backgroundColor: t.background,
       alignItems: 'center',
-      paddingHorizontal: 24,
-      paddingTop: 56,
-      paddingBottom: 48,
+      // Padding from pageMargins (24 / 56 / 48 pt, more around a notch).
     },
     settingsHeader: {
       width: '100%',
