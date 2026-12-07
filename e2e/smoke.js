@@ -1430,6 +1430,65 @@ async function main() {
       (await sidePage.getByTestId('display-count-column').count()) === 0,
     );
     await sideCtx.close();
+
+    // A phone with a Dynamic Island (insets faked: Chromium reports none). The
+    // web safe-area provider measures a hidden element padded with
+    // env(safe-area-inset-*); a stylesheet overrides that padding.
+    const islandCtx = await browser.newContext({ viewport: { width: 393, height: 852 } });
+    await islandCtx.addInitScript(instrument);
+    await islandCtx.addInitScript(() => {
+      const add = () => {
+        const style = document.createElement('style');
+        style.id = 'fake-insets';
+        style.textContent = 'div[style*="safe-area-inset"] { padding: 59px 0 34px 0 !important; }';
+        document.documentElement.appendChild(style);
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
+      else add();
+    });
+    const islandPage = await islandCtx.newPage();
+    islandPage.on('pageerror', (e) => errors.push(`pageerror (island): ${e.message}`));
+    await islandPage.goto(base);
+    await islandPage.getByRole('button', { name: 'Start practice' }).waitFor({ timeout: 20_000 });
+    await islandPage.waitForTimeout(300);
+    const islandTitle = await islandPage.getByText('Guardrr', { exact: true }).boundingBox();
+    const islandDots = await islandPage.getByTestId('page-dots').boundingBox();
+    check(
+      'with a Dynamic Island the title sits below it and the page dots above the home indicator',
+      Boolean(
+        islandTitle &&
+        islandDots &&
+        islandTitle.y >= 59 &&
+        islandDots.y + islandDots.height <= 852 - 34,
+      ),
+      JSON.stringify({ title: islandTitle, dots: islandDots }),
+    );
+    await islandPage.setViewportSize({ width: 852, height: 393 });
+    await islandPage.evaluate(() => {
+      document.getElementById('fake-insets').textContent =
+        'div[style*="safe-area-inset"] { padding: 0 59px 21px 59px !important; }';
+      // The provider re-reads the insets when the window changes size.
+      window.dispatchEvent(new Event('resize'));
+    });
+    await islandPage.waitForTimeout(600);
+    const islandCard = await islandPage
+      .getByTestId('display-cue-column')
+      .locator('..')
+      .boundingBox();
+    const islandStart = await islandPage
+      .getByRole('button', { name: 'Start practice' })
+      .boundingBox();
+    check(
+      'on its side the card and the buttons keep clear of the island on both sides',
+      Boolean(
+        islandCard &&
+        islandStart &&
+        islandCard.x >= 59 &&
+        islandStart.x + islandStart.width <= 852 - 59,
+      ),
+      JSON.stringify({ card: islandCard, start: islandStart }),
+    );
+    await islandCtx.close();
   } catch (e) {
     check('smoke test ran to the end', false, e instanceof Error ? e.message : String(e));
   } finally {
