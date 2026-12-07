@@ -3,9 +3,7 @@ import {
   BIG_STRIP_DOT_SIZE,
   DEFAULT_DISPLAY_SIZE,
   DISPLAY_SIZES,
-  LANDSCAPE_BOTTOM_INSET,
   LANDSCAPE_CONTROLS_WIDTH,
-  LANDSCAPE_SIDE_INSET,
   LANDSCAPE_TOP_BAR_HEIGHT,
   NORMAL_DISPLAY_METRICS,
   SIDE_BY_SIDE_COUNT_SHARE,
@@ -19,6 +17,7 @@ import {
   practiceLayout,
   sideBySideCardSize,
 } from '../displaySize';
+import { LANDSCAPE_BOTTOM_INSET, LANDSCAPE_SIDE_INSET, pageMargins } from '../safeArea';
 import { STRIP_DOT_SIZE } from '../stripLayout';
 
 describe('display size', () => {
@@ -88,6 +87,22 @@ describe('display size', () => {
       height: 390 - LANDSCAPE_TOP_BAR_HEIGHT - LANDSCAPE_BOTTOM_INSET,
     });
     expect(sideBySideCardSize(100, 50)).toEqual({ width: 0, height: 0 });
+  });
+
+  it('on a phone with a Dynamic Island (59-pt side insets, 21-pt home indicator) the card shrinks to fit', () => {
+    const margins = pageMargins({ top: 0, left: 59, right: 59, bottom: 21 }, true);
+    const card = sideBySideCardSize(852, 393, margins);
+    expect(card).toEqual({
+      width: 852 - 67 - 67 - LANDSCAPE_CONTROLS_WIDTH,
+      height: 393 - 12 - 60 - margins.landscapeBottom,
+    });
+    expect(card.width).toBeLessThan(sideBySideCardSize(852, 393).width);
+    // The big count follows the smaller card.
+    const m = displayMetrics('big', 852, 393, margins);
+    expect(m.countFontSize * TWO_DIGIT_EM_WIDTH).toBeLessThanOrEqual(
+      (card.width - 32) * SIDE_BY_SIDE_COUNT_SHARE + 1,
+    );
+    expect(m.countFontSize).toBeLessThan(displayMetrics('big', 852, 393).countFontSize);
   });
 
   it('keeps the normal sizes in landscape, on a wider card', () => {

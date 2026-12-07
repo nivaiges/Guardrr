@@ -28,6 +28,7 @@ export * from './appearance';
 export * from './callBuzz';
 export * from './interruption';
 export * from './displaySize';
+export * from './safeArea';
 export * from './screenHold';
 export * from './rotations';
 export * from './presetSounds';

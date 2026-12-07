@@ -16,6 +16,7 @@
  * Pure layout math, no React: the component passes the window size in.
  */
 
+import { LANDSCAPE_TOP, NO_INSETS, PageMargins, pageMargins } from './safeArea';
 import { STRIP_DOT_SIZE } from './stripLayout';
 
 export type DisplaySize = 'normal' | 'big';
@@ -107,18 +108,16 @@ export const BIG_STRIP_DOT_SIZE = 22;
 export const BIG_COUNT_MAX = 300;
 
 // Landscape. The practice page keeps clear of the notch / Dynamic Island on
-// both sides (the app doesn't read the safe-area insets; ~44 pt on iPhones),
-// a slim top bar above the display, the page dots below it, and a column for
-// the buttons on the right.
+// both sides (at least 44 pt, more when the phone's safe-area insets say so —
+// see pageMargins), a slim top bar above the display, the page dots below it,
+// and a column for the buttons on the right.
 
-/** Margin on each side of the practice page in landscape (clears the notch). */
-export const LANDSCAPE_SIDE_INSET = 44;
 /** Width of the Start / Drop column on the right in landscape. */
 export const LANDSCAPE_CONTROLS_WIDTH = 190;
-/** Top bar (title, camera flip) above the display in landscape. */
-export const LANDSCAPE_TOP_BAR_HEIGHT = 72;
-/** Page dots below the display in landscape. */
-export const LANDSCAPE_BOTTOM_INSET = 36;
+/** The round camera button that sets the top bar's height in landscape. */
+export const LANDSCAPE_TOP_BAR_BUTTON = 60;
+/** Top bar (title, camera flip) above the display in landscape, with no insets. */
+export const LANDSCAPE_TOP_BAR_HEIGHT = LANDSCAPE_TOP + LANDSCAPE_TOP_BAR_BUTTON;
 /** The card's own padding: 16 pt each side, 14 pt top and bottom (over the camera). */
 const CARD_PADDING_X = 16 * 2;
 const CARD_PADDING_Y = 14 * 2;
@@ -127,14 +126,24 @@ export const SIDE_BY_SIDE_COUNT_SHARE = 0.45;
 /** The normal card in landscape: wide enough for the count and the cues side by side. */
 export const SIDE_BY_SIDE_NORMAL_MAX_WIDTH = 600;
 
-/** Room, in points, the card has in landscape on a window of this size. */
+/**
+ * Room, in points, the card has in landscape on a window of this size, inside
+ * these page margins (default: a phone with no notch).
+ */
 export function sideBySideCardSize(
   windowWidth: number,
   windowHeight: number,
+  margins: PageMargins = pageMargins(NO_INSETS, true),
 ): { width: number; height: number } {
   return {
-    width: Math.max(0, windowWidth - LANDSCAPE_SIDE_INSET * 2 - LANDSCAPE_CONTROLS_WIDTH),
-    height: Math.max(0, windowHeight - LANDSCAPE_TOP_BAR_HEIGHT - LANDSCAPE_BOTTOM_INSET),
+    width: Math.max(
+      0,
+      windowWidth - margins.sideLeft - margins.sideRight - LANDSCAPE_CONTROLS_WIDTH,
+    ),
+    height: Math.max(
+      0,
+      windowHeight - margins.practiceTop - LANDSCAPE_TOP_BAR_BUTTON - margins.landscapeBottom,
+    ),
   };
 }
 
@@ -142,6 +151,7 @@ function sideBySideMetrics(
   size: DisplaySize,
   windowWidth: number,
   windowHeight: number,
+  margins?: PageMargins,
 ): DisplayMetrics {
   if (size === 'normal') {
     return {
@@ -150,7 +160,7 @@ function sideBySideMetrics(
       maxWidth: SIDE_BY_SIDE_NORMAL_MAX_WIDTH,
     };
   }
-  const card = sideBySideCardSize(windowWidth, windowHeight);
+  const card = sideBySideCardSize(windowWidth, windowHeight, margins);
   // "16" fits the count's column, and the count's line fits the card's height.
   const byWidth =
     (Math.max(0, card.width - CARD_PADDING_X) * SIDE_BY_SIDE_COUNT_SHARE) / TWO_DIGIT_EM_WIDTH;
@@ -189,14 +199,16 @@ function scaledBigMetrics(byWidth: number, byHeight: number): DisplayMetrics {
  * landscape both sizes go side by side (see sideBySideMetrics). In portrait
  * "Normal" ignores the window; "Big" scales the count so "16" fits the width and the
  * count takes at most ~30% of the height, and scales the text around it.
+ * `margins` (from pageMargins) shrink the side-by-side card on a notched phone.
  */
 export function displayMetrics(
   size: DisplaySize,
   windowWidth: number,
   windowHeight: number,
+  margins?: PageMargins,
 ): DisplayMetrics {
   if (practiceLayout(windowWidth, windowHeight) === 'sideBySide')
-    return sideBySideMetrics(size, windowWidth, windowHeight);
+    return sideBySideMetrics(size, windowWidth, windowHeight, margins);
   if (size === 'normal') return NORMAL_DISPLAY_METRICS;
   const byWidth = Math.max(0, windowWidth - BIG_DISPLAY_HORIZONTAL_INSET) / TWO_DIGIT_EM_WIDTH;
   const byHeight = Math.max(0, windowHeight) * BIG_COUNT_HEIGHT_SHARE;
