@@ -111,10 +111,12 @@
       side-by-side layout (count left, cues right) if performers prop the phone sideways — the
       app now turns, and in landscape the practice page goes side by side (count | cues, buttons
       in a column), Normal and Big (`practiceLayout`, `displayMetrics`).
-- [ ] Landscape on device: check the 44-pt side margins clear the notch / Dynamic Island on both
-      sides (the app doesn't read safe-area insets; `react-native-safe-area-context` if not), that
-      the camera preview turns with the phone, and that the pager lands on the right page after
-      turning while on the settings page.
+- [x] Landscape: clear the notch / Dynamic Island on both sides — the app now reads the phone's
+      safe-area insets (`react-native-safe-area-context`) and every margin is at least the old
+      fixed one plus whatever the inset needs (`pageMargins`), upright and on its side.
+- [ ] Safe area on device: check the island/indicator insets come through on a real iPhone (and
+      an Android phone with a camera cutout and gesture bar), that the camera preview turns with
+      the phone, and that the pager lands on the right page after turning while on settings.
 - [x] Landscape: an option to stop the screen turning by itself while the phone is jostled during
       a toss — Settings → Appearance → **Hold the screen while practicing**: Start holds the screen
       the way it is (upright or on its side, same edge down), Stop lets it turn
@@ -209,7 +211,8 @@
 - [x] Custom presets: reorder — Move earlier / Move later on a selected preset of your own.
 - [ ] Custom presets: drag to reorder, if Move earlier / later feels slow with many presets.
 - [x] Page dots: tap to switch pages.
-- [ ] Page dots: check on device they don't sit under the iOS home indicator (safe-area insets).
+- [x] Page dots: no longer under the iOS home indicator — they sit on top of its inset, with the
+      buttons above them (`pageMargins`).
 - [x] Custom presets: optionally include sound options — **Keep the sounds too** when saving keeps
       the accent, the "and" clicks and the count-off (pattern and own words); "Save sounds to …"
       when they change. The voice and haptics stay personal.

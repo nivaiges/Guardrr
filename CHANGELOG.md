@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026-12-07
+
+### Added
+
+- **Keep clear of the notch, Dynamic Island and home indicator** (roadmap: "Landscape on device:
+  check the 44-pt side margins clear the notch / Dynamic Island on both sides …
+  `react-native-safe-area-context` if not" and "Page dots: check on device they don't sit under
+  the iOS home indicator"). The app used fixed margins: 56 pt above both pages, 44 pt each side of
+  the practice page on its side, and the page dots 12 pt from the bottom. On an iPhone with a
+  Dynamic Island that put the dots right on the home indicator, and on its side the island
+  (about 11–48 pt from the edge, inset 59 pt) overlapped the card's edge. The app now reads the
+  phone's safe-area insets, and each margin is the larger of the old value and the inset plus a
+  small gap: on an iPhone 15 upright the title sits 71 pt down and the dots 34 pt up (Start and
+  Drop move up with them); on its side the card and the buttons stay 67 pt from each edge, and the
+  settings page moves its content in from the island too.
+- Engine: `pageMargins` and `SafeInsets` (`src/engine/safeArea.ts`); `sideBySideCardSize` and
+  `displayMetrics` take the margins, so the Big count on its side shrinks to the card it really
+  has. New dependency: **react-native-safe-area-context** (`SafeAreaProvider` around the app,
+  `useSafeAreaInsets`), with its own Jest mock in `jest.setup.js`.
+- Smoke test: fakes Dynamic Island insets in headless Chromium, upright and on its side (144
+  checks). Screenshots `50-dynamic-island` and `51-dynamic-island-side` in the README gallery,
+  with the island and home indicator drawn in. 8 new unit and App tests (878 total).
+
+### Decisions
+
+- **The insets are a floor added to the old margins, never a replacement.** Phones without a
+  notch, Android phones that report nothing, and the web (zero insets) look exactly as before,
+  and all 49 existing screenshots came out unchanged apart from the moving camera stand-in.
+- **Each side clears its own inset.** iOS reports the island's inset on both sides in landscape,
+  but an Android camera cutout is on one side only; the other side keeps 44 pt rather than giving
+  up space for nothing.
+- **Read the insets with `react-native-safe-area-context`**, the library Expo bundles in Expo Go
+  and pins per SDK, rather than `SafeAreaView` from React Native (iOS only, deprecated) or
+  guessing from the window size. Versions pinned from `expo/bundledNativeModules.json` (~5.10.1)
+  because `npx expo install` couldn't reach the Expo API from this run; the Expo docs page couldn't
+  be fetched either, so the API came from the installed package's source and types.
+
+### To test on your phone
+
+- **Needs a new development build** (`eas build --profile development`): the safe-area library is
+  a native module (it is in Expo Go, so Expo Go works too). Not verifiable here: the web build
+  only proves the layout follows the insets it's given.
+- Upright: is the title clear of the island, and are the page dots above the home indicator bar
+  without Start and Drop feeling too high?
+- On its side, both ways round: does the card start clear of the island, with the buttons clear
+  of the other edge? On Android, check a phone with a camera cutout and a gesture bar.
+
 ## 2026-12-06
 
 ### Added

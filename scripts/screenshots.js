@@ -12,7 +12,8 @@
  * and "Show the and" (the setting, and the "&" lit up mid-toss), and the voice
  * list on an iPhone-like set of voices (novelty voices tucked away, search),
  * and the phone on its side (844 x 390: count and cues side by side, normal
- * and Big).
+ * and Big), and an iPhone with a Dynamic Island (393 x 852, upright and on its
+ * side: the page keeps clear of the island and the home indicator).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -82,6 +83,33 @@ function fakeVoices(voices) {
     default: false,
   }));
   window.speechSynthesis.getVoices = () => list;
+}
+
+/**
+ * Runs in the page: the safe-area insets of an iPhone with a Dynamic Island,
+ * with the island and the home indicator drawn over the page. The web
+ * safe-area provider measures a hidden element padded with
+ * env(safe-area-inset-*); a stylesheet overrides that padding (Chromium
+ * reports zero insets).
+ */
+function fakeSafeArea({ top, right, bottom, left, landscape }) {
+  const add = () => {
+    const style = document.createElement('style');
+    style.textContent = `div[style*="safe-area-inset"] { padding: ${top}px ${right}px ${bottom}px ${left}px !important; }`;
+    document.documentElement.appendChild(style);
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647';
+    const island = document.createElement('div');
+    island.style.cssText = landscape
+      ? 'position:absolute;left:11px;top:50%;width:37px;height:126px;margin-top:-63px;border-radius:19px;background:#000'
+      : 'position:absolute;top:11px;left:50%;width:126px;height:37px;margin-left:-63px;border-radius:19px;background:#000';
+    const indicator = document.createElement('div');
+    indicator.style.cssText = `position:absolute;bottom:8px;left:50%;width:${landscape ? 200 : 134}px;height:5px;margin-left:-${landscape ? 100 : 67}px;border-radius:3px;background:#111`;
+    overlay.append(island, indicator);
+    (document.body || document.documentElement).appendChild(overlay);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add);
+  else add();
 }
 
 /**
@@ -165,7 +193,7 @@ async function main() {
 
   const open = async (
     colorScheme,
-    { clock = false, voices = null, viewport = { width: 390, height: 844 } } = {},
+    { clock = false, voices = null, viewport = { width: 390, height: 844 }, safeArea = null } = {},
   ) => {
     const context = await browser.newContext({
       viewport,
@@ -175,6 +203,7 @@ async function main() {
     });
     await context.addInitScript(setUp, sampleHistory(Date.now()));
     if (voices) await context.addInitScript(fakeVoices, voices);
+    if (safeArea) await context.addInitScript(fakeSafeArea, safeArea);
     const page = await context.newPage();
     // A controllable clock (it runs normally until paused) for moments that last one tick.
     if (clock) await page.clock.install();
@@ -586,6 +615,27 @@ async function main() {
     await freezeInTheAir(sideBig.page);
     await shot(sideBig.page, '49-landscape-big-in-air');
     await sideBig.context.close();
+
+    // An iPhone with a Dynamic Island: the top bar sits below the island, the
+    // page dots and buttons above the home indicator, and on its side the page
+    // keeps clear of the island on both sides.
+    const island = await open('light', {
+      viewport: { width: 393, height: 852 },
+      safeArea: { top: 59, right: 0, bottom: 34, left: 0, landscape: false },
+    });
+    await island.page.getByRole('button', { name: 'Start practice' }).click();
+    await exact(island.page, 'Release!').waitFor({ timeout: 10_000 });
+    await shot(island.page, '50-dynamic-island');
+    await island.context.close();
+
+    const islandSide = await open('light', {
+      viewport: { width: 852, height: 393 },
+      safeArea: { top: 0, right: 59, bottom: 21, left: 59, landscape: true },
+    });
+    await islandSide.page.getByRole('button', { name: 'Start practice' }).click();
+    await exact(islandSide.page, 'Release!').waitFor({ timeout: 10_000 });
+    await shot(islandSide.page, '51-dynamic-island-side');
+    await islandSide.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {
