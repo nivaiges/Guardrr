@@ -57,7 +57,37 @@ export interface SessionStats {
    * between leaving the screen and Resume isn't counted. Absent = 0.
    */
   earlierMs?: number;
+  /**
+   * The drills played, oldest first: a new part starts at the first release
+   * under a different tempo, phrase length or preset (a live change, Start
+   * changes now, or Resume with other settings). Only kept when the caller
+   * labels its cues (see recordCue); absent otherwise.
+   */
+  parts?: readonly StatsPart[];
 }
+
+/** What a stretch of practice was played as. */
+export interface DrillLabel {
+  bpm: number;
+  phraseLength: number;
+  /** Name of the preset the drill matched, or null for hand-tuned settings. */
+  preset: string | null;
+}
+
+/** One drill inside a session (see SessionStats.parts). */
+export interface StatsPart extends DrillLabel {
+  /** Session toss number of the part's first toss (1 = first toss). */
+  fromToss: number;
+  /** statsDurationMs when the part began (its first release); 0 for the first part. */
+  fromMs: number;
+  tosses: number;
+  drops: number;
+  timesCalled: Readonly<Record<string, number>>;
+  timesDropped: Readonly<Record<string, number>>;
+}
+
+export const sameDrill = (a: DrillLabel, b: DrillLabel): boolean =>
+  a.bpm === b.bpm && a.phraseLength === b.phraseLength && a.preset === b.preset;
 
 export const EMPTY_STATS: SessionStats = {
   startedAtMs: null,
@@ -91,14 +121,53 @@ export function resumeStats(stats: SessionStats): SessionStats {
   return { ...stats, earlierMs: statsDurationMs(stats), startedAtMs: null, lastCueAtMs: null };
 }
 
-/** Fold one cue into the stats. Returns the same object when nothing changed. */
-export function recordCue(stats: SessionStats, cue: PracticeCue, nowMs: number): SessionStats {
+/** Add a released toss to the parts, starting a new part when the drill changed. */
+function partsAfterRelease(
+  stats: SessionStats,
+  drill: DrillLabel,
+  call: number,
+  toss: number,
+  nowMs: number,
+): StatsPart[] {
+  const parts = stats.parts ?? [];
+  const last = parts[parts.length - 1];
+  const key = String(call);
+  if (last && sameDrill(last, drill)) {
+    const timesCalled = { ...last.timesCalled, [key]: (last.timesCalled[key] ?? 0) + 1 };
+    return [...parts.slice(0, -1), { ...last, tosses: last.tosses + 1, timesCalled }];
+  }
+  const elapsed = statsDurationMs({ ...stats, lastCueAtMs: nowMs });
+  const part: StatsPart = {
+    bpm: drill.bpm,
+    phraseLength: drill.phraseLength,
+    preset: drill.preset,
+    fromToss: toss,
+    fromMs: parts.length === 0 ? 0 : elapsed,
+    tosses: 1,
+    drops: 0,
+    timesCalled: { [key]: 1 },
+    timesDropped: {},
+  };
+  return [...parts, part];
+}
+
+/**
+ * Fold one cue into the stats. Returns the same object when nothing changed.
+ * With `drill` (what the tick was played as), each release is also counted
+ * in its drill's part (see SessionStats.parts).
+ */
+export function recordCue(
+  stats: SessionStats,
+  cue: PracticeCue,
+  nowMs: number,
+  drill?: DrillLabel,
+): SessionStats {
   const onCount = cue.subdivision === 0;
   const released = cue.release && cue.currentCall !== null;
   const caught = cue.catch && cue.currentCall !== null;
   if (!onCount && !released && !caught) return stats;
 
-  let { recent, timesCalled, tosses } = stats;
+  let { recent, timesCalled, tosses, parts } = stats;
   const countsPlayed = stats.countsPlayed + (onCount ? 1 : 0);
   if (caught && recent.length > 0) {
     // The catch belongs to the latest toss (a toss is caught before the next release).
@@ -113,6 +182,7 @@ export function recordCue(stats: SessionStats, cue: PracticeCue, nowMs: number):
     );
     const key = String(call);
     timesCalled = { ...timesCalled, [key]: (timesCalled[key] ?? 0) + 1 };
+    if (drill) parts = partsAfterRelease(stats, drill, call, tosses, nowMs);
   }
   return {
     ...stats,
@@ -123,6 +193,7 @@ export function recordCue(stats: SessionStats, cue: PracticeCue, nowMs: number):
     catches: stats.catches + (caught ? 1 : 0),
     recent,
     timesCalled,
+    ...(parts ? { parts } : {}),
   };
 }
 
@@ -174,6 +245,22 @@ function bump(counts: Readonly<Record<string, number>>, call: number, by: number
   return next > 0 ? { ...rest, [key]: next } : rest;
 }
 
+/** Count a drop (or un-drop) in the part the toss was released in. */
+function dropInPart(
+  parts: readonly StatsPart[],
+  toss: number,
+  call: number,
+  by: number,
+): readonly StatsPart[] {
+  let i = parts.length - 1;
+  while (i > 0 && parts[i].fromToss > toss) i--;
+  const part = parts[i];
+  if (!part || part.fromToss > toss) return parts;
+  const next = [...parts];
+  next[i] = { ...part, drops: part.drops + by, timesDropped: bump(part.timesDropped, call, by) };
+  return next;
+}
+
 /**
  * Mark the drop target (see dropTarget) as dropped, or un-mark it if it
  * already is (so a mistaken tap can be undone with a second one). Returns the
@@ -192,6 +279,7 @@ export function toggleDrop(stats: SessionStats): SessionStats {
     recent,
     drops: stats.drops + by,
     timesDropped: bump(stats.timesDropped, record.call, by),
+    ...(stats.parts ? { parts: dropInPart(stats.parts, target.toss, record.call, by) } : {}),
   };
 }
 

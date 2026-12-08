@@ -12,7 +12,7 @@
 
 import { isValidCall } from './calls';
 import { CallNameOptions, statsLabelForCall } from './practice';
-import { SessionStats, formatDuration, statsDurationMs } from './stats';
+import { SessionStats, StatsPart, formatDuration, sameDrill, statsDurationMs } from './stats';
 
 export const HISTORY_STORAGE_KEY = 'guardrr.history';
 export const HISTORY_VERSION = 1;
@@ -37,7 +37,30 @@ export interface SessionRecord {
    * were recorded.
    */
   preset?: string;
+  /**
+   * The drills of a session that changed tempo, phrase length or preset
+   * part-way (a live change, Start changes now, Resume with other settings),
+   * in the order first played; a drill played twice is one part. Absent when
+   * the whole session was one drill. The fields above stay the session's
+   * totals and the drill playing at Stop, so older versions read it as before.
+   */
+  parts?: readonly SessionPart[];
 }
+
+/** One drill of a mixed session (see SessionRecord.parts). */
+export interface SessionPart {
+  bpm: number;
+  phraseLength: number;
+  preset?: string;
+  durationMs: number;
+  tosses: number;
+  drops: number;
+  timesCalled: Readonly<Record<string, number>>;
+  timesDropped: Readonly<Record<string, number>>;
+}
+
+/** Most parts kept in one record (a performer nudging the tempo a step at a time). */
+export const MAX_SESSION_PARTS = 12;
 
 /** Longest preset name kept in a record (custom names are capped at 24). */
 export const MAX_RECORD_PRESET_LENGTH = 40;
@@ -64,10 +87,83 @@ const withPreset = (raw: unknown): { preset?: string } => {
   return preset === undefined ? {} : { preset };
 };
 
+const addCounts = (
+  a: Readonly<Record<string, number>>,
+  b: Readonly<Record<string, number>>,
+): Record<string, number> => {
+  const out: Record<string, number> = { ...a };
+  for (const [k, n] of Object.entries(b)) if (n > 0) out[k] = (out[k] ?? 0) + n;
+  return out;
+};
+
+/**
+ * The parts worth saving from a session's stats: one per drill (a drill
+ * played twice is merged), or undefined when it was one drill all along.
+ * Past MAX_SESSION_PARTS the oldest drills are folded into the first part
+ * kept, so the totals still add up.
+ */
+export function sessionParts(
+  parts: readonly StatsPart[] | undefined,
+  totalMs: number,
+): SessionPart[] | undefined {
+  if (!parts || parts.length < 2) return undefined;
+  const merged: { drill: StatsPart; part: SessionPart }[] = [];
+  parts.forEach((p, i) => {
+    const end = i + 1 < parts.length ? parts[i + 1].fromMs : totalMs;
+    const durationMs = Math.max(0, Math.round(end - p.fromMs));
+    const same = merged.find((m) => sameDrill(m.drill, p));
+    if (same) {
+      const m = same.part;
+      same.part = {
+        ...m,
+        durationMs: m.durationMs + durationMs,
+        tosses: m.tosses + p.tosses,
+        drops: m.drops + p.drops,
+        timesCalled: addCounts(m.timesCalled, p.timesCalled),
+        timesDropped: addCounts(m.timesDropped, p.timesDropped),
+      };
+      return;
+    }
+    merged.push({
+      drill: p,
+      part: {
+        bpm: p.bpm,
+        phraseLength: p.phraseLength,
+        ...withPreset(p.preset),
+        durationMs,
+        tosses: p.tosses,
+        drops: p.drops,
+        timesCalled: { ...p.timesCalled },
+        timesDropped: { ...p.timesDropped },
+      },
+    });
+  });
+  if (merged.length < 2) return undefined;
+  const out = merged.map((m) => m.part);
+  while (out.length > MAX_SESSION_PARTS) {
+    const [oldest, next, ...rest] = out;
+    out.splice(0, out.length, foldPart(next, oldest), ...rest);
+  }
+  return out;
+}
+
+/** `into` with `from`'s tosses, drops and time added (its drill label kept). */
+function foldPart(into: SessionPart, from: SessionPart): SessionPart {
+  return {
+    ...into,
+    durationMs: into.durationMs + from.durationMs,
+    tosses: into.tosses + from.tosses,
+    drops: into.drops + from.drops,
+    timesCalled: addCounts(into.timesCalled, from.timesCalled),
+    timesDropped: addCounts(into.timesDropped, from.timesDropped),
+  };
+}
+
 /** The record for a session, or null when nothing was tossed (not worth keeping). */
 export function sessionRecord(stats: SessionStats, context: SessionContext): SessionRecord | null {
   if (stats.tosses === 0) return null;
   const durationMs = Math.round(statsDurationMs(stats));
+  const parts = sessionParts(stats.parts, durationMs);
   return {
     startedAt: context.startedAt,
     durationMs,
@@ -78,6 +174,7 @@ export function sessionRecord(stats: SessionStats, context: SessionContext): Ses
     timesCalled: { ...stats.timesCalled },
     timesDropped: { ...stats.timesDropped },
     ...withPreset(context.preset),
+    ...(parts ? { parts } : {}),
   };
 }
 
@@ -116,32 +213,89 @@ function parseCallCounts(raw: unknown): Record<string, number> | null {
   return out;
 }
 
-const sum = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
+const sum = (counts: Readonly<Record<string, number>>) =>
+  Object.values(counts).reduce((a, b) => a + b, 0);
 
-function parseRecord(raw: unknown): SessionRecord | null {
-  if (!isObject(raw)) return null;
-  const { startedAt, durationMs, bpm, phraseLength, tosses, drops } = raw;
-  if (!isCount(startedAt) || !isCount(tosses) || !isCount(drops)) return null;
-  // Durations come from a sub-millisecond clock; accept fractions, keep whole ms.
-  if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs < 0) return null;
-  if (typeof bpm !== 'number' || !Number.isFinite(bpm) || bpm <= 0) return null;
-  if (!isCount(phraseLength) || phraseLength < 1) return null;
+/** Tosses, drops and per-call counts that agree with each other, or null. */
+function parseCounts(
+  raw: Json,
+): Pick<SessionRecord, 'tosses' | 'drops' | 'timesCalled' | 'timesDropped'> | null {
+  const { tosses, drops } = raw;
+  if (!isCount(tosses) || !isCount(drops)) return null;
   const timesCalled = parseCallCounts(raw.timesCalled);
   const timesDropped = parseCallCounts(raw.timesDropped);
   if (!timesCalled || !timesDropped) return null;
   // The totals must agree with the per-call counts, or the record is corrupt.
   if (tosses === 0 || sum(timesCalled) !== tosses || sum(timesDropped) !== drops) return null;
   if (Object.entries(timesDropped).some(([k, n]) => n > (timesCalled[k] ?? 0))) return null;
+  return { tosses, drops, timesCalled, timesDropped };
+}
+
+const isDuration = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const isBpm = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+function parsePart(raw: unknown): SessionPart | null {
+  if (!isObject(raw)) return null;
+  const { bpm, phraseLength, durationMs } = raw;
+  if (!isBpm(bpm) || !isCount(phraseLength) || phraseLength < 1 || !isDuration(durationMs)) {
+    return null;
+  }
+  const counts = parseCounts(raw);
+  if (!counts) return null;
+  return {
+    bpm,
+    phraseLength,
+    ...withPreset(raw.preset),
+    durationMs: Math.round(durationMs),
+    ...counts,
+  };
+}
+
+/**
+ * A record's parts, or undefined when there are none worth keeping: fewer
+ * than two, more than MAX_SESSION_PARTS, any unreadable, or not adding up to
+ * the session's totals. Bad parts never cost the session itself.
+ */
+function parseParts(
+  raw: unknown,
+  totals: Pick<SessionRecord, 'tosses' | 'drops' | 'timesCalled' | 'timesDropped'>,
+): SessionPart[] | undefined {
+  if (!Array.isArray(raw) || raw.length < 2 || raw.length > MAX_SESSION_PARTS) return undefined;
+  const parts: SessionPart[] = [];
+  for (const item of raw) {
+    const part = parsePart(item);
+    if (!part) return undefined;
+    parts.push(part);
+  }
+  const called = parts.reduce<Record<string, number>>((c, p) => addCounts(c, p.timesCalled), {});
+  const dropped = parts.reduce<Record<string, number>>((c, p) => addCounts(c, p.timesDropped), {});
+  const same = (a: Readonly<Record<string, number>>, b: Readonly<Record<string, number>>) =>
+    Object.keys(a).length === Object.keys(b).length &&
+    Object.entries(a).every(([k, n]) => b[k] === n);
+  if (!same(called, totals.timesCalled) || !same(dropped, totals.timesDropped)) return undefined;
+  return parts;
+}
+
+function parseRecord(raw: unknown): SessionRecord | null {
+  if (!isObject(raw)) return null;
+  const { startedAt, durationMs, bpm, phraseLength } = raw;
+  if (!isCount(startedAt)) return null;
+  // Durations come from a sub-millisecond clock; accept fractions, keep whole ms.
+  if (!isDuration(durationMs)) return null;
+  if (!isBpm(bpm)) return null;
+  if (!isCount(phraseLength) || phraseLength < 1) return null;
+  const counts = parseCounts(raw);
+  if (!counts) return null;
+  const parts = parseParts(raw.parts, counts);
   return {
     startedAt,
     durationMs: Math.round(durationMs),
     bpm,
     phraseLength,
-    tosses,
-    drops,
-    timesCalled,
-    timesDropped,
+    ...counts,
     ...withPreset(raw.preset),
+    ...(parts ? { parts } : {}),
   };
 }
 
