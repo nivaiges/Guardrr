@@ -10,7 +10,73 @@
  * back to "All".
  */
 
-import { SessionRecord } from './history';
+import { SessionPart, SessionRecord } from './history';
+
+/*
+ * Mixed sessions (see SessionRecord.parts) belong to every group one of
+ * their drills belongs to, and a filter keeps only the matching drills: a
+ * session that went from 140 to 155 BPM counts under both tempos, and
+ * "155 BPM" shows just its 155 BPM tosses, drops and time.
+ */
+
+type Drill = Pick<SessionPart, 'bpm' | 'phraseLength' | 'preset'>;
+
+/** The drills a session was played as: its parts, or the session itself. */
+export function sessionDrills(record: SessionRecord): readonly Drill[] {
+  return record.parts && record.parts.length > 0 ? record.parts : [record];
+}
+
+const addCounts = (into: Record<string, number>, from: Readonly<Record<string, number>>) => {
+  for (const [k, n] of Object.entries(from)) into[k] = (into[k] ?? 0) + n;
+  return into;
+};
+
+/**
+ * The session narrowed to the drills `keep` accepts: the record itself when
+ * it was one drill (or every drill matches), a record of just the matching
+ * parts' tosses, drops and time (labelled with the last of them), or null
+ * when nothing matches. The start time stays, so it is the same session.
+ */
+export function narrowSession(
+  record: SessionRecord,
+  keep: (drill: Drill) => boolean,
+): SessionRecord | null {
+  const parts = record.parts;
+  if (!parts || parts.length === 0) return keep(record) ? record : null;
+  const kept = parts.filter(keep);
+  if (kept.length === 0) return null;
+  if (kept.length === parts.length) return record;
+  const last = kept[kept.length - 1];
+  const { preset: _preset, parts: _parts, ...rest } = record;
+  return {
+    ...rest,
+    bpm: last.bpm,
+    phraseLength: last.phraseLength,
+    ...(last.preset ? { preset: last.preset } : {}),
+    durationMs: kept.reduce((t, p) => t + p.durationMs, 0),
+    tosses: kept.reduce((t, p) => t + p.tosses, 0),
+    drops: kept.reduce((t, p) => t + p.drops, 0),
+    timesCalled: kept.reduce((c, p) => addCounts(c, p.timesCalled), {}),
+    timesDropped: kept.reduce((c, p) => addCounts(c, p.timesDropped), {}),
+    ...(kept.length > 1 ? { parts: kept } : {}),
+  };
+}
+
+/** The sessions (narrowed) with a drill in group `key` of `keyOf`. */
+function narrowAll(
+  history: readonly SessionRecord[],
+  keyOf: (drill: Drill) => string,
+  key: string,
+): SessionRecord[] {
+  return history
+    .map((r) => narrowSession(r, (d) => keyOf(d) === key))
+    .filter((r): r is SessionRecord => r !== null);
+}
+
+/** Each group key once per session (a session counts once in a group). */
+function sessionKeys(record: SessionRecord, keyOf: (drill: Drill) => string): Set<string> {
+  return new Set(sessionDrills(record).map(keyOf));
+}
 
 export const ALL_SESSIONS = 'all';
 export const NO_PRESET = 'none';
@@ -39,8 +105,9 @@ export function historyFilters(history: readonly SessionRecord[]): HistoryFilter
   const counts = new Map<HistoryFilterKey, number>();
   const newestFirst = [...history].sort((a, b) => b.startedAt - a.startedAt);
   for (const r of newestFirst) {
-    const key = sessionFilterKey(r);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    for (const key of sessionKeys(r, sessionFilterKey)) {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
   }
   if (counts.size < 2) return [];
   const presets: HistoryFilter[] = [];
@@ -71,7 +138,7 @@ export function filterHistory(
 ): SessionRecord[] {
   const resolved = resolveHistoryFilter(history, key);
   if (resolved === ALL_SESSIONS) return [...history];
-  return history.filter((r) => sessionFilterKey(r) === resolved);
+  return narrowAll(history, sessionFilterKey, resolved);
 }
 
 /** The label of a filter key ("Quads 155", "No preset"), or null for "All". */
@@ -140,12 +207,18 @@ function tempoLabel(bpm: number, phraseLength: number, showPhrase: boolean): str
  * the sessions share one tempo and phrase length.
  */
 export function tempoFilters(history: readonly SessionRecord[]): HistoryFilter[] {
-  const groups = new Map<HistoryFilterKey, { bpm: number; phraseLength: number; n: number }>();
+  const groups = new Map<
+    HistoryFilterKey,
+    { bpm: number; phraseLength: number; n: number; last: SessionRecord }
+  >();
   for (const r of history) {
-    const key = sessionTempoKey(r);
-    const g = groups.get(key);
-    if (g) g.n += 1;
-    else groups.set(key, { bpm: r.bpm, phraseLength: r.phraseLength, n: 1 });
+    for (const d of sessionDrills(r)) {
+      const key = sessionTempoKey(d);
+      const g = groups.get(key);
+      if (g?.last === r) continue;
+      if (g) Object.assign(g, { n: g.n + 1, last: r });
+      else groups.set(key, { bpm: d.bpm, phraseLength: d.phraseLength, n: 1, last: r });
+    }
   }
   if (groups.size < 2) return [];
   const showPhrase = new Set([...groups.values()].map((g) => g.phraseLength)).size > 1;
@@ -175,7 +248,7 @@ export function filterByTempo(
 ): SessionRecord[] {
   const resolved = resolveTempoFilter(history, key);
   if (resolved === ALL_TEMPOS) return [...history];
-  return history.filter((r) => sessionTempoKey(r) === resolved);
+  return narrowAll(history, sessionTempoKey, resolved);
 }
 
 /**

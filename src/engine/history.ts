@@ -354,14 +354,50 @@ export interface SessionRow {
   phraseLength: number;
   /** Preset name, or null for hand-tuned settings / older sessions. */
   preset: string | null;
+  /** The drills of a mixed session (see SessionRecord.parts); absent for one drill. */
+  parts?: readonly SessionPart[];
+}
+
+/** Drill label, as kept in a record or one of its parts. */
+type DrillOf = Pick<SessionPart, 'bpm' | 'phraseLength' | 'preset'>;
+
+/** "a → b", or "a → … → z" past three steps. */
+function steps(labels: readonly string[]): string {
+  return labels.length > 3 ? `${labels[0]} → … → ${labels[labels.length - 1]}` : labels.join(' → ');
+}
+
+/** Each distinct value in first-played order, consecutive repeats collapsed. */
+function changes<T>(values: readonly T[]): T[] {
+  return values.filter((v, i) => i === 0 || v !== values[i - 1]);
+}
+
+/**
+ * The line for a mixed session, naming what changed: "Quads 155 · 140 → 155
+ * BPM" (one preset, tempo changed), "140 → 155 BPM · 16 counts" (hand-tuned,
+ * tempo changed), otherwise each drill in turn ("Quick 8 → Quads 155").
+ */
+function mixedDetail(parts: readonly DrillOf[]): string {
+  const presets = new Set(parts.map((p) => p.preset ?? null));
+  const phrases = new Set(parts.map((p) => p.phraseLength));
+  const bpms = steps(changes(parts.map((p) => String(p.bpm))));
+  const [only] = [...presets];
+  if (presets.size === 1 && only) return `${only} · ${bpms} BPM`;
+  if (presets.size === 1 && phrases.size === 1) {
+    return `${bpms} BPM · ${parts[0].phraseLength} counts`;
+  }
+  const label = (p: DrillOf) => p.preset ?? `${p.bpm} BPM · ${p.phraseLength}`;
+  return steps(changes(parts.map(label)));
 }
 
 /**
  * The line under a session's date: the preset and tempo ("Quads 155 · 155
  * BPM"), or tempo and phrase length for hand-tuned settings ("120 BPM · 16
- * counts").
+ * counts"). A mixed session names what changed ("Quads 155 · 140 → 155 BPM").
  */
-export function sessionRowDetail(row: Pick<SessionRow, 'preset' | 'bpm' | 'phraseLength'>): string {
+export function sessionRowDetail(
+  row: Pick<SessionRow, 'preset' | 'bpm' | 'phraseLength' | 'parts'>,
+): string {
+  if (row.parts && row.parts.length > 1) return mixedDetail(row.parts);
   return row.preset
     ? `${row.preset} · ${row.bpm} BPM`
     : `${row.bpm} BPM · ${row.phraseLength} counts`;
@@ -453,6 +489,7 @@ export function summarizeHistory(
       bpm: r.bpm,
       phraseLength: r.phraseLength,
       preset: r.preset ?? null,
+      ...(r.parts ? { parts: r.parts } : {}),
     })),
   };
 }

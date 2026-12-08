@@ -202,6 +202,7 @@ export function callDetail(
       preset: r.preset ?? null,
       bpm: r.bpm,
       phraseLength: r.phraseLength,
+      parts: r.parts,
     });
     const rate = (t - d) / t;
     const caughtOf = `${t - d} of ${t}`;
