@@ -220,7 +220,14 @@
       drill (e.g. Faster for Quads 155), and whether applying a preset _without_ sounds should
       leave them as they are (today) or reset them to the defaults.
 - [x] Show which preset a History session used (the preset's name at save time, under each session's date).
-- [ ] History: a session whose phrase length changed mid-practice is saved with the last phrase length; consider saving each segment.
+- [x] History: a session whose tempo, phrase length or preset changed mid-practice keeps each
+      drill as a part (up to 12); rows read "140 BPM → Quads 155", and the preset/tempo filters,
+      trend, call detail and Share count only the matching part.
+- [ ] History parts: an unfiltered Share has one CSV row per session (labelled with the drill at
+      Stop); consider one row per part if a coach asks. Edit → Delete under a filter still deletes
+      the whole session.
+- [ ] History parts: check on device whether nudging the tempo a few BPM at a time (one part per
+      step) reads as clutter in the tempo chips; maybe group tempos within a few BPM.
 - [x] Live changes: choose a voice while practicing — the list stays open during practice and
       picks without a sample; the next call is spoken with the new voice.
 - [x] Live changes: optional "apply now" — **Start changes now** under the live note restarts the
@@ -252,8 +259,9 @@
       count-in) — "Resume · toss 8" in the note for 30 minutes; one History entry, time away not counted.
 - [ ] Resume: check on device that 30 minutes is the right window (a water break vs. the end of a
       rehearsal block), and whether Resume should also be offered after a plain Stop.
-- [ ] Resume: a session resumed with different settings is saved with the last tempo/phrase (like a
-      live change); consider showing "resumed" in History if that turns out confusing.
+- [x] Resume: a session resumed with different settings keeps each drill as its own part (see
+      History parts above), instead of being saved with the last tempo/phrase.
+- [ ] Resume: consider showing "resumed" in History if one entry for two runs turns out confusing.
 - [ ] Left the screen: check on device that a short trip to Control Center / a notification
       banner doesn't stop practice (iOS reports `inactive`, not `background`), and what Android
       reports for the notification shade.

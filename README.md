@@ -34,7 +34,10 @@ after Stop until the next Start). Tap **Drop** when you drop a toss: it marks th
 Every session with at least one toss is saved to **History** (on the phone, up to 200 sessions):
 all-time sessions, tosses, catch rate and practice time, the calls you drop most, and a list of
 recent sessions with their date, tosses, catch rate and length. Tap **Edit** to delete a session
-or clear the whole history (it asks first); every delete can be undone right after.
+or clear the whole history (it asks first); every delete can be undone right after. A session
+that changed drills part-way (the tempo nudged up, a live change, Resume with other settings)
+keeps each drill separately: its row reads "140 BPM → Quads 155", and the preset and tempo
+filters count only the matching drill's tosses, so a warm-up doesn't muddle the catch rate.
 
 **Presets** set up a whole drill in one tap: _Standard 16_, _Quick 8_, _Singles & doubles_
 (short tosses with "and" catches), _Big tosses_ (5–8, called 8 counts early) and _Slow 32_. Set
@@ -179,6 +182,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![393 × 852 with a Dynamic Island: the title below the island, Stop and Drop and the page dots above the home indicator](docs/screenshots/50-dynamic-island.png) | ![852 × 393 on its side: the card starts clear of the island on the left, the buttons clear of the right edge](docs/screenshots/51-dynamic-island-side.png) |
 
+| A session that changed drills                                                                                                   | The same History at 155 BPM                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| ![Today's session reads "140 BPM → Quads 155"; it counts under both 140 BPM and 155 BPM](docs/screenshots/52-history-mixed.png) | ![Filtered to 155 BPM: only the Quads 155 part, 18 tosses, 78% caught](docs/screenshots/53-history-mixed-155.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript
@@ -221,7 +228,7 @@ without a phone (`scripts/morning-check.sh`):
 3. Builds the **web** version and runs `e2e/smoke.js` in headless Chromium: presses Start and
    practices for ~7 seconds, checking the tempo and drift of the clicks, the count-in, when the
    call is spoken and when the release lands, Drop / Undo drop, Stop, that settings and the session history
-   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), and that nothing logs an error. Clicks and speech are recorded, not
+   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), a live phrase change saved as two parts in History, and that nothing logs an error. Clicks and speech are recorded, not
    played.
 
 It runs in two places: the **Morning check** GitHub workflow (summary, screenshots and logs on

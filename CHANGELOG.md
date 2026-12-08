@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-12-08
+
+### Added
+
+- **History keeps each drill of a mixed session** (roadmap: "History: a session whose phrase
+  length changed mid-practice is saved with the last phrase length; consider saving each
+  segment", and "Resume: a session resumed with different settings is saved with the last
+  tempo/phrase"). Warming up at 140 BPM and nudging up to 155 used to file the whole session
+  under 155 BPM, so the 155 BPM chip's catch rate included the warm-up tosses. Now every toss is
+  counted under the drill it was played as (tempo, phrase length and preset at its release), and
+  a session that changed drills is saved with one part per drill: the row reads "140 BPM → Quads
+  155" (or "Quads 155 · 140 → 155 BPM" when only the tempo changed), the session shows up under
+  both tempo chips, and each chip counts only its own part's tosses, drops and time. The trend,
+  call detail and Share follow the filtered parts.
+- Engine: `SessionStats.parts` (`recordCue` takes an optional drill label; Drop counts in the part
+  of the toss it marks, so a late drop after a change lands right), `SessionRecord.parts` with
+  `sessionParts` (merges a drill played twice, folds the oldest past 12 parts), stored-data
+  checks (parts must add up to the session or they're dropped, never the session),
+  `narrowSession` / `sessionDrills` for the filters, and the mixed row line in
+  `sessionRowDetail`.
+- `usePracticeSession` takes a preset lookup and labels each tick; a settings change takes over on
+  its release tick, so its first toss counts under the new drill.
+- Smoke test: the live phrase-change run checks the saved parts, the row line and the preset
+  filter (147 checks). Screenshots `52-history-mixed` and `53-history-mixed-155` in the README.
+  26 new unit and hook tests (904 total).
+
+### Decisions
+
+- **Parts are added to the record, not a new record shape.** The totals and the Stop label stay
+  as they were, so the stored version stays 1 and an older build reads the same session it
+  always did (it just ignores `parts`). A one-drill session saves no parts at all.
+- **A part starts at a release, not at the tap.** The tempo can be stepped mid-phrase; the toss in
+  the air belongs to the drill it was released under. A drill played twice (140 → 155 → 140) is
+  one part, in the order first played.
+- **Filters narrow sessions rather than hiding them.** A mixed session matching a chip shows with
+  just that part's numbers and label, under its own date, so everything downstream (summary,
+  trend, call detail, CSV) works unchanged.
+- The row line drops the phrase length unless it changed ("140 BPM → Quads 155"): with it, the
+  line was cut off under the date on a 390-pt phone.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Start at 140 BPM, step up to 155 while practicing, toss a few, Stop: does History show
+  "… 140 → 155 BPM", and do the 140 and 155 chips each show just their tosses?
+- Mark a Drop right after the first fast toss is released (it marks the toss before it): it
+  should count against 140 BPM, not 155.
+
 ## 2026-12-07
 
 ### Added
