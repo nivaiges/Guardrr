@@ -374,7 +374,7 @@ function changes<T>(values: readonly T[]): T[] {
 /**
  * The line for a mixed session, naming what changed: "Quads 155 · 140 → 155
  * BPM" (one preset, tempo changed), "140 → 155 BPM · 16 counts" (hand-tuned,
- * tempo changed), otherwise each drill in turn ("Quick 8 → Quads 155").
+ * tempo changed), otherwise each drill in turn ("140 BPM → Quads 155").
  */
 function mixedDetail(parts: readonly DrillOf[]): string {
   const presets = new Set(parts.map((p) => p.preset ?? null));
@@ -385,7 +385,9 @@ function mixedDetail(parts: readonly DrillOf[]): string {
   if (presets.size === 1 && phrases.size === 1) {
     return `${bpms} BPM · ${parts[0].phraseLength} counts`;
   }
-  const label = (p: DrillOf) => p.preset ?? `${p.bpm} BPM · ${p.phraseLength}`;
+  // Short enough for the line under the date: the phrase only when it changed.
+  const label = (p: DrillOf) =>
+    p.preset ?? (phrases.size === 1 ? `${p.bpm} BPM` : `${p.bpm} BPM · ${p.phraseLength}`);
   return steps(changes(parts.map(label)));
 }
 

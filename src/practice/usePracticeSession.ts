@@ -65,6 +65,12 @@ export function usePracticeSession(
   voice?: string,
   /** Re-render on every "and" too (the display shows them); applies from the next tick. */
   showAnds = false,
+  /**
+   * Name of the preset some toss settings match, or null: each release is
+   * counted under the drill it was played as (tempo, phrase, preset), so a
+   * session that changes drills part-way keeps each part (SessionStats.parts).
+   */
+  presetNameFor?: (settings: TossSettings) => string | null,
 ): PracticeSessionState {
   const [running, setRunning] = useState(false);
   const [cue, setCue] = useState<PracticeCue | null>(null);
@@ -74,6 +80,7 @@ export function usePracticeSession(
   const clicks = useRef<ClickPlayer | null>(null);
   const bpmRef = useRef(bpm);
   const showAndsRef = useRef(showAnds);
+  const presetNameRef = useRef(presetNameFor);
   const [activeSettings, setActiveSettings] = useState(settings);
   const [pendingChange, setPendingChange] = useState<PendingSettingsChange | null>(null);
   const [nextCountIndex, setNextCountIndex] = useState(0);
@@ -105,6 +112,10 @@ export function usePracticeSession(
   useEffect(() => {
     showAndsRef.current = showAnds;
   }, [showAnds]);
+
+  useEffect(() => {
+    presetNameRef.current = presetNameFor;
+  }, [presetNameFor]);
 
   useEffect(() => {
     bpmRef.current = bpm;
@@ -164,7 +175,15 @@ export function usePracticeSession(
           // recordCue returns the same object for silent ticks, so this only
           // re-renders when something was counted.
           const now = performance.now();
-          setStats((prev) => recordCue(prev, c, now));
+          // The drill this tick was played as: a change of settings takes
+          // over on its release tick, so the new toss counts under it.
+          const playing = s.activeSettings();
+          const drill = {
+            bpm: bpmRef.current,
+            phraseLength: playing.phraseLength,
+            preset: presetNameRef.current?.(playing) ?? null,
+          };
+          setStats((prev) => recordCue(prev, c, now, drill));
           // Re-render on counts, and on an "and" only when a catch lands there
           // (or on every "and" when the display shows them).
           if (c.subdivision === 0 || c.catch || showAndsRef.current) setCue(c);

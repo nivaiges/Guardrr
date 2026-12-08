@@ -154,7 +154,7 @@ describe('sessionRowDetail for mixed sessions', () => {
   });
 
   it('names each drill when presets or phrase lengths differ', () => {
-    expect(detail([drill(140), drill(155, 'Quads 155')])).toBe('140 BPM · 16 → Quads 155');
+    expect(detail([drill(140), drill(155, 'Quads 155')])).toBe('140 BPM → Quads 155');
     expect(detail([drill(120, undefined, 8), drill(120)])).toBe('120 BPM · 8 → 120 BPM · 16');
   });
 
@@ -165,8 +165,6 @@ describe('sessionRowDetail for mixed sessions', () => {
   });
 
   it('shows the mixed line in the History rows', () => {
-    expect(sessionRowDetail(summarizeHistory([MIXED], 1000).rows[0])).toBe(
-      '140 BPM · 16 → Quads 155',
-    );
+    expect(sessionRowDetail(summarizeHistory([MIXED], 1000).rows[0])).toBe('140 BPM → Quads 155');
   });
 });

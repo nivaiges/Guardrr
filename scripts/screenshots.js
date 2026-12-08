@@ -174,6 +174,41 @@ function sampleHistory(now) {
   return JSON.stringify({ version: 1, sessions });
 }
 
+/**
+ * History with a mixed session: a warm-up at 140 BPM (hand-tuned) that
+ * switched to Quads 155 part-way, kept as two parts (SessionRecord.parts),
+ * and an older 140 BPM session.
+ */
+function mixedHistory(now) {
+  const hour = 3_600_000;
+  const part = (bpm, tosses, drops, preset) => ({
+    bpm,
+    phraseLength: 16,
+    ...(preset ? { preset } : {}),
+    durationMs: tosses * 6_200,
+    tosses,
+    drops,
+    timesCalled: { 3: Math.ceil(tosses / 2), 4: Math.floor(tosses / 2) },
+    timesDropped: drops ? { 4: drops } : {},
+  });
+  const parts = [part(140, 10, 0), part(155, 18, 4, 'Quads 155')];
+  const sum = (key) => parts.reduce((n, p) => n + p[key], 0);
+  const mixed = {
+    startedAt: now - hour,
+    durationMs: sum('durationMs'),
+    bpm: 155,
+    phraseLength: 16,
+    preset: 'Quads 155',
+    tosses: sum('tosses'),
+    drops: sum('drops'),
+    timesCalled: { 3: 14, 4: 14 },
+    timesDropped: { 4: 4 },
+    parts,
+  };
+  const older = { ...part(140, 20, 2), startedAt: now - 26 * hour };
+  return JSON.stringify({ version: 1, sessions: [mixed, older] });
+}
+
 async function main() {
   const webDir = path.resolve(process.argv[2] || 'dist');
   const outDir = path.resolve(process.argv[3] || 'docs/screenshots');
@@ -193,7 +228,13 @@ async function main() {
 
   const open = async (
     colorScheme,
-    { clock = false, voices = null, viewport = { width: 390, height: 844 }, safeArea = null } = {},
+    {
+      clock = false,
+      voices = null,
+      viewport = { width: 390, height: 844 },
+      safeArea = null,
+      history = null,
+    } = {},
   ) => {
     const context = await browser.newContext({
       viewport,
@@ -201,7 +242,7 @@ async function main() {
       colorScheme,
       permissions: ['camera'],
     });
-    await context.addInitScript(setUp, sampleHistory(Date.now()));
+    await context.addInitScript(setUp, history ?? sampleHistory(Date.now()));
     if (voices) await context.addInitScript(fakeVoices, voices);
     if (safeArea) await context.addInitScript(fakeSafeArea, safeArea);
     const page = await context.newPage();
@@ -636,6 +677,20 @@ async function main() {
     await exact(islandSide.page, 'Release!').waitFor({ timeout: 10_000 });
     await shot(islandSide.page, '51-dynamic-island-side');
     await islandSide.context.close();
+
+    // A session that changed drills part-way: the row names the change, and
+    // the tempo chip keeps only that drill's tosses.
+    const mixed = await open('light', { history: mixedHistory(Date.now()) });
+    await mixed.page.getByTestId('go-to-settings').click();
+    await mixed.page.waitForTimeout(600);
+    const mixedCard = exact(mixed.page, 'History').locator('xpath=../..');
+    await scrollTo(exact(mixed.page, 'History'));
+    await mixed.page.waitForTimeout(200);
+    await shot(mixedCard, '52-history-mixed');
+    await mixed.page.getByTestId('history-tempo-tempo:155/16').click();
+    await mixed.page.waitForTimeout(200);
+    await shot(mixedCard, '53-history-mixed-155');
+    await mixed.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {

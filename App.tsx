@@ -1,7 +1,7 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   AppState,
@@ -152,6 +152,11 @@ function GuardrrApp() {
     updatePreset,
     movePreset,
   } = useCustomPresets();
+  // Each toss is counted under the drill it was played as (History keeps the parts).
+  const presetNameFor = useCallback(
+    (toss: TossSettings) => presetForToss(toss, customPresets)?.name ?? null,
+    [customPresets],
+  );
   const {
     running,
     cue,
@@ -165,7 +170,16 @@ function GuardrrApp() {
     nextCountIndex,
     stop,
     toggleDrop,
-  } = usePracticeSession(bpm, settings, cueOptions, countIn, voiceRate, voice, saved.showAnds);
+  } = usePracticeSession(
+    bpm,
+    settings,
+    cueOptions,
+    countIn,
+    voiceRate,
+    voice,
+    saved.showAnds,
+    presetNameFor,
+  );
   // Right after a release Drop marks the toss before it (see DROP_GRACE_COUNTS).
   // "Say calls as": stats and History name calls the way the voice says them.
   const callNames = useMemo(

@@ -165,4 +165,30 @@ describe('usePracticeSession', () => {
     expect(result.current.cue).toMatchObject({ count: 3, subdivision: 1 });
     await act(async () => result.current.stop());
   });
+
+  it('counts each toss under the drill it was played as when the tempo changes', async () => {
+    const presetNameFor = (toss: TossSettings) => (toss === FIVES ? 'Fives' : null);
+    const { result, rerender } = await renderHook(
+      ({ bpm }: { bpm: number }) =>
+        usePracticeSession(bpm, FIVES, CUE, COUNT_IN, undefined, undefined, false, presetNameFor),
+      { initialProps: { bpm: BPM } },
+    );
+    await act(async () => result.current.start());
+    // Toss 1 releases on count 9 and toss 2 on count 17, both at 120 BPM.
+    await playCounts(18);
+    expect(result.current.stats.tosses).toBe(2);
+    // Up to 150 BPM mid-phrase: the next release is the first toss of the new drill.
+    await act(async () => rerender({ bpm: 150 }));
+    await act(async () => {
+      jest.advanceTimersByTime(8 * 400 + 10);
+    });
+    expect(result.current.stats.tosses).toBe(3);
+    expect(result.current.stats.parts?.map((p) => [p.bpm, p.preset, p.fromToss, p.tosses])).toEqual(
+      [
+        [120, 'Fives', 1, 2],
+        [150, 'Fives', 3, 1],
+      ],
+    );
+    await act(async () => result.current.stop());
+  });
 });
