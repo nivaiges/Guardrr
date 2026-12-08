@@ -1037,6 +1037,46 @@ async function main() {
     );
     await livePage.getByTestId('go-to-practice').click();
     await livePage.getByRole('button', { name: 'Stop practice' }).click();
+    // History keeps each drill of the session: toss 1 on Standard 16, the rest on 8 counts.
+    const liveSaved = await livePage
+      .waitForFunction(
+        () => {
+          const raw = localStorage.getItem('guardrr.history');
+          const session = raw && JSON.parse(raw).sessions[0];
+          return session && session.parts ? session : null;
+        },
+        null,
+        { timeout: 3000 },
+      )
+      .then((h) => h.jsonValue())
+      .catch(() => null);
+    const liveParts = liveSaved?.parts ?? [];
+    check(
+      'a session that changed its phrase length is saved as two parts',
+      liveParts.length === 2 &&
+        liveParts[0].preset === 'Standard 16' &&
+        liveParts[0].phraseLength === 16 &&
+        liveParts[0].tosses === 1 &&
+        liveParts[1].phraseLength === 8 &&
+        liveParts[0].tosses + liveParts[1].tosses === liveSaved.tosses,
+      JSON.stringify(liveParts.map((p) => [p.preset ?? null, p.phraseLength, p.tosses])),
+    );
+    await livePage.getByTestId('go-to-settings').click();
+    check(
+      'the History row names the change ("Standard 16 → 120 BPM · 8")',
+      await livePage
+        .getByText('Standard 16 → 120 BPM · 8', { exact: true })
+        .isVisible()
+        .catch(() => false),
+    );
+    await livePage.getByTestId('history-filter-preset:Standard 16').click();
+    check(
+      'the Standard 16 filter keeps only that drill’s toss',
+      await livePage
+        .getByText(/^1 session · 1 toss\b/)
+        .isVisible()
+        .catch(() => false),
+    );
     await live.close();
 
     // 5d. "Start changes now": a live change starts after a fresh count-in, same session.
