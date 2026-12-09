@@ -5,8 +5,10 @@ import {
   CallNameOptions,
   DEFAULT_ROTATION_MAP,
   HistoryState,
+  SessionPart,
   SessionRecord,
   clearHistory,
+  deleteDrillsFromHistory,
   deleteFromHistory,
   restoreToHistory,
 } from '../../engine';
@@ -58,8 +60,10 @@ function Harness({
       history={state.sessions}
       names={names}
       nowMs={NOW}
-      onDelete={(startedAt) => {
-        const { state: next, removed } = deleteFromHistory(state, [startedAt]);
+      onDelete={(startedAt, drills) => {
+        const { state: next, removed } = drills
+          ? deleteDrillsFromHistory(state, startedAt, drills)
+          : deleteFromHistory(state, [startedAt]);
         setState(next);
         return removed;
       }}
@@ -127,6 +131,41 @@ describe('SessionHistoryCard', () => {
     expect(screen.getByLabelText('2 sessions, 8 tosses, 75% caught, 2:00 in total')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('history-undo'));
     expect(screen.getByLabelText('3 sessions, 16 tosses, 81% caught, 3:00 in total')).toBeTruthy();
+  });
+
+  it('under a filter, deletes only the part of a mixed session shown, with Undo', async () => {
+    const part = (bpm: number, tosses: number, drops: number, preset?: string): SessionPart => ({
+      bpm,
+      phraseLength: 16,
+      ...(preset ? { preset } : {}),
+      durationMs: 30_000,
+      tosses,
+      drops,
+      timesCalled: { '5': tosses },
+      timesDropped: drops ? { '5': drops } : {},
+    });
+    // Warmed up hand-tuned at 140, then Quads 155.
+    const mixed = record(
+      NOW - 500,
+      { '5': 8 },
+      { '5': 1 },
+      { preset: 'Quads 155', parts: [part(140, 4, 1), part(155, 4, 0, 'Quads 155')] },
+    );
+    await render(<Harness initial={[mixed, ...HISTORY]} />);
+    await fireEvent.press(screen.getByTestId('history-edit'));
+    // Unfiltered, the row is the whole session: no note, a plain delete label.
+    expect(screen.queryByTestId('history-part-note')).toBeNull();
+    await fireEvent.press(screen.getByTestId('history-filter-preset:Quads 155'));
+    expect(screen.getByTestId('history-part-note')).toBeTruthy();
+    expect(screen.getByLabelText(/^Delete Quads 155 · 155 BPM from session Today/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId(`history-delete-${NOW - 500}`));
+    expect(screen.getByLabelText(/^Undo: Deleted Quads 155 · 155 BPM from Today/)).toBeTruthy();
+    expect(screen.getByLabelText(/^2 sessions, 12 tosses, 75% caught/)).toBeTruthy();
+    // The warm-up is still there under All.
+    await fireEvent.press(screen.getByTestId('history-filter-all'));
+    expect(screen.getByLabelText(/^4 sessions, 20 tosses, 80% caught/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('history-undo'));
+    expect(screen.getByLabelText(/^4 sessions, 24 tosses, 83% caught/)).toBeTruthy();
   });
 
   it('asks before clearing everything, and can bring it all back', async () => {

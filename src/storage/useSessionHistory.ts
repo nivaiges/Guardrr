@@ -4,8 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   EMPTY_HISTORY_STATE,
   HistoryState,
+  SessionDrill,
   SessionRecord,
   clearHistory as clearAll,
+  deleteDrillsFromHistory,
   deleteFromHistory,
   restoreToHistory,
   saveToHistory,
@@ -21,8 +23,12 @@ export interface SessionHistory {
    * away. Ignored for a session deleted since the app opened (until Undo).
    */
   saveSession: (record: SessionRecord) => void;
-  /** Delete one session; returns the removed records for `restoreSessions`. */
-  deleteSession: (startedAt: number) => SessionRecord[];
+  /**
+   * Delete one session — or, given drills, just those parts of a mixed
+   * session (what a filtered row shows); returns the removed records for
+   * `restoreSessions`.
+   */
+  deleteSession: (startedAt: number, drills?: readonly SessionDrill[]) => SessionRecord[];
   /** Delete every session; returns the removed records for `restoreSessions`. */
   clearHistory: () => SessionRecord[];
   /** Undo a delete. */
@@ -87,8 +93,10 @@ export function useSessionHistory(): SessionHistory {
   );
 
   const deleteSession = useCallback(
-    (startedAt: number) => {
-      const { state, removed } = deleteFromHistory(stateRef.current, [startedAt]);
+    (startedAt: number, drills?: readonly SessionDrill[]) => {
+      const { state, removed } = drills
+        ? deleteDrillsFromHistory(stateRef.current, startedAt, drills)
+        : deleteFromHistory(stateRef.current, [startedAt]);
       commit(state);
       return removed;
     },

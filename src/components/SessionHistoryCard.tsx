@@ -7,6 +7,7 @@ import {
   ALL_TEMPOS,
   HistoryFilter,
   HistoryFilterKey,
+  SessionDrill,
   SessionRecord,
   SessionRow,
   TREND_SESSIONS,
@@ -16,11 +17,13 @@ import {
   callTrends,
   combinedFilterLabel,
   deletionMessage,
+  drillsLabel,
   filterByTempo,
   filterHistory,
   historyFilters,
   resolveHistoryFilter,
   resolveTempoFilter,
+  sessionDrills,
   sessionRowDetail,
   summarizeHistory,
   tempoFilters,
@@ -38,8 +41,11 @@ export interface SessionHistoryCardProps {
   names?: CallNameOptions;
   /** "Today"/"Yesterday" are relative to this time (epoch ms). */
   nowMs: number;
-  /** Delete one session; returns what was removed (for Undo). */
-  onDelete?: (startedAt: number) => SessionRecord[];
+  /**
+   * Delete one session; returns what was removed (for Undo). Under a filter,
+   * a mixed session's row passes the drills it shows, so only that part goes.
+   */
+  onDelete?: (startedAt: number, drills?: readonly SessionDrill[]) => SessionRecord[];
   /** Delete every session; returns what was removed (for Undo). */
   onClear?: () => SessionRecord[];
   /** Put deleted sessions back. */
@@ -220,10 +226,20 @@ export function SessionHistoryCard({
   const more = Math.min(shown.length, MANY_ROWS) - summary.rows.length;
   const filterLabel = combinedFilterLabel(activeFilter, activeTempo);
 
-  const removed = (records: SessionRecord[]) => {
+  /**
+   * The drills a row shows when a filter narrowed a mixed session to some of
+   * its parts (Delete takes out just those), else undefined (the whole session).
+   */
+  const shownPart = (startedAt: number): readonly SessionDrill[] | undefined => {
+    const row = shown.find((r) => r.startedAt === startedAt);
+    const whole = history.find((r) => r.startedAt === startedAt);
+    if (!row || !whole?.parts || row === whole) return undefined;
+    return sessionDrills(row);
+  };
+  const removed = (records: SessionRecord[], drills?: readonly SessionDrill[]) => {
     setConfirmingClear(false);
     if (records.length === 0) return;
-    const message = deletionMessage(records, nowMs);
+    const message = deletionMessage(records, nowMs, drills);
     setUndo({ message, records });
     AccessibilityInfo.announceForAccessibility(`${message}. Undo is available.`);
   };
@@ -435,6 +451,11 @@ export function SessionHistoryCard({
             </View>
           ) : null}
 
+          {editing && onDelete && summary.rows.some((r) => shownPart(r.startedAt)) ? (
+            <Text style={styles.partNote} testID="history-part-note">
+              Filtered: ✕ on a mixed session deletes only the part shown.
+            </Text>
+          ) : null}
           <View style={styles.legend} importantForAccessibility="no-hide-descendants">
             <Text style={[styles.date, styles.legendText]} />
             <Text style={[styles.cell, styles.legendText]}>tosses</Text>
@@ -447,37 +468,44 @@ export function SessionHistoryCard({
             )}
           </View>
           <View style={styles.rows}>
-            {summary.rows.map((row) => (
-              <View key={row.startedAt} style={styles.row}>
-                <View style={styles.rowInfo} accessible accessibilityLabel={rowLabel(row)}>
-                  <View style={styles.dateColumn}>
-                    <Text style={styles.date} numberOfLines={1}>
-                      {row.date}
+            {summary.rows.map((row) => {
+              const part = shownPart(row.startedAt);
+              return (
+                <View key={row.startedAt} style={styles.row}>
+                  <View style={styles.rowInfo} accessible accessibilityLabel={rowLabel(row)}>
+                    <View style={styles.dateColumn}>
+                      <Text style={styles.date} numberOfLines={1}>
+                        {row.date}
+                      </Text>
+                      <Text style={styles.detail} numberOfLines={1}>
+                        {sessionRowDetail(row)}
+                      </Text>
+                    </View>
+                    <Text style={styles.cell}>{row.tosses}</Text>
+                    <Text style={[styles.cell, row.drops > 0 && styles.dropped]}>
+                      {row.drops ? row.caught : '–'}
                     </Text>
-                    <Text style={styles.detail} numberOfLines={1}>
-                      {sessionRowDetail(row)}
-                    </Text>
+                    {editing ? null : <Text style={styles.cell}>{row.duration}</Text>}
                   </View>
-                  <Text style={styles.cell}>{row.tosses}</Text>
-                  <Text style={[styles.cell, row.drops > 0 && styles.dropped]}>
-                    {row.drops ? row.caught : '–'}
-                  </Text>
-                  {editing ? null : <Text style={styles.cell}>{row.duration}</Text>}
+                  {editing && onDelete ? (
+                    <Pressable
+                      testID={`history-delete-${row.startedAt}`}
+                      onPress={() => removed(onDelete(row.startedAt, part), part)}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        part
+                          ? `Delete ${drillsLabel(part)} from session ${row.date}`
+                          : `Delete session ${row.date}`
+                      }
+                      hitSlop={6}
+                      style={({ pressed }) => [styles.deleteButton, pressed && styles.morePressed]}
+                    >
+                      <Text style={styles.deleteText}>✕</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
-                {editing && onDelete ? (
-                  <Pressable
-                    testID={`history-delete-${row.startedAt}`}
-                    onPress={() => removed(onDelete(row.startedAt))}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Delete session ${row.date}`}
-                    hitSlop={6}
-                    style={({ pressed }) => [styles.deleteButton, pressed && styles.morePressed]}
-                  >
-                    <Text style={styles.deleteText}>✕</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ))}
+              );
+            })}
           </View>
 
           {more > 0 || expanded ? (
@@ -677,6 +705,7 @@ const getStyles = themed((t: Theme) =>
     dropped: { color: t.dangerText, fontWeight: '600' },
     legend: { flexDirection: 'row', gap: 8, marginTop: 12 },
     legendText: { fontSize: 12, color: t.textMuted },
+    partNote: { fontSize: 13, color: t.textMuted, marginTop: 10 },
     more: {
       marginTop: 10,
       alignSelf: 'center',
