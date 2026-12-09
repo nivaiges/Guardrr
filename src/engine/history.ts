@@ -359,7 +359,7 @@ export interface SessionRow {
 }
 
 /** Drill label, as kept in a record or one of its parts. */
-type DrillOf = Pick<SessionPart, 'bpm' | 'phraseLength' | 'preset'>;
+type DrillOf = SessionDrill;
 
 /** "a → b", or "a → … → z" past three steps. */
 function steps(labels: readonly string[]): string {
@@ -507,18 +507,85 @@ export interface HistoryState {
   sessions: readonly SessionRecord[];
   /** Start times deleted (and not undone) since the app opened. */
   deleted: readonly number[];
+  /**
+   * Drills deleted from mixed sessions (and not undone) since the app opened,
+   * so a late re-save of the session stays without them. Absent when none.
+   */
+  trimmed?: readonly SessionTrim[];
+}
+
+/** Drills deleted from one mixed session (see deleteDrillsFromHistory). */
+export interface SessionTrim {
+  startedAt: number;
+  /** The drills taken out. */
+  drills: readonly SessionDrill[];
+  /** The newest whole copy of the session, for Undo and re-saves. */
+  full: SessionRecord;
 }
 
 export const EMPTY_HISTORY_STATE: HistoryState = { sessions: [], deleted: [] };
 
-/** Save a session unless it was deleted; returns the same state when ignored. */
+/**
+ * Save a session unless it was deleted; returns the same state when ignored.
+ * A session with drills deleted is saved without them (and its whole copy
+ * kept for Undo); ignored when nothing else is left.
+ */
 export function saveToHistory(
   state: HistoryState,
   record: SessionRecord,
   limit = HISTORY_LIMIT,
 ): HistoryState {
   if (state.deleted.includes(record.startedAt)) return state;
-  return { ...state, sessions: upsertSession(state.sessions, record, limit) };
+  const trim = state.trimmed?.find((t) => t.startedAt === record.startedAt);
+  if (!trim) return { ...state, sessions: upsertSession(state.sessions, record, limit) };
+  const left = withoutDrills(record, trim.drills);
+  if (!left) return state;
+  return {
+    ...state,
+    sessions: upsertSession(state.sessions, left, limit),
+    trimmed: state.trimmed?.map((t) => (t === trim ? { ...t, full: record } : t)),
+  };
+}
+
+/** What a drill is played as (a session's own label, or one of its parts'). */
+export type SessionDrill = Pick<SessionPart, 'bpm' | 'phraseLength' | 'preset'>;
+
+const isDrill = (a: SessionDrill, b: SessionDrill): boolean =>
+  a.bpm === b.bpm && a.phraseLength === b.phraseLength && (a.preset ?? null) === (b.preset ?? null);
+
+/** The drills of a session: its parts, or the session itself when it was one drill. */
+const drillsOf = (record: SessionRecord): readonly SessionDrill[] =>
+  record.parts && record.parts.length > 0 ? record.parts : [record];
+
+/**
+ * A session without some of its drills: the totals are the parts left, the
+ * label stays the drill at Stop when it is left (else the last part left).
+ * The same record when none of the drills are in it; null when nothing would
+ * be left (or the session was one drill, which has no parts to take out).
+ */
+export function withoutDrills(
+  record: SessionRecord,
+  drills: readonly SessionDrill[],
+): SessionRecord | null {
+  const parts = record.parts;
+  if (!parts || parts.length === 0) return drills.some((d) => isDrill(d, record)) ? null : record;
+  const left = parts.filter((p) => !drills.some((d) => isDrill(d, p)));
+  if (left.length === parts.length) return record;
+  if (left.length === 0) return null;
+  const stop = left.find((p) => isDrill(p, record)) ?? left[left.length - 1];
+  const { preset: _preset, parts: _parts, ...rest } = record;
+  return {
+    ...rest,
+    bpm: stop.bpm,
+    phraseLength: stop.phraseLength,
+    ...withPreset(stop.preset),
+    durationMs: left.reduce((t, p) => t + p.durationMs, 0),
+    tosses: left.reduce((t, p) => t + p.tosses, 0),
+    drops: left.reduce((t, p) => t + p.drops, 0),
+    timesCalled: left.reduce<Record<string, number>>((c, p) => addCounts(c, p.timesCalled), {}),
+    timesDropped: left.reduce<Record<string, number>>((c, p) => addCounts(c, p.timesDropped), {}),
+    ...(left.length > 1 ? { parts: left } : {}),
+  };
 }
 
 export interface HistoryDeletion {
@@ -538,10 +605,43 @@ export function deleteFromHistory(
   const gone = new Set(removed.map((r) => r.startedAt));
   return {
     state: {
+      ...state,
       sessions: state.sessions.filter((r) => !gone.has(r.startedAt)),
       deleted: [...state.deleted.filter((t) => !gone.has(t)), ...gone],
     },
     removed,
+  };
+}
+
+/**
+ * Delete some drills of one session — what a filtered History row shows of
+ * a mixed session (e.g. just its 155 BPM part) — leaving the rest. Deletes
+ * the whole session when nothing else would be left. `removed` holds the
+ * session as it was, for Undo (restoreToHistory).
+ */
+export function deleteDrillsFromHistory(
+  state: HistoryState,
+  startedAt: number,
+  drills: readonly SessionDrill[],
+): HistoryDeletion {
+  const record = state.sessions.find((r) => r.startedAt === startedAt);
+  if (!record) return { state, removed: [] };
+  const left = withoutDrills(record, drills);
+  if (left === record) return { state, removed: [] };
+  if (!left) return deleteFromHistory(state, [startedAt]);
+  const taken = drillsOf(record).filter((p) => drills.some((d) => isDrill(d, p)));
+  const trims = state.trimmed ?? [];
+  const trim = trims.find((t) => t.startedAt === startedAt);
+  const next: SessionTrim = trim
+    ? { ...trim, drills: [...trim.drills, ...taken] }
+    : { startedAt, drills: taken, full: record };
+  return {
+    state: {
+      ...state,
+      sessions: state.sessions.map((r) => (r === record ? left : r)),
+      trimmed: [...trims.filter((t) => t !== trim), next],
+    },
+    removed: [record],
   };
 }
 
@@ -564,17 +664,54 @@ export function restoreToHistory(
 ): HistoryState {
   const back = new Set(records.map((r) => r.startedAt));
   const kept = new Set(state.sessions.map((r) => r.startedAt));
-  const sessions = records
-    .filter((r) => !kept.has(r.startedAt))
-    .reduce<readonly SessionRecord[]>((h, r) => upsertSession(h, r, Infinity), state.sessions);
+  let trimmed = state.trimmed ?? [];
+  // Undoing a drill delete: the session is still listed, without drills `r` had.
+  const untrimmed: SessionRecord[] = [];
+  for (const r of records) {
+    const trim = trimmed.find((t) => t.startedAt === r.startedAt);
+    if (!trim || !kept.has(r.startedAt)) continue;
+    const had = drillsOf(r);
+    const drills = trim.drills.filter((d) => !had.some((h) => isDrill(h, d)));
+    trimmed = trimmed.filter((t) => t !== trim);
+    if (drills.length > 0) trimmed = [...trimmed, { ...trim, drills }];
+    untrimmed.push(withoutDrills(trim.full, drills) ?? trim.full);
+  }
+  const sessions = [...untrimmed, ...records.filter((r) => !kept.has(r.startedAt))].reduce<
+    readonly SessionRecord[]
+  >((h, r) => upsertSession(h, r, Infinity), state.sessions);
   return {
     sessions: sessions.slice(0, Math.max(0, limit)),
     deleted: state.deleted.filter((t) => !back.has(t)),
+    ...(trimmed.length > 0 ? { trimmed } : {}),
   };
 }
 
-/** "Deleted Today 6:05 PM" for one session, "Deleted 12 sessions" for more. */
-export function deletionMessage(removed: readonly SessionRecord[], nowMs: number): string {
-  if (removed.length === 1) return `Deleted ${formatSessionDate(removed[0].startedAt, nowMs)}`;
+/** "155 BPM · 16 counts", "Quads 155 · 155 BPM", or "140 → 155 BPM · 16 counts" for several. */
+export function drillsLabel(drills: readonly SessionDrill[]): string {
+  const [first] = drills;
+  return sessionRowDetail({
+    bpm: first.bpm,
+    phraseLength: first.phraseLength,
+    preset: first.preset ?? null,
+    ...(drills.length > 1 ? { parts: drills as readonly SessionPart[] } : {}),
+  });
+}
+
+/**
+ * "Deleted Today 6:05 PM" for one session, "Deleted 12 sessions" for more;
+ * with the drills taken out of a mixed session, "Deleted 155 BPM · 16
+ * counts from Today 6:05 PM".
+ */
+export function deletionMessage(
+  removed: readonly SessionRecord[],
+  nowMs: number,
+  drills?: readonly SessionDrill[],
+): string {
+  if (removed.length === 1) {
+    const date = formatSessionDate(removed[0].startedAt, nowMs);
+    return drills && drills.length > 0
+      ? `Deleted ${drillsLabel(drills)} from ${date}`
+      : `Deleted ${date}`;
+  }
   return `Deleted ${removed.length} sessions`;
 }
