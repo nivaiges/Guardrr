@@ -1077,6 +1077,42 @@ async function main() {
         .isVisible()
         .catch(() => false),
     );
+    // Under that filter, Delete takes out only the Standard 16 part (with Undo).
+    await livePage.getByTestId('history-edit').click();
+    check(
+      'editing a filtered mixed session says ✕ deletes only the part shown',
+      await livePage
+        .getByTestId('history-part-note')
+        .isVisible()
+        .catch(() => false),
+    );
+    const storedFirst = () =>
+      livePage.evaluate(() => {
+        const raw = localStorage.getItem('guardrr.history');
+        return raw ? JSON.parse(raw).sessions[0] : null;
+      });
+    if (liveSaved) await livePage.getByTestId(`history-delete-${liveSaved.startedAt}`).click();
+    await livePage.waitForTimeout(300);
+    const trimmed = await storedFirst();
+    const undoText = (await livePage.getByTestId('history-undo').getAttribute('aria-label')) ?? '';
+    check(
+      'deleting the filtered part keeps the rest of the session',
+      trimmed?.startedAt === liveSaved?.startedAt &&
+        !trimmed?.parts &&
+        trimmed?.phraseLength === 8 &&
+        trimmed?.preset === undefined &&
+        trimmed?.tosses === liveSaved.tosses - 1 &&
+        /^Undo: Deleted Standard 16 · 120 BPM from /.test(undoText),
+      `${JSON.stringify(trimmed && [trimmed.phraseLength, trimmed.tosses, trimmed.parts])}, "${undoText}"`,
+    );
+    await livePage.getByTestId('history-undo').click();
+    await livePage.waitForTimeout(300);
+    const restored = await storedFirst();
+    check(
+      'Undo brings the deleted part back',
+      restored?.parts?.length === 2 && restored.tosses === liveSaved?.tosses,
+      JSON.stringify(restored?.parts?.map((p) => [p.phraseLength, p.tosses])),
+    );
     await live.close();
 
     // 5d. "Start changes now": a live change starts after a fresh count-in, same session.
