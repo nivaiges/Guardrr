@@ -224,8 +224,12 @@
       drill as a part (up to 12); rows read "140 BPM → Quads 155", and the preset/tempo filters,
       trend, call detail and Share count only the matching part.
 - [ ] History parts: an unfiltered Share has one CSV row per session (labelled with the drill at
-      Stop); consider one row per part if a coach asks. Edit → Delete under a filter still deletes
-      the whole session.
+      Stop); consider one row per part if a coach asks.
+- [x] History parts: Edit → Delete under a filter deletes only the part the row shows ("Deleted
+      Quads 155 · 155 BPM from Today …", Undo); the rest of the session stays, and a late re-save
+      (a Drop after Stop) stays without the deleted part.
+- [ ] Delete a part on device: check the "Filtered: ✕ … deletes only the part shown" note is
+      noticed, and whether "Clear all history" under a filter should offer "Delete these N" too.
 - [ ] History parts: check on device whether nudging the tempo a few BPM at a time (one part per
       step) reads as clutter in the tempo chips; maybe group tempos within a few BPM.
 - [x] Live changes: choose a voice while practicing — the list stays open during practice and

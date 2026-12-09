@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026-12-09
+
+### Added
+
+- **Delete just one part of a mixed session** (roadmap: "History parts: … Edit → Delete under a
+  filter still deletes the whole session"). Since yesterday a session that changed drills shows
+  only its matching part under a preset or tempo chip — but its ✕ still deleted the whole
+  session, so deleting "the 155 BPM session" silently took the 140 BPM warm-up with it. Now ✕ on
+  a narrowed row takes out only that part: "Deleted Quads 155 · 155 BPM from Today 5:05 PM", with
+  Undo. The rest of the session stays, with its totals recomputed from the parts left. In Edit
+  mode a note says "Filtered: ✕ on a mixed session deletes only the part shown", and the button's
+  screen-reader label names the part. Unfiltered rows, and filtered rows that show the whole
+  session, delete the session as before.
+- Engine: `withoutDrills`, `deleteDrillsFromHistory`, `drillsLabel`, and `HistoryState.trimmed`
+  (in memory, like the deleted list); `deletionMessage` takes the drills taken out;
+  `restoreToHistory` undoes a part delete. `useSessionHistory().deleteSession` takes optional
+  drills.
+- Smoke test: after the live phrase change, deleting the Standard 16 part under its filter keeps
+  the 8-count part and Undo brings it back (150 checks). Screenshots `54-history-delete-part` and
+  `55-history-part-deleted` in the README. 16 new unit and component tests (920 total).
+
+### Decisions
+
+- **The part left keeps the drill at Stop as its label when that drill is still there**,
+  otherwise the last part left; one part left becomes an ordinary one-drill session (no parts).
+- **A part delete is remembered until Undo**, the same way a deleted session is: if the session
+  is saved again after Stop (a Drop marked late, the app going to the background), the new copy
+  is saved without the deleted part, and Undo restores the newest whole copy, not the stale one.
+  Two part deletes in a row undo one at a time.
+- **"Clear all history" still clears everything**, filtered or not: its confirm says "Delete all
+  N sessions?" with the full count, so it isn't ambiguous. Left a roadmap note in case a
+  "Delete these N" is wanted under a filter.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Practice at 140 BPM, step up to 155 while practicing, toss a few, Stop. Settings → History →
+  155 BPM chip → Edit → ✕: the undo bar should name the 155 BPM part, and under All tempos the
+  session should still be there with just its 140 BPM tosses. Undo brings it back whole.
+
 ## 2026-12-08
 
 ### Added

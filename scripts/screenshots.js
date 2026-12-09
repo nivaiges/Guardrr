@@ -690,6 +690,13 @@ async function main() {
     await mixed.page.getByTestId('history-tempo-tempo:155/16').click();
     await mixed.page.waitForTimeout(200);
     await shot(mixedCard, '53-history-mixed-155');
+    // Edit under that filter: ✕ deletes only the 155 BPM part (with Undo).
+    await mixed.page.getByTestId('history-edit').click();
+    await mixed.page.waitForTimeout(200);
+    await shot(mixedCard, '54-history-delete-part');
+    await mixed.page.locator('[data-testid^="history-delete-"]').first().click();
+    await mixed.page.waitForTimeout(300);
+    await shot(mixedCard, '55-history-part-deleted');
     await mixed.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));

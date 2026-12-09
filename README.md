@@ -38,6 +38,7 @@ or clear the whole history (it asks first); every delete can be undone right aft
 that changed drills part-way (the tempo nudged up, a live change, Resume with other settings)
 keeps each drill separately: its row reads "140 BPM → Quads 155", and the preset and tempo
 filters count only the matching drill's tosses, so a warm-up doesn't muddle the catch rate.
+Deleting such a row under a filter takes out only the part it shows.
 
 **Presets** set up a whole drill in one tap: _Standard 16_, _Quick 8_, _Singles & doubles_
 (short tosses with "and" catches), _Big tosses_ (5–8, called 8 counts early) and _Slow 32_. Set
@@ -185,6 +186,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | A session that changed drills                                                                                                   | The same History at 155 BPM                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | ![Today's session reads "140 BPM → Quads 155"; it counts under both 140 BPM and 155 BPM](docs/screenshots/52-history-mixed.png) | ![Filtered to 155 BPM: only the Quads 155 part, 18 tosses, 78% caught](docs/screenshots/53-history-mixed-155.png) |
+
+| Edit at 155 BPM: ✕ deletes only the part shown                                                                                                          | After deleting it                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Editing the 155 BPM filter: "Filtered: ✕ on a mixed session deletes only the part shown." above the row](docs/screenshots/54-history-delete-part.png) | ![Undo bar "Deleted Quads 155 · 155 BPM from Today"; the 140 BPM warm-up of that session is still in History](docs/screenshots/55-history-part-deleted.png) |
 
 ## Tech
 
