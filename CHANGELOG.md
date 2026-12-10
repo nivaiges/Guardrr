@@ -1,5 +1,41 @@
 # Changelog
 
+## 2026-12-10
+
+### Added
+
+- **"Delete these N" under a History filter** (roadmap: "whether 'Clear all history' under a
+  filter should offer 'Delete these N' too"). Clearing out a drill you no longer practice meant
+  tapping ✕ on every session under its chip. Now Edit under a preset or tempo chip offers
+  **Delete these N** above "Clear all history". It asks first: "Delete the 2 sessions shown?",
+  with the filter's name and, when a mixed session is among them, "— mixed sessions keep their
+  other parts." Confirming deletes every session the filter shows (not just the rows on screen)
+  and takes only the shown part out of a mixed one, the same as its ✕ does since yesterday. The
+  undo bar reads "Deleted 2 sessions (140 BPM · 16 counts)", and one Undo brings them all back,
+  along with the filter.
+- Engine: `deleteShownFromHistory` (built on the single-session and part deletes, so late
+  re-saves after Stop still respect it) and `filteredDeletionMessage`.
+  `useSessionHistory().deleteShown`, `SessionHistoryCard`'s `onDeleteShown`.
+- Smoke test: "Delete these 1" under the Standard 16 filter keeps the 8-count part, and Undo
+  brings the whole session back (152 checks). Screenshots `56-history-delete-shown` and
+  `57-history-shown-deleted` in the README. 9 new unit and component tests (929 total).
+
+### Decisions
+
+- **Shown only when it differs from "Clear all history"**: under a filter that hides some
+  sessions or narrows a mixed one. When the filter shows every session whole (e.g. every
+  session is Quads 155), only "Clear all history" is offered.
+- **One confirm at a time**: while either question is open, the other button is hidden, so two
+  red "Delete" buttons are never on screen together.
+- **"Clear all history" is unchanged** and still deletes everything, filtered or not.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- With sessions at two tempos (one of them mixed, e.g. 140 → 155 in one session), Settings →
+  History → 140 BPM chip → Edit → Delete these N → Delete. The 155 BPM part of the mixed session
+  should stay under All; Undo should bring everything back with the 140 BPM chip still chosen.
+
 ## 2026-12-09
 
 ### Added

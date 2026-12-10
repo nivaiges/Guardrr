@@ -229,7 +229,12 @@
       Quads 155 · 155 BPM from Today …", Undo); the rest of the session stays, and a late re-save
       (a Drop after Stop) stays without the deleted part.
 - [ ] Delete a part on device: check the "Filtered: ✕ … deletes only the part shown" note is
-      noticed, and whether "Clear all history" under a filter should offer "Delete these N" too.
+      noticed.
+- [x] History: under a filter, Edit offers **Delete these N** beside "Clear all history" — asks
+      first ("Delete the 2 sessions shown? 140 BPM · 16 counts — mixed sessions keep their other
+      parts."), deletes the shown sessions and only the shown part of a mixed one, one Undo.
+- [ ] Delete these N on device: check two red links ("Delete these N", "Clear all history") under
+      a filter aren't confused; maybe "Clear all" should hide while a filter is on.
 - [ ] History parts: check on device whether nudging the tempo a few BPM at a time (one part per
       step) reads as clutter in the tempo chips; maybe group tempos within a few BPM.
 - [x] Live changes: choose a voice while practicing — the list stays open during practice and
