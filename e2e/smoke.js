@@ -1113,6 +1113,28 @@ async function main() {
       restored?.parts?.length === 2 && restored.tosses === liveSaved?.tosses,
       JSON.stringify(restored?.parts?.map((p) => [p.phraseLength, p.tosses])),
     );
+    // "Delete these 1" under the same filter does the same, after asking.
+    await livePage.getByTestId('history-delete-shown').click();
+    const shownNote = (await livePage.getByTestId('history-delete-shown-note').textContent()) ?? '';
+    await livePage.getByTestId('history-delete-shown-confirm').click();
+    await livePage.waitForTimeout(300);
+    const afterShown = await storedFirst();
+    const shownUndo = (await livePage.getByTestId('history-undo').getAttribute('aria-label')) ?? '';
+    check(
+      '"Delete these N" under the filter keeps the other part, then Undo',
+      /mixed sessions keep their other parts/.test(shownNote) &&
+        afterShown?.startedAt === liveSaved?.startedAt &&
+        !afterShown?.parts &&
+        afterShown?.phraseLength === 8 &&
+        /^Undo: Deleted 1 session \(Standard 16\)/.test(shownUndo),
+      `"${shownNote}", ${JSON.stringify(afterShown && [afterShown.phraseLength, afterShown.parts])}, "${shownUndo}"`,
+    );
+    await livePage.getByTestId('history-undo').click();
+    await livePage.waitForTimeout(300);
+    check(
+      'Undo after "Delete these N" brings the whole session back',
+      (await storedFirst())?.parts?.length === 2,
+    );
     await live.close();
 
     // 5d. "Start changes now": a live change starts after a fresh count-in, same session.
