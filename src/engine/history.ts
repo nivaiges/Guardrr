@@ -645,6 +645,40 @@ export function deleteDrillsFromHistory(
   };
 }
 
+/**
+ * Delete what a filtered History shows: each shown session that is the whole
+ * session is deleted, and a mixed session narrowed to some of its parts loses
+ * just those parts (the rest stays). `removed` holds every session as it was,
+ * for one Undo (restoreToHistory).
+ */
+export function deleteShownFromHistory(
+  state: HistoryState,
+  shown: readonly SessionRecord[],
+): HistoryDeletion {
+  let next = state;
+  const removed: SessionRecord[] = [];
+  for (const row of shown) {
+    const whole = next.sessions.find((r) => r.startedAt === row.startedAt);
+    if (!whole) continue;
+    const drills = drillsOf(row);
+    const deletion =
+      drills.length < drillsOf(whole).length
+        ? deleteDrillsFromHistory(next, row.startedAt, drills)
+        : deleteFromHistory(next, [row.startedAt]);
+    next = deletion.state;
+    removed.push(...deletion.removed);
+  }
+  return { state: next, removed };
+}
+
+/**
+ * "Deleted 3 sessions (Quads 155 · 155 BPM)" after deleting what a filter
+ * showed; "Deleted 1 session (155 BPM)" for one.
+ */
+export function filteredDeletionMessage(count: number, filterLabel: string): string {
+  return `Deleted ${count} ${count === 1 ? 'session' : 'sessions'} (${filterLabel})`;
+}
+
 /** Delete every session. */
 export function clearHistory(state: HistoryState): HistoryDeletion {
   return deleteFromHistory(
