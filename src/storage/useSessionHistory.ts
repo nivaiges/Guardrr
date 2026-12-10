@@ -9,6 +9,7 @@ import {
   clearHistory as clearAll,
   deleteDrillsFromHistory,
   deleteFromHistory,
+  deleteShownFromHistory,
   restoreToHistory,
   saveToHistory,
   upsertSession,
@@ -29,6 +30,11 @@ export interface SessionHistory {
    * `restoreSessions`.
    */
   deleteSession: (startedAt: number, drills?: readonly SessionDrill[]) => SessionRecord[];
+  /**
+   * Delete what a filtered History shows (whole sessions, and only the shown
+   * part of a mixed one); returns the removed records for `restoreSessions`.
+   */
+  deleteShown: (shown: readonly SessionRecord[]) => SessionRecord[];
   /** Delete every session; returns the removed records for `restoreSessions`. */
   clearHistory: () => SessionRecord[];
   /** Undo a delete. */
@@ -103,6 +109,15 @@ export function useSessionHistory(): SessionHistory {
     [commit],
   );
 
+  const deleteShown = useCallback(
+    (shown: readonly SessionRecord[]) => {
+      const { state, removed } = deleteShownFromHistory(stateRef.current, shown);
+      commit(state);
+      return removed;
+    },
+    [commit],
+  );
+
   const clearHistory = useCallback(() => {
     const { state, removed } = clearAll(stateRef.current);
     commit(state);
@@ -118,6 +133,7 @@ export function useSessionHistory(): SessionHistory {
     history,
     saveSession,
     deleteSession,
+    deleteShown,
     clearHistory,
     restoreSessions,
     updatedAt,

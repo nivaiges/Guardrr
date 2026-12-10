@@ -191,6 +191,7 @@ function GuardrrApp() {
     history,
     saveSession,
     deleteSession,
+    deleteShown,
     clearHistory,
     restoreSessions,
     updatedAt: historyUpdatedAt,
@@ -536,6 +537,7 @@ function GuardrrApp() {
               names={callNames}
               nowMs={historyUpdatedAt}
               onDelete={deleteSession}
+              onDeleteShown={deleteShown}
               onClear={clearHistory}
               onRestore={restoreSessions}
               onShare={async (sessions, filterLabel) =>

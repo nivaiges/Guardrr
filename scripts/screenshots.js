@@ -694,10 +694,27 @@ async function main() {
     await mixed.page.getByTestId('history-edit').click();
     await mixed.page.waitForTimeout(200);
     await shot(mixedCard, '54-history-delete-part');
-    await mixed.page.locator('[data-testid^="history-delete-"]').first().click();
+    await mixed.page.locator('[data-testid^="history-delete-1"]').first().click();
     await mixed.page.waitForTimeout(300);
     await shot(mixedCard, '55-history-part-deleted');
     await mixed.context.close();
+
+    // "Delete these 2" under the 140 BPM chip: the older session goes whole,
+    // the mixed one loses just its 140 BPM warm-up.
+    const warmUps = await open('light', { history: mixedHistory(Date.now()) });
+    await warmUps.page.getByTestId('go-to-settings').click();
+    await warmUps.page.waitForTimeout(600);
+    const warmUpsCard = exact(warmUps.page, 'History').locator('xpath=../..');
+    await warmUps.page.getByTestId('history-tempo-tempo:140/16').click();
+    await warmUps.page.getByTestId('history-edit').click();
+    await warmUps.page.getByTestId('history-delete-shown').click();
+    await scrollTo(exact(warmUps.page, 'History'));
+    await warmUps.page.waitForTimeout(200);
+    await shot(warmUpsCard, '56-history-delete-shown');
+    await warmUps.page.getByTestId('history-delete-shown-confirm').click();
+    await warmUps.page.waitForTimeout(300);
+    await shot(warmUpsCard, '57-history-shown-deleted');
+    await warmUps.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {

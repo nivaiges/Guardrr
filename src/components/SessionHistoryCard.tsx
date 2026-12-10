@@ -17,6 +17,7 @@ import {
   callTrends,
   combinedFilterLabel,
   deletionMessage,
+  filteredDeletionMessage,
   drillsLabel,
   filterByTempo,
   filterHistory,
@@ -46,6 +47,11 @@ export interface SessionHistoryCardProps {
    * a mixed session's row passes the drills it shows, so only that part goes.
    */
   onDelete?: (startedAt: number, drills?: readonly SessionDrill[]) => SessionRecord[];
+  /**
+   * Delete the sessions a filter shows (a mixed session loses only the part
+   * shown); returns what was removed (for Undo). Offered only under a filter.
+   */
+  onDeleteShown?: (shown: readonly SessionRecord[]) => SessionRecord[];
   /** Delete every session; returns what was removed (for Undo). */
   onClear?: () => SessionRecord[];
   /** Put deleted sessions back. */
@@ -151,6 +157,7 @@ export function SessionHistoryCard({
   names,
   nowMs,
   onDelete,
+  onDeleteShown,
   onClear,
   onRestore,
   onShare,
@@ -163,7 +170,7 @@ export function SessionHistoryCard({
   const styles = getStyles(theme);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [confirming, setConfirming] = useState<'all' | 'shown' | null>(null);
   const [undo, setUndo] = useState<PendingUndo | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -221,7 +228,7 @@ export function SessionHistoryCard({
   ) : null;
   // Rotation names ("Triple") need a wider label column than counts ("4 and").
   const namedTrends = trends.some((t) => t.label.length > 5);
-  const editable = Boolean(onDelete || onClear);
+  const editable = Boolean(onDelete || onClear || onDeleteShown);
   if (history.length === 0 && !editing && !undo) return null;
   const more = Math.min(shown.length, MANY_ROWS) - summary.rows.length;
   const filterLabel = combinedFilterLabel(activeFilter, activeTempo);
@@ -236,10 +243,17 @@ export function SessionHistoryCard({
     if (!row || !whole?.parts || row === whole) return undefined;
     return sessionDrills(row);
   };
-  const removed = (records: SessionRecord[], drills?: readonly SessionDrill[]) => {
-    setConfirmingClear(false);
+  // Under a filter that hides something, Edit offers "Delete these N" too.
+  const narrowed = shown.some((r) => shownPart(r.startedAt));
+  const canDeleteShown =
+    onDeleteShown !== undefined &&
+    filterLabel !== null &&
+    shown.length > 0 &&
+    (shown.length < history.length || narrowed);
+  const removed = (records: SessionRecord[], drills?: readonly SessionDrill[], note?: string) => {
+    setConfirming(null);
     if (records.length === 0) return;
-    const message = deletionMessage(records, nowMs, drills);
+    const message = note ?? deletionMessage(records, nowMs, drills);
     setUndo({ message, records });
     AccessibilityInfo.announceForAccessibility(`${message}. Undo is available.`);
   };
@@ -257,7 +271,7 @@ export function SessionHistoryCard({
   };
   const finishEditing = () => {
     setEditing(false);
-    setConfirmingClear(false);
+    setConfirming(null);
     setUndo(null);
   };
   const undoDelete = () => {
@@ -518,8 +532,59 @@ export function SessionHistoryCard({
             </Pressable>
           ) : null}
 
-          {editing && onClear ? (
-            confirmingClear ? (
+          {editing && canDeleteShown && confirming !== 'all' ? (
+            confirming === 'shown' ? (
+              <View style={styles.confirm}>
+                <Text style={styles.confirmText}>
+                  Delete the {shown.length} {shown.length === 1 ? 'session' : 'sessions'} shown?
+                </Text>
+                <Text style={styles.confirmNote} testID="history-delete-shown-note">
+                  {filterLabel}
+                  {narrowed ? ' — mixed sessions keep their other parts.' : ''}
+                </Text>
+                <View style={styles.confirmButtons}>
+                  <Pressable
+                    testID="history-delete-shown-cancel"
+                    onPress={() => setConfirming(null)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [styles.smallButton, pressed && styles.morePressed]}
+                  >
+                    <Text style={styles.smallButtonText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    testID="history-delete-shown-confirm"
+                    onPress={() =>
+                      removed(
+                        onDeleteShown(shown),
+                        undefined,
+                        filteredDeletionMessage(shown.length, filterLabel),
+                      )
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete the ${shown.length} ${
+                      shown.length === 1 ? 'session' : 'sessions'
+                    } shown under ${filterLabel}`}
+                    style={({ pressed }) => [styles.dangerButton, pressed && styles.dangerPressed]}
+                  >
+                    <Text style={styles.dangerButtonText}>Delete {shown.length}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : (
+              <Pressable
+                testID="history-delete-shown"
+                onPress={() => setConfirming('shown')}
+                accessibilityRole="button"
+                accessibilityHint={`Asks before deleting the sessions shown under ${filterLabel}`}
+                style={({ pressed }) => [styles.more, pressed && styles.morePressed]}
+              >
+                <Text style={[styles.moreText, styles.clearText]}>Delete these {shown.length}</Text>
+              </Pressable>
+            )
+          ) : null}
+
+          {editing && onClear && confirming !== 'shown' ? (
+            confirming === 'all' ? (
               <View style={styles.confirm}>
                 <Text style={styles.confirmText}>
                   Delete all {history.length} {history.length === 1 ? 'session' : 'sessions'}?
@@ -527,7 +592,7 @@ export function SessionHistoryCard({
                 <View style={styles.confirmButtons}>
                   <Pressable
                     testID="history-clear-cancel"
-                    onPress={() => setConfirmingClear(false)}
+                    onPress={() => setConfirming(null)}
                     accessibilityRole="button"
                     style={({ pressed }) => [styles.smallButton, pressed && styles.morePressed]}
                   >
@@ -547,7 +612,7 @@ export function SessionHistoryCard({
             ) : (
               <Pressable
                 testID="history-clear"
-                onPress={() => setConfirmingClear(true)}
+                onPress={() => setConfirming('all')}
                 accessibilityRole="button"
                 accessibilityHint="Asks before deleting every saved session"
                 style={({ pressed }) => [styles.more, pressed && styles.morePressed]}
@@ -680,6 +745,7 @@ const getStyles = themed((t: Theme) =>
     },
     confirm: { marginTop: 12, gap: 8, alignItems: 'center' },
     confirmText: { fontSize: 15, fontWeight: '600', color: t.text },
+    confirmNote: { fontSize: 13, color: t.textMuted, textAlign: 'center' },
     confirmButtons: { flexDirection: 'row', gap: 12 },
     dangerButton: {
       minHeight: 40,

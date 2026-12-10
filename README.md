@@ -191,6 +191,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Editing the 155 BPM filter: "Filtered: ✕ on a mixed session deletes only the part shown." above the row](docs/screenshots/54-history-delete-part.png) | ![Undo bar "Deleted Quads 155 · 155 BPM from Today"; the 140 BPM warm-up of that session is still in History](docs/screenshots/55-history-part-deleted.png) |
 
+| Edit at 140 BPM → Delete these 2                                                                                                                                                              | After deleting them                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Under the 140 BPM chip: "Delete the 2 sessions shown? 140 BPM · 16 counts — mixed sessions keep their other parts." with Cancel and Delete 2](docs/screenshots/56-history-delete-shown.png) | ![Undo bar "Deleted 2 sessions (140 BPM · 16 counts)"; only the Quads 155 part of today's session is left](docs/screenshots/57-history-shown-deleted.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript

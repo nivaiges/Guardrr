@@ -10,6 +10,7 @@ import {
   clearHistory,
   deleteDrillsFromHistory,
   deleteFromHistory,
+  deleteShownFromHistory,
   restoreToHistory,
 } from '../../engine';
 import { SessionHistoryCard } from '../SessionHistoryCard';
@@ -64,6 +65,11 @@ function Harness({
         const { state: next, removed } = drills
           ? deleteDrillsFromHistory(state, startedAt, drills)
           : deleteFromHistory(state, [startedAt]);
+        setState(next);
+        return removed;
+      }}
+      onDeleteShown={(shown) => {
+        const { state: next, removed } = deleteShownFromHistory(state, shown);
         setState(next);
         return removed;
       }}
@@ -166,6 +172,61 @@ describe('SessionHistoryCard', () => {
     expect(screen.getByLabelText(/^4 sessions, 20 tosses, 80% caught/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('history-undo'));
     expect(screen.getByLabelText(/^4 sessions, 24 tosses, 83% caught/)).toBeTruthy();
+  });
+
+  it('under a filter, "Delete these N" deletes what is shown (one part of a mixed session)', async () => {
+    const part = (bpm: number, tosses: number, drops: number, preset?: string): SessionPart => ({
+      bpm,
+      phraseLength: 16,
+      ...(preset ? { preset } : {}),
+      durationMs: 30_000,
+      tosses,
+      drops,
+      timesCalled: { '5': tosses },
+      timesDropped: drops ? { '5': drops } : {},
+    });
+    const mixed = record(
+      NOW - 500,
+      { '5': 8 },
+      { '5': 1 },
+      { preset: 'Quads 155', parts: [part(140, 4, 1), part(155, 4, 0, 'Quads 155')] },
+    );
+    await render(<Harness initial={[mixed, ...HISTORY]} />);
+    await fireEvent.press(screen.getByTestId('history-edit'));
+    // Unfiltered there is only "Clear all history".
+    expect(screen.queryByTestId('history-delete-shown')).toBeNull();
+    await fireEvent.press(screen.getByTestId('history-filter-preset:Quads 155'));
+    expect(screen.getByText('Delete these 3')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('history-delete-shown'));
+    expect(screen.getByText('Delete the 3 sessions shown?')).toBeTruthy();
+    expect(screen.getByTestId('history-delete-shown-note')).toHaveTextContent(
+      'Quads 155 — mixed sessions keep their other parts.',
+    );
+    // Only one confirm at a time.
+    expect(screen.queryByTestId('history-clear')).toBeNull();
+    await fireEvent.press(screen.getByTestId('history-delete-shown-cancel'));
+    expect(screen.queryByText('Delete the 3 sessions shown?')).toBeNull();
+    expect(screen.getByTestId('history-clear')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('history-delete-shown'));
+    await fireEvent.press(screen.getByTestId('history-delete-shown-confirm'));
+    expect(screen.getByLabelText(/^Undo: Deleted 3 sessions \(Quads 155\)/)).toBeTruthy();
+    // The warm-up and the 120 BPM session are left; the Quads 155 chip is gone.
+    expect(screen.getByLabelText(/^2 sessions, 8 tosses/)).toBeTruthy();
+    expect(screen.queryByTestId('history-filter-preset:Quads 155')).toBeNull();
+    await fireEvent.press(screen.getByTestId('history-undo'));
+    // Undo brings the sessions back, and with them the chosen filter.
+    expect(screen.getByLabelText(/^3 sessions, 16 tosses, 81% caught/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('history-filter-all'));
+    expect(screen.getByLabelText(/^4 sessions, 24 tosses, 83% caught/)).toBeTruthy();
+  });
+
+  it('hides "Delete these N" when the filter shows every session whole', async () => {
+    const quads = HISTORY.slice(0, 2);
+    await render(<Harness initial={quads} />);
+    await fireEvent.press(screen.getByTestId('history-edit'));
+    expect(screen.queryByTestId('history-delete-shown')).toBeNull();
+    expect(screen.getByTestId('history-clear')).toBeTruthy();
   });
 
   it('asks before clearing everything, and can bring it all back', async () => {
