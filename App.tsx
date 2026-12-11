@@ -42,7 +42,6 @@ import {
   SessionContext,
   StatsSummary,
   TossSettings,
-  VOICE_TEST_PHRASE,
   applyPreset,
   canResume,
   displayMetrics,
@@ -61,6 +60,7 @@ import {
   practiceStoppedAnnouncement,
   presetForToss,
   resolveVoice,
+  voiceTestPhraseIn,
   sessionRecord,
   settingsLinkLabel,
   shouldStopForAppState,
@@ -113,7 +113,7 @@ function GuardrrApp() {
     SystemUI.setBackgroundColorAsync(theme.background).catch(() => {});
   }, [theme]);
   const { bpm, toss: settings, cue: cueOptions, countIn, voiceRate } = saved;
-  const { voices, reload: reloadVoices } = useCallVoices();
+  const { voices, reload: reloadVoices } = useCallVoices(cueOptions.callLanguage);
   // A saved voice the phone no longer has falls back to the system default.
   const voice = resolveVoice(saved.voice, voices);
   const setBpm = (next: number) => update((s) => ({ ...s, bpm: next }));
@@ -133,7 +133,8 @@ function GuardrrApp() {
     createVoice({
       rate: voiceRate,
       voice: preview === undefined ? voice : (preview ?? undefined),
-    }).say(VOICE_TEST_PHRASE);
+      callLanguage: cueOptions.callLanguage,
+    }).say(voiceTestPhraseIn(cueOptions.callLanguage));
   // One player for the Settings preview, so a second press replaces pulses still playing.
   const previewHaptics = useRef<HapticPlayer | null>(null);
   const feelBuzz = (sample: CallBuzzSample) => {

@@ -283,3 +283,17 @@ export function speechTagFor(language: CallLanguage, deviceLocale: string | unde
 export function voiceTestPhraseIn(language: CallLanguage = DEFAULT_CALL_LANGUAGE): string {
   return numberWordIn(5, language);
 }
+
+/**
+ * The note under "Calls in", or null for English: what's said in the
+ * language and what isn't.
+ */
+export function callLanguageNote(language: CallLanguage): string | null {
+  if (language === 'en') return null;
+  const five = numberWordIn(5, language);
+  const twoAnd = callWordsIn(2.5, language);
+  return (
+    `Calls and the count-off are said in ${LANGUAGES[language].englishName} ` +
+    `(“${five}”, “${twoAnd}”); rotation names and your own count-off words as written.`
+  );
+}

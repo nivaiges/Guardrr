@@ -97,6 +97,17 @@ const REGION_NAMES: Record<string, string> = {
   ZA: 'South Africa',
   NG: 'Nigeria',
   SG: 'Singapore',
+  // For calls in Spanish, French, German or Dutch (see callWords.ts).
+  ES: 'Spain',
+  MX: 'Mexico',
+  AR: 'Argentina',
+  CO: 'Colombia',
+  FR: 'France',
+  BE: 'Belgium',
+  CH: 'Switzerland',
+  DE: 'Germany',
+  AT: 'Austria',
+  NL: 'Netherlands',
 };
 
 /**

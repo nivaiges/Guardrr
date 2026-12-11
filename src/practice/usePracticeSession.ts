@@ -140,9 +140,10 @@ export function usePracticeSession(
     session.current?.setCueOptions(cueOptions);
   }, [cueOptions]);
 
+  const callLanguage = cueOptions?.callLanguage;
   useEffect(() => {
-    session.current?.setVoice(createVoice({ rate: voiceRate, voice }));
-  }, [voiceRate, voice]);
+    session.current?.setVoice(createVoice({ rate: voiceRate, voice, callLanguage }));
+  }, [voiceRate, voice, callLanguage]);
 
   const stop = useCallback(() => {
     session.current?.stop();
@@ -169,7 +170,7 @@ export function usePracticeSession(
         cueOptions,
         countIn,
         clicks: clicks.current,
-        voice: createVoice({ rate: voiceRate, voice }),
+        voice: createVoice({ rate: voiceRate, voice, callLanguage: cueOptions?.callLanguage }),
         haptics: createHapticPlayer(),
         onCue: (c) => {
           // recordCue returns the same object for silent ticks, so this only

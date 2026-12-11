@@ -19,6 +19,7 @@ import {
   createRng,
   createScheduler,
   countOffWord,
+  spokenCountOffWord,
   firstCountIndex,
   randomSeed,
 } from '../engine';
@@ -128,7 +129,9 @@ export function createPracticeSession(options: PracticeSessionOptions): Practice
         cueOptions.countOffPattern,
         cueOptions.countOffWords,
       );
-      if (word) voice.say(word);
+      if (word) {
+        voice.say(spokenCountOffWord(word, cueOptions.countOffPattern, cueOptions.callLanguage));
+      }
     }
     options.onCue?.(cue);
   }

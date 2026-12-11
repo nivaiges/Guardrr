@@ -11,6 +11,7 @@
  * a preset of your own that keeps the names, and fives & sixes for rifle/sabre),
  * and "Show the and" (the setting, and the "&" lit up mid-toss), and the voice
  * list on an iPhone-like set of voices (novelty voices tucked away, search),
+ * calls said in Spanish (the "Calls in" setting and the Spanish voices),
  * and the phone on its side (844 x 390: count and cues side by side, normal
  * and Big), and an iPhone with a Dynamic Island (393 x 852, upright and on its
  * side: the page keeps clear of the island and the home indicator).
@@ -634,6 +635,27 @@ async function main() {
     await voices.page.waitForTimeout(200);
     await shot(voices.page, '47-voice-search');
     await voices.context.close();
+
+    // Calls in Spanish: the note says what's translated, the voice list shows
+    // only the phone's Spanish voices.
+    const spanish = await open('light', {
+      voices: [
+        ...IPHONE_VOICES,
+        ['Mónica', 'es-ES', 'voice.compact.es-ES'],
+        ['Paulina', 'es-MX', 'voice.compact.es-MX'],
+        ['Jorge', 'es-ES', 'voice.enhanced.es-ES'],
+      ],
+    });
+    await spanish.page.getByTestId('go-to-settings').click();
+    await spanish.page.waitForTimeout(600);
+    await scrollTo(spanish.page.getByTestId('call-language'));
+    await spanish.page.getByRole('radio', { name: 'Spanish' }).click();
+    await spanish.page.getByTestId('voice-picker').click();
+    await exact(spanish.page, 'Paulina (Mexico)').waitFor({ timeout: 5_000 });
+    await scrollTo(spanish.page.getByTestId('call-language'));
+    await spanish.page.waitForTimeout(200);
+    await shot(spanish.page, '58-calls-in-spanish');
+    await spanish.context.close();
 
     // The phone on its side: count | cues, buttons in a column on the right.
     const landscape = { width: 844, height: 390 };

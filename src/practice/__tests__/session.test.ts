@@ -266,6 +266,21 @@ describe('createPracticeSession', () => {
       session.stop();
     });
 
+    it('speaks the count-off and the call in the chosen language', () => {
+      // "Calls in: Español": "cinco, seis" on 9 and 11, then the call in Spanish on 13.
+      const { session, voice } = setup(120, 8, { countOff: true, callLanguage: 'es' });
+      session.start();
+      jest.advanceTimersByTime(4 * 500);
+      const call = session.callHistory()[0];
+      expect(voice.say.mock.calls.map((c) => c[0])).toEqual([
+        'cinco',
+        'seis',
+        speechTextForCall(call, { callLanguage: 'es' }),
+      ]);
+      expect(voice.say).not.toHaveBeenLastCalledWith(speechTextForCall(call));
+      session.stop();
+    });
+
     it('counts off again on the next start', () => {
       const { session, voice } = setup(120, 8, { countOff: true });
       session.start();

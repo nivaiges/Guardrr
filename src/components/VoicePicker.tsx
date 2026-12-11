@@ -12,8 +12,10 @@ import {
 import { Theme, themed, useTheme } from '../theme';
 
 export interface VoicePickerProps {
-  /** English voices on this phone, best first. */
+  /** Voices on this phone for the calls' language, best first. */
   voices: readonly VoiceInfo[];
+  /** The calls' language in English ("Spanish"), for the empty-list note. Default "English". */
+  languageName?: string;
   /** Chosen voice identifier, or null for the system default. */
   value: string | null;
   onChange: (voice: string | null) => void;
@@ -38,6 +40,7 @@ export interface VoicePickerProps {
  */
 export function VoicePicker({
   voices,
+  languageName = 'English',
   value,
   onChange,
   onPreview,
@@ -139,7 +142,7 @@ export function VoicePicker({
           {view.noMatches ? <Text style={styles.empty}>{noVoiceMatchText(query)}</Text> : null}
           {voices.length === 0 ? (
             <Text style={styles.empty}>
-              No other English voices found. Add voices in your phone&apos;s text-to-speech
+              No other {languageName} voices found. Add voices in your phone&apos;s text-to-speech
               settings, then reopen this list.
             </Text>
           ) : null}

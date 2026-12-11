@@ -20,7 +20,7 @@ import {
   serializeSettings,
   DEFAULT_PRACTICE_SETTINGS,
 } from '../storedSettings';
-import { VoiceInfo, callLanguage, callVoices } from '../voices';
+import { VoiceInfo, callLanguage, callVoices, voiceLabel } from '../voices';
 
 describe('numberWordIn', () => {
   it('keeps the English words unchanged', () => {
@@ -208,6 +208,11 @@ describe('voices for other languages', () => {
     expect(callVoices(all, 'en-US', 'es').map((x) => x.identifier)).toEqual(['es-es', 'es-mx']);
     expect(callVoices(all, 'en-US', 'de').map((x) => x.identifier)).toEqual(['de']);
     expect(callVoices(all, 'en-US', 'nl')).toEqual([]);
+  });
+
+  it('names the regions of the other languages', () => {
+    expect(voiceLabel(v('x', 'es-MX'))).toBe('x (Mexico)');
+    expect(voiceLabel(v('x', 'nl-BE'))).toBe('x (Belgium)');
   });
 
   it('speaks with the phone’s variety, else a default', () => {

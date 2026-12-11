@@ -254,4 +254,34 @@ describe('<SettingsPanel>', () => {
     await render(<Harness />);
     expect(screen.queryAllByLabelText(/^Warning: /)).toHaveLength(0);
   });
+
+  it('switches the calls to another language and drops the voice of the old one', async () => {
+    const states: State[] = [];
+    await render(
+      <Harness initial={{ voice: 'com.apple.voice.Samantha' }} onState={(s) => states.push(s)} />,
+    );
+    expect(screen.queryByText(/said in Spanish/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Spanish'));
+    expect(last(states).cue.callLanguage).toBe('es');
+    expect(last(states).voice).toBeNull();
+    expect(screen.getByText(/said in Spanish \(“cinco”, “dos y”\)/)).toBeOnTheScreen();
+    // The voice list looks for Spanish voices now.
+    await fireEvent.press(screen.getByLabelText(/^Voice/));
+    expect(screen.getByText(/No other Spanish voices found/)).toBeOnTheScreen();
+  });
+
+  it('warns with the call as said in the chosen language', async () => {
+    // 200 BPM, one lead count: "siete" (2 syllables) can't be said in 300 ms.
+    await render(
+      <Harness
+        initial={{
+          bpm: 200,
+          voiceRate: 1,
+          settings: { ...QUADS_TOSS_SETTINGS, leadCounts: 1, allowedTossCounts: [7] },
+          cue: { ...DEFAULT_CUE_OPTIONS, callLanguage: 'es' },
+        }}
+      />,
+    );
+    expect(screen.getByText(/“siete” takes about 0.5 s/)).toBeOnTheScreen();
+  });
 });

@@ -4,6 +4,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ApplyNowOffer,
   CALL_BUZZ_STYLES,
+  CALL_LANGUAGES,
+  CallLanguage,
+  DEFAULT_CALL_LANGUAGE,
+  callLanguageEnglishName,
+  callLanguageLabel,
+  callLanguageNote,
   COUNT_IN_OPTIONS,
   CallBuzzSample,
   CallBuzzStyle,
@@ -181,6 +187,7 @@ export function SettingsPanel({
   const voiceNote = voicePickerMode(running).note;
   const countInUsed = effectiveCountIn(countIn, settings);
   const countOffPattern = cueOptions.countOffPattern ?? DEFAULT_COUNT_OFF_PATTERN;
+  const callLanguage = cueOptions.callLanguage ?? DEFAULT_CALL_LANGUAGE;
   const countOffWords = cueOptions.countOffWords ?? DEFAULT_CUSTOM_COUNT_OFF_WORDS;
   const countOff = countOffSummary(countIn, settings, countOffPattern, countOffWords);
   const callBuzzStyle = cueOptions.callHapticStyle ?? DEFAULT_CALL_BUZZ_STYLE;
@@ -406,8 +413,26 @@ export function SettingsPanel({
       <Text style={styles.heading} accessibilityRole="header">
         Voice
       </Text>
+      <Segmented<CallLanguage>
+        label="Calls in"
+        options={CALL_LANGUAGES}
+        value={callLanguage}
+        onChange={(language) => {
+          if (language === callLanguage) return;
+          onCueOptionsChange({ ...cueOptions, callLanguage: language });
+          // A voice of the old language would mispronounce the new words.
+          onVoiceChange(null);
+        }}
+        optionLabel={callLanguageLabel}
+        optionAccessibilityLabel={callLanguageEnglishName}
+        testID="call-language"
+      />
+      {callLanguageNote(callLanguage) ? (
+        <Text style={styles.note}>{callLanguageNote(callLanguage)}</Text>
+      ) : null}
       <VoicePicker
         voices={voices}
+        languageName={callLanguageEnglishName(callLanguage)}
         value={voice}
         onChange={onVoiceChange}
         onPreview={onTestVoice}
