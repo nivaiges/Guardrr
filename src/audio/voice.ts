@@ -4,6 +4,7 @@
 
 import * as Speech from 'expo-speech';
 
+import { CallLanguage, DEFAULT_CALL_LANGUAGE } from '../engine/callWords';
 import { DEFAULT_VOICE_RATE } from '../engine/voiceRate';
 import { VoiceInfo, callLanguage, callVoices } from '../engine/voices';
 
@@ -12,9 +13,12 @@ export interface VoiceOptions {
   rate?: number;
   /** Voice identifier from `loadCallVoices`; omit for the system default. */
   voice?: string;
+  /** The language the calls are in (English by default; see callWords.ts). */
+  callLanguage?: CallLanguage;
   /**
-   * Language when no voice is chosen. Defaults to the phone's English, or US
-   * English: the calls are English words even on a phone set to German.
+   * Speech language tag when no voice is chosen. Defaults to the phone's own
+   * variety of `callLanguage`, or its default ("en-US" for English calls even
+   * on a phone set to German).
    */
   language?: string;
 }
@@ -35,7 +39,7 @@ export function deviceLocale(): string | undefined {
 }
 
 export function createVoice(options: VoiceOptions = {}, speech: typeof Speech = Speech): Voice {
-  const language = options.language ?? callLanguage(deviceLocale());
+  const language = options.language ?? callLanguage(deviceLocale(), options.callLanguage);
   return {
     say(text) {
       void speech.stop();
@@ -52,17 +56,18 @@ export function createVoice(options: VoiceOptions = {}, speech: typeof Speech = 
 }
 
 /**
- * English voices this phone can speak the call with, best first. Empty if
+ * Voices this phone can speak calls in `language` with (English by default), best first. Empty if
  * the list can't be read (some Android engines report nothing until their
  * first utterance; the picker retries when opened).
  */
 export async function loadCallVoices(
   speech: Pick<typeof Speech, 'getAvailableVoicesAsync'> = Speech,
   locale: string | undefined = deviceLocale(),
+  language: CallLanguage = DEFAULT_CALL_LANGUAGE,
 ): Promise<VoiceInfo[]> {
   try {
     const voices = await speech.getAvailableVoicesAsync();
-    return callVoices(voices, locale);
+    return callVoices(voices, locale, language);
   } catch {
     return [];
   }

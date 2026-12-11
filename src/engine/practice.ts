@@ -10,6 +10,7 @@
 import { CallSequence, CountEvents, TossSettings, eventsAtCount } from './announce';
 import { CallBuzzStyle } from './callBuzz';
 import { callLabel } from './calls';
+import { CallLanguage, DEFAULT_CALL_LANGUAGE, callWordsIn, numberWordIn } from './callWords';
 import { CountOffPattern } from './countIn';
 import { CallNaming, RotationMap, rotationForCall, rotationLabel } from './rotations';
 
@@ -53,10 +54,15 @@ export interface CueOptions {
   callNaming?: CallNaming;
   /** The count each rotation is caught on, for `callNaming: "rotations"`. */
   rotationMap?: RotationMap;
+  /**
+   * The language calls and the count-off are spoken in (see callWords.ts).
+   * Default English. Display labels stay digits ("5", "2&").
+   */
+  callLanguage?: CallLanguage;
 }
 
 /** The parts of the cue options that decide how a call is said and shown. */
-export type CallNameOptions = Pick<CueOptions, 'callNaming' | 'rotationMap'>;
+export type CallNameOptions = Pick<CueOptions, 'callNaming' | 'rotationMap' | 'callLanguage'>;
 
 /** The rotation name for a call when calls are named by rotation, else null. */
 export function rotationNameForCall(call: number, options: CallNameOptions = {}): string | null {
@@ -97,53 +103,21 @@ export interface PracticeCue {
   haptic: HapticKind | null;
 }
 
-const NUMBER_WORDS = [
-  'zero',
-  'one',
-  'two',
-  'three',
-  'four',
-  'five',
-  'six',
-  'seven',
-  'eight',
-  'nine',
-  'ten',
-  'eleven',
-  'twelve',
-  'thirteen',
-  'fourteen',
-  'fifteen',
-  'sixteen',
-  'seventeen',
-  'eighteen',
-  'nineteen',
-  'twenty',
-];
-
-const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty'];
-
 /** English words for 0..64 (the largest phrase length). */
 export function numberWord(n: number): string {
-  if (!Number.isInteger(n) || n < 0 || n > 64) {
-    throw new RangeError(`numberWord supports integers 0..64, got ${n}`);
-  }
-  if (n <= 20) return NUMBER_WORDS[n];
-  const tens = Math.floor(n / 10);
-  const ones = n % 10;
-  return ones === 0 ? TENS[tens] : `${TENS[tens]}-${NUMBER_WORDS[ones]}`;
+  return numberWordIn(n, 'en');
 }
 
 /**
  * What the voice says for a call. Spelled out so every TTS engine reads
  * "five" rather than "number five" or "5.0": 5 → "five", 2.5 → "two and".
  * With rotation names on, a named call is said by its name ("double").
+ * With `callLanguage` set, numbers are said in that language: "cinco", "dos y".
  */
 export function speechTextForCall(call: number, options: CallNameOptions = {}): string {
   const name = rotationNameForCall(call, options);
   if (name !== null) return name.toLowerCase();
-  const whole = Math.floor(call);
-  return Number.isInteger(call) ? numberWord(whole) : `${numberWord(whole)} and`;
+  return callWordsIn(call, options.callLanguage ?? DEFAULT_CALL_LANGUAGE);
 }
 
 /**

@@ -26,6 +26,7 @@ const custom: PracticeSettings = {
     countOffWords: ['hit', 'it'],
     callNaming: 'rotations',
     rotationMap: { single: 3, double: 4, triple: 5, quad: 6 },
+    callLanguage: 'de',
   },
   countIn: 4,
   voiceRate: 0.8,
@@ -110,6 +111,7 @@ describe('stored settings', () => {
       countOffWords: ['ready', 'set'],
       callNaming: 'counts',
       rotationMap: { single: 2, double: 2.5, triple: 3, quad: 3.5 },
+      callLanguage: 'en',
     });
   });
 

@@ -1,9 +1,9 @@
 /**
  * Choosing the voice that speaks the toss call.
  *
- * The calls are English words ("five", "two and"), so only English voices are
- * offered, whatever the phone's language. Voices in the phone's own English
- * (en-GB on a British phone) come first, then higher-quality ("Enhanced")
+ * Only voices of the language the calls are spoken in are offered (English by
+ * default, whatever the phone's language; see callWords.ts). Voices in the
+ * phone's own variety of it (en-GB on a British phone) come first, then higher-quality ("Enhanced")
  * voices, then by name. Android "-network" voices are left out: they stream
  * from a server, so their start delay is unpredictable, which is the one
  * thing a timed call can't afford.
@@ -11,6 +11,8 @@
  * Pure and framework-free: the app maps `expo-speech`'s Voice objects to
  * VoiceInfo (same shape) and stores only the chosen `identifier`.
  */
+
+import { CallLanguage, DEFAULT_CALL_LANGUAGE, speechTagFor } from './callWords';
 
 export interface VoiceInfo {
   /** What `Speech.speak({ voice })` takes. */
@@ -41,28 +43,37 @@ function region(tag: string): string | undefined {
   return normalizeLanguageTag(tag).split('-')[1];
 }
 
-/** Language for the call when no voice is chosen: the phone's English, or US English. */
-export function callLanguage(deviceLocale: string | undefined): string {
-  if (deviceLocale && primaryLanguage(deviceLocale) === 'en') {
-    const r = region(deviceLocale);
-    return r ? `en-${r}` : 'en';
-  }
-  return FALLBACK_CALL_LANGUAGE;
+/**
+ * Speech language for the call when no voice is chosen: the phone's own
+ * variety of the calls' language ("en-GB", "es-MX"), or a default ("en-US",
+ * "es-ES"; see callWords.ts).
+ */
+export function callLanguage(
+  deviceLocale: string | undefined,
+  language: CallLanguage = DEFAULT_CALL_LANGUAGE,
+): string {
+  if (!deviceLocale) return speechTagFor(language, undefined);
+  return speechTagFor(language, normalizeLanguageTag(deviceLocale));
 }
 
 const isNetworkVoice = (v: VoiceInfo) => /-network$/i.test(v.identifier);
 
 /**
- * English voices worth offering, best first for this phone's locale.
- * Duplicate identifiers (some engines list a voice twice) are dropped.
+ * Voices worth offering for calls in `language` (English by default), best
+ * first for this phone's locale. Duplicate identifiers (some engines list a
+ * voice twice) are dropped.
  */
-export function callVoices(voices: readonly VoiceInfo[], deviceLocale?: string): VoiceInfo[] {
-  const wantedRegion = deviceLocale && region(callLanguage(deviceLocale));
+export function callVoices(
+  voices: readonly VoiceInfo[],
+  deviceLocale?: string,
+  language: CallLanguage = DEFAULT_CALL_LANGUAGE,
+): VoiceInfo[] {
+  const wantedRegion = deviceLocale && region(callLanguage(deviceLocale, language));
   const seen = new Set<string>();
   const english = voices.filter((v) => {
     if (!v.identifier || seen.has(v.identifier)) return false;
     seen.add(v.identifier);
-    return primaryLanguage(v.language) === 'en' && !isNetworkVoice(v);
+    return primaryLanguage(v.language) === language && !isNetworkVoice(v);
   });
   const rank = (v: VoiceInfo) =>
     (wantedRegion && region(v.language) === wantedRegion ? 0 : 2) +

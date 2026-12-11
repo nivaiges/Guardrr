@@ -83,6 +83,7 @@ describe('practice presets', () => {
         countOffWords: ['hit', 'it'],
         callNaming: 'rotations' as const,
         rotationMap: { single: 2, double: 3, triple: 4, quad: 5 },
+        callLanguage: 'es' as const,
       },
     };
     const quick = presetById('quick-8')!;

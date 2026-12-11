@@ -12,6 +12,13 @@
  */
 
 import { TossSettings, assertValidLeadCounts } from './announce';
+import {
+  CallLanguage,
+  DEFAULT_CALL_LANGUAGE,
+  andWordIn,
+  numberWordIn,
+  readyWordIn,
+} from './callWords';
 
 /** Count-in lengths offered by the settings screen; 0 means "a full phrase". */
 export const COUNT_IN_OPTIONS: readonly number[] = [4, 8, 0];
@@ -226,6 +233,35 @@ function cueWord(words: readonly string[], beforeCall: number, room: number): st
 
 /** "ready" two counts before the call, "and" right before it. */
 const READY_AND: readonly string[] = ['ready', 'and'];
+
+const COUNT_OFF_DIGITS: Readonly<Record<string, number>> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+};
+
+/**
+ * A count-off word (as countOffWord gives it, in English) as the voice says
+ * it in `language`: "five" → "cinco", "ready" → "listos", "and" → "y". The
+ * performer's own words (`custom`) are said as typed, in any language.
+ */
+export function spokenCountOffWord(
+  word: string,
+  pattern: CountOffPattern = DEFAULT_COUNT_OFF_PATTERN,
+  language: CallLanguage = DEFAULT_CALL_LANGUAGE,
+): string {
+  if (pattern === 'custom' || language === 'en') return word;
+  const digit = COUNT_OFF_DIGITS[word];
+  if (digit !== undefined) return numberWordIn(digit, language);
+  if (word === 'ready') return readyWordIn(language);
+  if (word === 'and') return andWordIn(language);
+  return word;
+}
 
 /** Counts of count-in before the first call is spoken (where a cue like "ready, and" must fit). */
 export function countsBeforeCall(countIn: number, settings: TossSettings): number {

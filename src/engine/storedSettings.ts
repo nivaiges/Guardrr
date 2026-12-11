@@ -7,6 +7,7 @@
  * settings as a whole are re-validated so the result always starts.
  */
 
+import { DEFAULT_CALL_LANGUAGE, isCallLanguage } from './callWords';
 import { TossSettings, validateTossSettings } from './announce';
 import { AppearancePreference, DEFAULT_APPEARANCE, isAppearancePreference } from './appearance';
 import { isValidCall } from './calls';
@@ -78,6 +79,7 @@ export const DEFAULT_CUE_OPTIONS: Required<CueOptions> = {
   countOffWords: [...DEFAULT_CUSTOM_COUNT_OFF_WORDS],
   callNaming: DEFAULT_CALL_NAMING,
   rotationMap: DEFAULT_ROTATION_MAP,
+  callLanguage: DEFAULT_CALL_LANGUAGE,
 };
 
 export interface PracticeSettings {
@@ -215,6 +217,9 @@ export function parseStoredSettings(json: string | null | undefined): PracticeSe
       countOffWords: parseStoredCountOffWords(cue.countOffWords),
       callNaming: isCallNaming(cue.callNaming) ? cue.callNaming : DEFAULT_CUE_OPTIONS.callNaming,
       rotationMap: parseStoredRotationMap(cue.rotationMap),
+      callLanguage: isCallLanguage(cue.callLanguage)
+        ? cue.callLanguage
+        : DEFAULT_CUE_OPTIONS.callLanguage,
     },
     countIn: int(raw.countIn, 0, MAX_PHRASE_LENGTH, DEFAULT_COUNT_IN),
     voiceRate: isVoiceRateOption(raw.voiceRate) ? raw.voiceRate : DEFAULT_VOICE_RATE,

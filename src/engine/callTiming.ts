@@ -17,6 +17,7 @@
  */
 
 import { TossSettings, tossCountsThatFit } from './announce';
+import { CallLanguage, DEFAULT_CALL_LANGUAGE } from './callWords';
 import { CallNameOptions, speechTextForCall } from './practice';
 import { normalizeTossCounts } from './random';
 import { msPerCount } from './timing';
@@ -66,27 +67,45 @@ const KNOWN_SYLLABLES: Readonly<Record<string, number>> = {
   sixes: 2,
 };
 
-/** Rough syllable count for a word not in the table: vowel groups, at least 1. */
-function guessSyllables(word: string): number {
-  const groups = word.toLowerCase().match(/[aeiouy]+/g)?.length ?? 0;
-  // A silent final "e" ("cue") doesn't add one, unless it's the only vowel.
-  const silentE = /[^aeiouy]e$/.test(word.toLowerCase()) && groups > 1 ? 1 : 0;
+/**
+ * Rough syllable count for a word not in the table: vowel groups, at least 1.
+ * Accented vowels count ("dieciséis", "fünf"); a trema starts a new syllable
+ * ("tweeëntwintig" → 4).
+ */
+function guessSyllables(word: string, language: CallLanguage): number {
+  const w = word.toLowerCase();
+  const groups = w.match(/[ëï]|[aeiouyáéíóúàèìòùâêîôûäöü]+/g)?.length ?? 0;
+  // A silent final "e" ("cue", "quatre") doesn't add one, unless it's the
+  // only vowel. Spanish, German and Dutch say it ("siete", "fertig" has none).
+  const silentFinalE = language === 'en' || language === 'fr';
+  const silentE = silentFinalE && /[^aeiouy]e$/.test(w) && groups > 1 ? 1 : 0;
   return Math.max(1, groups - silentE);
 }
 
-/** Syllables in a spoken phrase: "seven and" → 3, "twenty-one" → 3. */
-export function syllablesIn(text: string): number {
+/**
+ * Syllables in a spoken phrase: "seven and" → 3, "twenty-one" → 3,
+ * "veintisiete" → 4 (in Spanish).
+ */
+export function syllablesIn(text: string, language: CallLanguage = DEFAULT_CALL_LANGUAGE): number {
   return text
     .toLowerCase()
     .split(/[\s-]+/)
     .filter((w) => w.length > 0)
-    .reduce((sum, w) => sum + (KNOWN_SYLLABLES[w] ?? guessSyllables(w)), 0);
+    .reduce(
+      (sum, w) =>
+        sum + ((language === 'en' ? KNOWN_SYLLABLES[w] : undefined) ?? guessSyllables(w, language)),
+      0,
+    );
 }
 
 /** About how long the voice takes to say `text` at `rate` (1.0 = normal). */
-export function estimatedSpeechMs(text: string, rate: number): number {
+export function estimatedSpeechMs(
+  text: string,
+  rate: number,
+  language: CallLanguage = DEFAULT_CALL_LANGUAGE,
+): number {
   if (!(rate > 0)) throw new RangeError(`voice rate must be > 0, got ${rate}`);
-  return Math.round((syllablesIn(text) * MS_PER_SYLLABLE) / rate);
+  return Math.round((syllablesIn(text, language) * MS_PER_SYLLABLE) / rate);
 }
 
 /** Time from the spoken call to the release (count 1), in ms. */
@@ -130,23 +149,24 @@ export function callTooLongWarning(
   );
   if (calls.length === 0) return null;
   let longest = calls[0];
-  let longestSyllables = syllablesIn(speechTextForCall(longest, names));
+  const language = names.callLanguage ?? DEFAULT_CALL_LANGUAGE;
+  let longestSyllables = syllablesIn(speechTextForCall(longest, names), language);
   for (const call of calls.slice(1)) {
-    const s = syllablesIn(speechTextForCall(call, names));
+    const s = syllablesIn(speechTextForCall(call, names), language);
     if (s > longestSyllables) {
       longest = call;
       longestSyllables = s;
     }
   }
   const spoken = speechTextForCall(longest, names);
-  const speechMs = estimatedSpeechMs(spoken, rate);
+  const speechMs = estimatedSpeechMs(spoken, rate, language);
   const leadMs = callLeadMs(bpm, settings.leadCounts);
   if (speechMs <= leadMs) return null;
   const fasterRate =
     VOICE_RATE_OPTIONS.map((o) => o.rate)
       .filter((r) => r > rate)
       .sort((a, b) => a - b)
-      .find((r) => estimatedSpeechMs(spoken, r) <= leadMs) ?? null;
+      .find((r) => estimatedSpeechMs(spoken, r, language) <= leadMs) ?? null;
   return {
     code: 'call-too-long',
     call: longest,
