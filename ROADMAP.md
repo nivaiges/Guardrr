@@ -189,7 +189,14 @@
 - [ ] Voice picker on device: check the real iOS identifiers of the novelty voices match
       (`com.apple.speech.synthesis.voice.*`), whether any Android engine ships novelty voices, and
       whether 8 is the right point for the search field.
-- [ ] Localized calls (speak the numbers in the phone's language) — today calls are always English words.
+- [x] Localized calls — Settings → Voice → **Calls in**: English (default), Español, Français,
+      Deutsch, Nederlands. Calls, the count-off and "ready, and" in that language, by its voices;
+      rotation names and your own words as written (`callWords.ts`).
+- [ ] Calls in other languages on device: check each phone's Spanish/French/German/Dutch voices
+      say "dos y", "quatre et", "drei und", "twee en" clearly at 155 BPM, and whether guards that
+      count in those languages say the "and" at all (or "y" vs. "e" in Portuguese, if asked).
+- [ ] More call languages if guards ask (Italian, Portuguese, Japanese); rotation names in the
+      language ("doble", "triple") if guards use them.
 - [x] History: delete one session / clear all (Edit → Delete per session, "Clear all history" with an inline confirm; Undo after every delete).
 - [x] History: catch-rate trend per call over time — bars for each call dropped most, last 10 sessions,
       "67% → 90% ↑ better"; follows the History filter.

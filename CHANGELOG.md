@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026-12-11
+
+### Added
+
+- **Calls in Spanish, French, German or Dutch** (roadmap: "Localized calls — today calls are
+  always English words"). Settings → Voice → **Calls in**: English (default), Español,
+  Français, Deutsch, Nederlands. The call ("cinco", "dos y", "vingt et un", "drei und"), the
+  count-off ("cinco seis, cinco seis siete ocho"), "ready, and" ("listos, y") and the Test voice
+  button are spoken in that language. The voice list shows only that language's voices, the
+  phone's own variety first ("Paulina (Mexico)" on a Mexican phone), and with no voice picked
+  the phone's voice for that language speaks. A note under the choice says what's translated.
+  Changes apply live while practicing, like the voice.
+- The spoken-call warning times the call as said in the chosen language ("siete" is two
+  syllables, "sept" one).
+- Engine: `callWords.ts` (`numberWordIn` 0–64 with each language's compounds — "veintiuno",
+  "trente et un", "einundzwanzig", "tweeëntwintig" — `callWordsIn`, `andWordIn`,
+  `readyWordIn`, `speechTagFor`, `callLanguageNote`); `CueOptions.callLanguage` (stored,
+  default `en`); `spokenCountOffWord`; `syllablesIn` / `callVoices` / `callLanguage` take the
+  language. Voice labels name Spanish, French, German and Dutch regions.
+- Smoke test: with Español chosen, Test voice says "cinco" in es-ES, the voice list looks for
+  Spanish voices and the first call is Spanish (155 checks). Screenshot `58-calls-in-spanish`;
+  45–47 refreshed for the new row. 25 new unit and component tests (954 total).
+
+### Decisions
+
+- **English stays the default on every phone.** Guards mostly count in English whatever
+  their country, so a German phone keeps English calls until "Calls in" is changed (the old
+  behavior).
+- **These four languages first** (European and Latin-American winter guard circuits). More
+  can be added the same way if anyone asks.
+- **The "and" is each language's musical counting word**: y / et / und / en ("uno y dos y").
+- **Rotation names and your own count-off words are said as written** — they're the guard's
+  own jargon ("double", "hit it"), not numbers to translate. Display labels stay digits
+  ("5", "2&"), and History and the CSV are unchanged.
+- **Switching languages clears the chosen voice**: an English voice reading "cinco" sounds
+  wrong, so the phone's voice for the new language speaks until you pick one.
+- **Not kept in presets**: like the voice, the call language is personal.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Settings → Voice → Calls in → Español → Test voice should say "cinco". If the phone has no
+  Spanish voice the list says so (download one in the phone's text-to-speech settings); the
+  system may then fall back to an English voice reading Spanish words — worth hearing once.
+- Practice Quads 155 in Español with the count-off on: listen for "tres y" / "cuatro y" landing
+  before the release. Can't be checked here (no real TTS in this environment).
+
 ## 2026-12-10
 
 ### Added

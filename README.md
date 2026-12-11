@@ -74,7 +74,10 @@ Below that you can fine-tune:
   the number**, which taps out the call itself (a 5 is five taps; "3&" is three taps and a
   lighter one), or **Taps in fours**, which splits long calls into groups (a 7 is four taps, a
   pause, then three). A **Feel a 5** button plays the buzz on the phone without practicing; tap a call under **Call to feel** to try that one instead.
-- **Voice** — which of the phone's English voices speaks the call (tap one to hear it; Apple's
+- **Calls in** — English (default), Español, Français, Deutsch or Nederlands: the call ("cinco",
+  "dos y") and the count-off are said in that language by one of its voices. Rotation names and
+  your own count-off words are said as written.
+- **Voice** — which of the phone's voices (in the calls' language) speaks the call (tap one to hear it; Apple's
   singing/whispering novelty voices sit behind one row, and a long list can be searched), how fast
   it's spoken (Slow / Normal / Fast / Faster) and a **Test voice** button to check speed and
   volume before you start.
@@ -174,6 +177,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | A long voice list                                                                                                                           | Searching it                                                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![18 English voices: the 8 novelty voices tucked behind "Show 8 novelty voices", a search field on top](docs/screenshots/46-voice-list.png) | ![Searching "uk" leaves Daniel (UK) and Serena (UK)](docs/screenshots/47-voice-search.png) |
+
+| Calls in Español                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Calls in: Español chosen; the note says calls and the count-off are said in Spanish ("cinco", "dos y"); the voice list shows Jorge (Spain), Mónica (Spain), Paulina (Mexico)](docs/screenshots/58-calls-in-spanish.png) |
 
 | On its side (844 × 390)                                                                                                                                            | On its side, Big                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
