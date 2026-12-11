@@ -60,7 +60,7 @@ function instrument() {
   };
   const synth = window.speechSynthesis;
   if (synth) {
-    synth.speak = (u) => window.__speech.push({ t: performance.now(), text: u.text });
+    synth.speak = (u) => window.__speech.push({ t: performance.now(), text: u.text, lang: u.lang });
     synth.cancel = () => {};
   }
 }
@@ -1480,6 +1480,41 @@ async function main() {
       'searching the voice list finds a novelty voice',
       found.length === 2 && /Bubbles/.test(found[1]),
       found.join(', '),
+    );
+
+    // Calls in Spanish: the voice test, the voice list and the calls follow.
+    await voicePage.getByLabel('Search voices').fill('');
+    await voicePage.getByTestId('voice-picker').click();
+    await voicePage.getByRole('radio', { name: 'Spanish' }).click();
+    await voicePage.evaluate(() => (window.__speech.length = 0));
+    await voicePage.getByRole('button', { name: 'Test voice' }).click();
+    const tested = await voicePage.evaluate(() => window.__speech.at(-1));
+    check(
+      'Calls in Español: Test voice says "cinco" in Spanish',
+      tested?.text === 'cinco' && /^es/.test(tested?.lang ?? ''),
+      JSON.stringify(tested),
+    );
+    await voicePage.getByTestId('voice-picker').click();
+    check(
+      'Calls in Español: the voice list looks for Spanish voices',
+      await voicePage
+        .getByText(/No other Spanish voices found/)
+        .waitFor({ timeout: 5_000 })
+        .then(() => true)
+        .catch(() => false),
+    );
+    await voicePage.getByTestId('voice-picker').click();
+    await voicePage.getByTestId('go-to-practice').click();
+    await voicePage.waitForTimeout(600);
+    await voicePage.evaluate(() => (window.__speech.length = 0));
+    await voicePage.getByRole('button', { name: 'Start practice' }).click();
+    await voicePage.waitForFunction(() => window.__speech.length > 0, null, { timeout: 10_000 });
+    const firstCall = await voicePage.evaluate(() => window.__speech[0]);
+    await voicePage.getByRole('button', { name: 'Stop practice' }).click();
+    check(
+      'Calls in Español: the first call is spoken in Spanish ("tres y", "cuatro" …)',
+      /^(tres|cuatro|cinco)( y)?$/.test(firstCall?.text ?? '') && /^es/.test(firstCall?.lang ?? ''),
+      JSON.stringify(firstCall),
     );
     await voiceCtx.close();
 
