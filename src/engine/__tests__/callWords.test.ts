@@ -35,6 +35,8 @@ describe('numberWordIn', () => {
     expect(one2eight('fr')).toBe('un deux trois quatre cinq six sept huit');
     expect(one2eight('de')).toBe('eins zwei drei vier fünf sechs sieben acht');
     expect(one2eight('nl')).toBe('een twee drie vier vijf zes zeven acht');
+    expect(one2eight('it')).toBe('uno due tre quattro cinque sei sette otto');
+    expect(one2eight('pt')).toBe('um dois três quatro cinco seis sete oito');
   });
 
   it('spells the teens and twenties the way each language does', () => {
@@ -66,6 +68,25 @@ describe('numberWordIn', () => {
       'vierentwintig',
       'tweeëndertig',
     ]);
+    expect([17, 21, 23, 28, 30, 31, 38, 64].map((n) => numberWordIn(n, 'it'))).toEqual([
+      'diciassette',
+      'ventuno',
+      'ventitré',
+      'ventotto',
+      'trenta',
+      'trentuno',
+      'trentotto',
+      'sessantaquattro',
+    ]);
+    expect([14, 16, 19, 21, 30, 32, 64].map((n) => numberWordIn(n, 'pt'))).toEqual([
+      'catorze',
+      'dezesseis',
+      'dezenove',
+      'vinte e um',
+      'trinta',
+      'trinta e dois',
+      'sessenta e quatro',
+    ]);
   });
 
   it('has a word for every count in every language', () => {
@@ -82,7 +103,17 @@ describe('numberWordIn', () => {
 
 describe('calls in other languages', () => {
   it('says "and" calls with the counting "and"', () => {
-    expect(CALL_LANGUAGES.map((l) => andWordIn(l))).toEqual(['and', 'y', 'et', 'und', 'en']);
+    expect(CALL_LANGUAGES.map((l) => andWordIn(l))).toEqual([
+      'and',
+      'y',
+      'et',
+      'und',
+      'en',
+      'e',
+      'e',
+    ]);
+    expect(callWordsIn(3.5, 'it')).toBe('tre e');
+    expect(callWordsIn(21.5, 'pt')).toBe('vinte e um e');
     expect(callWordsIn(2.5, 'es')).toBe('dos y');
     expect(callWordsIn(3.5, 'de')).toBe('drei und');
     expect(callWordsIn(5, 'nl')).toBe('vijf');
@@ -123,18 +154,26 @@ describe('calls in other languages', () => {
       'Français',
       'Deutsch',
       'Nederlands',
+      'Italiano',
+      'Português',
     ]);
     expect(callLanguageEnglishName('nl')).toBe('Dutch');
+    expect(callLanguageEnglishName('it')).toBe('Italian');
+    expect(callLanguageEnglishName('pt')).toBe('Portuguese');
   });
 
   it('tests the voice with "five" in the language', () => {
     expect(voiceTestPhraseIn()).toBe('five');
     expect(voiceTestPhraseIn('de')).toBe('fünf');
+    expect(voiceTestPhraseIn('it')).toBe('cinque');
+    expect(voiceTestPhraseIn('pt')).toBe('cinco');
   });
 
   it('accepts only the offered languages from storage', () => {
     expect(isCallLanguage('es')).toBe(true);
-    expect(isCallLanguage('it')).toBe(false);
+    expect(isCallLanguage('it')).toBe(true);
+    expect(isCallLanguage('pt')).toBe(true);
+    expect(isCallLanguage('ja')).toBe(false);
     expect(isCallLanguage(undefined)).toBe(false);
   });
 });
@@ -150,6 +189,9 @@ describe('count-off in other languages', () => {
     expect(spokenCountOffWord('ready', 'ready', 'fr')).toBe(readyWordIn('fr'));
     expect(spokenCountOffWord('and', 'ready', 'de')).toBe('und');
     expect(spokenCountOffWord('one', 'straight', 'nl')).toBe('een');
+    expect(spokenCountOffWord('ready', 'ready', 'it')).toBe('pronti');
+    expect(spokenCountOffWord('ready', 'ready', 'pt')).toBe('prontos');
+    expect(spokenCountOffWord('and', 'ready', 'pt')).toBe('e');
   });
 
   it('says the performer’s own words as typed', () => {
@@ -176,6 +218,14 @@ describe('syllables in other languages', () => {
     expect(syllablesIn('quatre', 'fr')).toBe(1);
     expect(syllablesIn('vingt et un', 'fr')).toBe(3);
     expect(syllablesIn('tweeëntwintig', 'nl')).toBe(4);
+  });
+
+  it('says the Italian and Portuguese final e', () => {
+    expect(syllablesIn('sette', 'it')).toBe(2);
+    expect(syllablesIn('cinque e', 'it')).toBe(3);
+    expect(syllablesIn('sete', 'pt')).toBe(2);
+    expect(syllablesIn('dois e', 'pt')).toBe(2);
+    expect(syllablesIn('quatro', 'pt')).toBe(2);
   });
 
   it('warns about the longest call as said in the language', () => {
@@ -213,6 +263,9 @@ describe('voices for other languages', () => {
   it('names the regions of the other languages', () => {
     expect(voiceLabel(v('x', 'es-MX'))).toBe('x (Mexico)');
     expect(voiceLabel(v('x', 'nl-BE'))).toBe('x (Belgium)');
+    expect(voiceLabel(v('x', 'it-IT'))).toBe('x (Italy)');
+    expect(voiceLabel(v('x', 'pt-PT'))).toBe('x (Portugal)');
+    expect(voiceLabel(v('x', 'pt_BR'))).toBe('x (Brazil)');
   });
 
   it('speaks with the phone’s variety, else a default', () => {
@@ -221,6 +274,9 @@ describe('voices for other languages', () => {
     expect(callLanguage('fr_ca', 'fr')).toBe('fr-CA');
     expect(callLanguage(undefined, 'nl')).toBe('nl-NL');
     expect(speechTagFor('de', 'de')).toBe('de');
+    expect(callLanguage('en-US', 'it')).toBe('it-IT');
+    expect(callLanguage('en-US', 'pt')).toBe('pt-BR');
+    expect(callLanguage('pt-PT', 'pt')).toBe('pt-PT');
   });
 });
 

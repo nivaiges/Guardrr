@@ -2,23 +2,27 @@
  * The words the voice says, in the language the calls are spoken in.
  *
  * Most guards count in English, so English stays the default whatever the
- * phone's language. A guard that counts in Spanish, French, German or Dutch
- * can switch (Settings → Sound → "Calls in"): the call ("cinco", "dos y"), the
+ * phone's language. A guard that counts in Spanish, French, German, Dutch,
+ * Italian or Portuguese can switch (Settings → Sound → "Calls in"): the call ("cinco", "dos y"), the
  * count-off ("cinco seis, cinco seis siete ocho") and "ready, and" are then
  * said in that language, by a voice of that language. Rotation names
  * ("double") and the performer's own count-off words are said as written:
  * they're the guard's own jargon, not numbers to translate.
  *
  * The "and" between counts is each language's musical counting word: "y",
- * "et", "und", "en" ("uno y dos y" is how Spanish-speaking musicians count
- * eighths).
+ * "et", "und", "en", "e" ("uno y dos y" is how Spanish-speaking musicians
+ * count eighths, "uno e due e" Italian ones, "um e dois e" Brazilian ones).
+ *
+ * Portuguese uses the Brazilian spellings ("dezesseis", "dezenove"): Brazil's
+ * marching bands are where most Portuguese-speaking guards are, and calls
+ * past 15 are rare (a voice from Portugal reads them fine).
  *
  * Pure, no React.
  */
 
-export type CallLanguage = 'en' | 'es' | 'fr' | 'de' | 'nl';
+export type CallLanguage = 'en' | 'es' | 'fr' | 'de' | 'nl' | 'it' | 'pt';
 
-export const CALL_LANGUAGES: readonly CallLanguage[] = ['en', 'es', 'fr', 'de', 'nl'];
+export const CALL_LANGUAGES: readonly CallLanguage[] = ['en', 'es', 'fr', 'de', 'nl', 'it', 'pt'];
 
 export const DEFAULT_CALL_LANGUAGE: CallLanguage = 'en';
 
@@ -236,6 +240,76 @@ const LANGUAGES: Readonly<Record<CallLanguage, LanguageWords>> = {
     and: 'en',
     ready: 'klaar',
   },
+  it: {
+    label: 'Italiano',
+    englishName: 'Italian',
+    defaultTag: 'it-IT',
+    units: [
+      'zero',
+      'uno',
+      'due',
+      'tre',
+      'quattro',
+      'cinque',
+      'sei',
+      'sette',
+      'otto',
+      'nove',
+      'dieci',
+      'undici',
+      'dodici',
+      'tredici',
+      'quattordici',
+      'quindici',
+      'sedici',
+      'diciassette',
+      'diciotto',
+      'diciannove',
+      'venti',
+    ],
+    tens: ['', 'dieci', 'venti', 'trenta', 'quaranta', 'cinquanta', 'sessanta'],
+    // "ventuno", "trentotto": the tens lose their vowel before uno and otto;
+    // a final "tre" is stressed, "ventitré".
+    compound: (t, o) => {
+      const tens = LANGUAGES.it.tens[t];
+      if (o === 1 || o === 8) return `${tens.slice(0, -1)}${LANGUAGES.it.units[o]}`;
+      return `${tens}${o === 3 ? 'tré' : LANGUAGES.it.units[o]}`;
+    },
+    and: 'e',
+    ready: 'pronti',
+  },
+  pt: {
+    label: 'Português',
+    englishName: 'Portuguese',
+    defaultTag: 'pt-BR',
+    units: [
+      'zero',
+      'um',
+      'dois',
+      'três',
+      'quatro',
+      'cinco',
+      'seis',
+      'sete',
+      'oito',
+      'nove',
+      'dez',
+      'onze',
+      'doze',
+      'treze',
+      'catorze',
+      'quinze',
+      'dezesseis',
+      'dezessete',
+      'dezoito',
+      'dezenove',
+      'vinte',
+    ],
+    tens: ['', 'dez', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta'],
+    compound: (t, o) => `${LANGUAGES.pt.tens[t]} e ${LANGUAGES.pt.units[o]}`,
+    and: 'e',
+    ready: 'prontos',
+  },
 };
 
 /** The number word for 0..64 (the largest phrase length): 5 → "cinco", 21 → "einundzwanzig". */
@@ -250,7 +324,7 @@ export function numberWordIn(n: number, language: CallLanguage = DEFAULT_CALL_LA
   return ones === 0 ? words.tens[tens] : words.compound(tens, ones);
 }
 
-/** The counting "and": "and", "y", "et", "und", "en". */
+/** The counting "and": "and", "y", "et", "und", "en", "e". */
 export function andWordIn(language: CallLanguage = DEFAULT_CALL_LANGUAGE): string {
   return LANGUAGES[language].and;
 }

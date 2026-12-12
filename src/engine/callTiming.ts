@@ -76,7 +76,8 @@ function guessSyllables(word: string, language: CallLanguage): number {
   const w = word.toLowerCase();
   const groups = w.match(/[ëï]|[aeiouyáéíóúàèìòùâêîôûäöü]+/g)?.length ?? 0;
   // A silent final "e" ("cue", "quatre") doesn't add one, unless it's the
-  // only vowel. Spanish, German and Dutch say it ("siete", "fertig" has none).
+  // only vowel. Spanish, German, Dutch, Italian and Portuguese say it
+  // ("siete", "sette", "sete"; "fertig" has none).
   const silentFinalE = language === 'en' || language === 'fr';
   const silentE = silentFinalE && /[^aeiouy]e$/.test(w) && groups > 1 ? 1 : 0;
   return Math.max(1, groups - silentE);
