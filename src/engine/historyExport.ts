@@ -2,7 +2,14 @@
  * History as CSV, for sharing with a coach (Messages, Mail, Notes, Files…)
  * and opening in a spreadsheet.
  *
- * One row per session, newest first like the History card. Dates are local
+ * One row per drill played, newest session first like the History card: a
+ * session that changed tempo, phrase length or preset part-way (see
+ * SessionRecord.parts) gets one row per part, in the order played, each with
+ * that drill's BPM, preset, minutes, tosses and calls, and a last "Part"
+ * column ("1 of 2"). The rows of a session add up to its totals, so a coach
+ * summing a column gets the right numbers, and every toss sits next to the
+ * tempo it was thrown at. Without mixed sessions the export has no "Part"
+ * column and reads exactly as before. Dates are local
  * and sortable (2026-11-08, 18:05). Per-call counts go in one cell each
  * ("3: 4; 3&: 2"), with "&" for an "and" call. Preset names are typed by
  * the performer, so every cell is escaped, including a leading = + - @ that
@@ -15,7 +22,7 @@
  */
 
 import { isValidCall } from './calls';
-import { SessionRecord } from './history';
+import { SessionPart, SessionRecord } from './history';
 import { CallNameOptions, rotationNameForCall } from './practice';
 
 export const HISTORY_CSV_HEADER = [
@@ -35,16 +42,26 @@ export const HISTORY_CSV_HEADER = [
 /** The extra columns when calls are named by rotation. */
 export const HISTORY_CSV_NAME_HEADER = ['Calls by name', 'Drops by name'] as const;
 
+/** The last column when the export has a mixed session: "1 of 2". */
+export const HISTORY_CSV_PART_HEADER = 'Part';
+
+/** True when some session in `history` was played as more than one drill. */
+export function csvUsesParts(history: readonly SessionRecord[]): boolean {
+  return history.some((r) => (r.parts?.length ?? 0) > 1);
+}
+
 /** True when the export should carry the name columns. */
 export function csvUsesNames(names: CallNameOptions = {}): boolean {
   return names.callNaming === 'rotations' && names.rotationMap !== undefined;
 }
 
-/** The header row's cells for these naming options. */
-export function historyCsvHeader(names: CallNameOptions = {}): string[] {
-  return csvUsesNames(names)
-    ? [...HISTORY_CSV_HEADER, ...HISTORY_CSV_NAME_HEADER]
-    : [...HISTORY_CSV_HEADER];
+/** The header row's cells for these naming options (and a "Part" column with `parts`). */
+export function historyCsvHeader(names: CallNameOptions = {}, parts = false): string[] {
+  return [
+    ...HISTORY_CSV_HEADER,
+    ...(csvUsesNames(names) ? HISTORY_CSV_NAME_HEADER : []),
+    ...(parts ? [HISTORY_CSV_PART_HEADER] : []),
+  ];
 }
 
 /** One CSV cell: quoted when needed, formulas defused. */
@@ -93,9 +110,24 @@ export function csvNameLabel(call: number, names: CallNameOptions): string {
 /** Minutes with one decimal ("5.3"); sessions are short, seconds are noise. */
 const minutes = (ms: number) => String(Math.round(ms / 6_000) / 10);
 
-export function sessionCsvRow(r: SessionRecord, names: CallNameOptions = {}): string {
-  const { date, time } = csvDateTime(r.startedAt);
-  const caught = Math.round(((r.tosses - r.drops) / r.tosses) * 100);
+/** The drill and counts written on one row: a whole session or one of its parts. */
+type RowData = Pick<
+  SessionPart,
+  | 'bpm'
+  | 'phraseLength'
+  | 'preset'
+  | 'durationMs'
+  | 'tosses'
+  | 'drops'
+  | 'timesCalled'
+  | 'timesDropped'
+>;
+
+/** The cells of one row, without the "Part" cell. */
+function rowCells(startedAt: number, r: RowData, names: CallNameOptions): (string | number)[] {
+  const { date, time } = csvDateTime(startedAt);
+  // A part can be thrown no tosses (the tempo changed again before the first).
+  const caught = r.tosses > 0 ? Math.round(((r.tosses - r.drops) / r.tosses) * 100) : '';
   const byName = (call: number) => csvNameLabel(call, names);
   const nameCells = csvUsesNames(names)
     ? [callCountsCell(r.timesCalled, byName), callCountsCell(r.timesDropped, byName)]
@@ -113,20 +145,48 @@ export function sessionCsvRow(r: SessionRecord, names: CallNameOptions = {}): st
     callCountsCell(r.timesCalled),
     callCountsCell(r.timesDropped),
     ...nameCells,
-  ]
-    .map(csvCell)
-    .join(',');
+  ];
+}
+
+const joinRow = (cells: readonly (string | number)[]) => cells.map(csvCell).join(',');
+
+/** One row with the session's totals, labelled with the drill at Stop. */
+export function sessionCsvRow(r: SessionRecord, names: CallNameOptions = {}): string {
+  return joinRow(rowCells(r.startedAt, r, names));
 }
 
 /**
- * The whole history as CSV (header + one row per session, newest first, CRLF
- * lines), with the name columns when calls are named by rotation.
+ * The rows for one session: one per part for a mixed session (in the order
+ * played, "1 of 3"…), else one row. With `partColumn`, every row ends with
+ * the "Part" cell (empty for a session played as one drill).
+ */
+export function sessionCsvRows(
+  r: SessionRecord,
+  names: CallNameOptions = {},
+  partColumn = csvUsesParts([r]),
+): string[] {
+  const parts = r.parts && r.parts.length > 1 ? r.parts : null;
+  if (!parts) {
+    const cells = rowCells(r.startedAt, r, names);
+    return [joinRow(partColumn ? [...cells, ''] : cells)];
+  }
+  return parts.map((p, i) => {
+    const cells = rowCells(r.startedAt, p, names);
+    return joinRow(partColumn ? [...cells, `${i + 1} of ${parts.length}`] : cells);
+  });
+}
+
+/**
+ * The whole history as CSV (header + a row per session, or per part of a
+ * mixed one, newest session first, CRLF lines), with the name columns when
+ * calls are named by rotation and the "Part" column when a session is mixed.
  */
 export function historyCsv(history: readonly SessionRecord[], names: CallNameOptions = {}): string {
+  const parts = csvUsesParts(history);
   const rows = [...history]
     .sort((a, b) => b.startedAt - a.startedAt)
-    .map((r) => sessionCsvRow(r, names));
-  return [historyCsvHeader(names).map(csvCell).join(','), ...rows].join('\r\n') + '\r\n';
+    .flatMap((r) => sessionCsvRows(r, names, parts));
+  return [historyCsvHeader(names, parts).map(csvCell).join(','), ...rows].join('\r\n') + '\r\n';
 }
 
 /**

@@ -2,15 +2,18 @@ import { SessionRecord } from '../history';
 import {
   HISTORY_CSV_HEADER,
   HISTORY_CSV_NAME_HEADER,
+  HISTORY_CSV_PART_HEADER,
   callCountsCell,
   csvCell,
   csvDateTime,
   csvNameLabel,
   csvUsesNames,
+  csvUsesParts,
   historyCsv,
   historyCsvHeader,
   historyShareTitle,
   sessionCsvRow,
+  sessionCsvRows,
 } from '../historyExport';
 import { CallNameOptions } from '../practice';
 import { DEFAULT_ROTATION_MAP } from '../rotations';
@@ -185,5 +188,112 @@ describe('rotation-name columns', () => {
     expect(lines[1].endsWith(',4: 2,Triple: 3; Quad: 2; 4: 3,4: 2')).toBe(true);
     expect(lines[2].split(',')).toHaveLength(13);
     expect(historyCsv([], ROTATIONS)).toBe(historyCsvHeader(ROTATIONS).join(',') + '\r\n');
+  });
+});
+
+describe('mixed sessions', () => {
+  /** 140 BPM hand-tuned for 2 tosses, then Quads 155 for 6; the record keeps the drill at Stop. */
+  const mixed = record({
+    parts: [
+      {
+        bpm: 140,
+        phraseLength: 16,
+        durationMs: 60_000,
+        tosses: 2,
+        drops: 1,
+        timesCalled: { '3': 2 },
+        timesDropped: { '3': 1 },
+      },
+      {
+        bpm: 155,
+        phraseLength: 16,
+        preset: 'Quads 155',
+        durationMs: 258_000,
+        tosses: 6,
+        drops: 1,
+        timesCalled: { '4': 3, '3.5': 2, '3': 1 },
+        timesDropped: { '4': 1 },
+      },
+    ],
+    timesDropped: { '4': 1, '3': 1 },
+  });
+
+  it('are spotted only when a session has two or more parts', () => {
+    expect(csvUsesParts([])).toBe(false);
+    expect(csvUsesParts([record()])).toBe(false);
+    expect(csvUsesParts([record({ parts: [] })])).toBe(false);
+    expect(csvUsesParts([record(), mixed])).toBe(true);
+    expect(historyCsvHeader({}, true)).toEqual([...HISTORY_CSV_HEADER, HISTORY_CSV_PART_HEADER]);
+    expect(historyCsvHeader(ROTATIONS, true).slice(-3)).toEqual([
+      ...HISTORY_CSV_NAME_HEADER,
+      'Part',
+    ]);
+  });
+
+  it('get one row per part in the order played, each with its own drill', () => {
+    expect(sessionCsvRows(mixed)).toEqual([
+      '2026-11-08,18:05,,140,16,1,2,1,50,3: 2,3: 1,1 of 2',
+      '2026-11-08,18:05,Quads 155,155,16,4.3,6,1,83,3: 1; 3&: 2; 4: 3,4: 1,2 of 2',
+    ]);
+  });
+
+  it('add up to the session in every column a coach would sum', () => {
+    const rows = sessionCsvRows(mixed).map((row) => row.split(','));
+    const sum = (col: number) => rows.reduce((t, cells) => t + Number(cells[col]), 0);
+    expect(sum(5)).toBeCloseTo(mixed.durationMs / 60_000, 1);
+    expect(sum(6)).toBe(mixed.tosses);
+    expect(sum(7)).toBe(mixed.drops);
+  });
+
+  it('leave Caught % empty for a part with no tosses', () => {
+    const idle = record({
+      tosses: 2,
+      drops: 0,
+      timesCalled: { '3': 2 },
+      timesDropped: {},
+      parts: [
+        {
+          bpm: 140,
+          phraseLength: 16,
+          durationMs: 6_000,
+          tosses: 0,
+          drops: 0,
+          timesCalled: {},
+          timesDropped: {},
+        },
+        {
+          bpm: 155,
+          phraseLength: 16,
+          durationMs: 60_000,
+          tosses: 2,
+          drops: 0,
+          timesCalled: { '3': 2 },
+          timesDropped: {},
+        },
+      ],
+    });
+    expect(sessionCsvRows(idle)[0]).toBe('2026-11-08,18:05,,140,16,0.1,0,0,,,,1 of 2');
+  });
+
+  it('add the Part column to the whole export, empty for one-drill sessions', () => {
+    const lines = historyCsv([record({ startedAt: AT - 86_400_000 }), mixed]).split('\r\n');
+    expect(lines[0].endsWith(',Drops by call,Part')).toBe(true);
+    expect(lines[1].endsWith(',1 of 2')).toBe(true);
+    expect(lines[2].endsWith(',2 of 2')).toBe(true);
+    expect(lines[3].startsWith('2026-11-07,')).toBe(true);
+    expect(lines[3].endsWith(',4: 2,')).toBe(true);
+    expect(lines[3].split(',')).toHaveLength(HISTORY_CSV_HEADER.length + 1);
+    expect(lines).toHaveLength(5);
+  });
+
+  it('keep the name columns before Part when calls are said by rotation', () => {
+    const [first] = sessionCsvRows(mixed, ROTATIONS);
+    expect(first.endsWith(',3: 2,3: 1,Triple: 2,Triple: 1,1 of 2')).toBe(true);
+  });
+
+  it('leave an export without mixed sessions exactly as before', () => {
+    const csv = historyCsv([record()]);
+    expect(csv.split('\r\n')[0]).not.toContain('Part');
+    expect(sessionCsvRows(record())).toEqual([sessionCsvRow(record())]);
   });
 });
