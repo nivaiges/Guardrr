@@ -1069,6 +1069,23 @@ async function main() {
         .isVisible()
         .catch(() => false),
     );
+    // Share (no filter): the mixed session is two CSV rows, one per drill, numbered in "Part".
+    const [partsDownload] = await Promise.all([
+      livePage.waitForEvent('download', { timeout: 5000 }),
+      livePage.getByTestId('history-share').click(),
+    ]);
+    const partsCsv = fs.readFileSync(await partsDownload.path(), 'utf8').split('\r\n');
+    const partRows = partsCsv.filter((row) => / of 2$/.test(row));
+    check(
+      'the shared CSV has a row per drill of the mixed session ("1 of 2", "2 of 2")',
+      partsCsv[0].endsWith(',Part') &&
+        partRows.length === 2 &&
+        /,Standard 16,\d+,16,[\d.]+,1,/.test(partRows[0]) &&
+        partRows[0].endsWith(',1 of 2') &&
+        /,,120,8,/.test(partRows[1]) &&
+        partRows[1].endsWith(',2 of 2'),
+      `${partsCsv[0]} | ${partRows.join(' | ')}`,
+    );
     await livePage.getByTestId('history-filter-preset:Standard 16').click();
     check(
       'the Standard 16 filter keeps only that drill’s toss',
