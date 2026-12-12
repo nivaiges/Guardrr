@@ -1,5 +1,55 @@
 # Changelog
 
+## 2026-12-12
+
+### Added
+
+- **Shared History has one row per drill** (roadmap: "consider one row per part"). A session
+  that changed tempo, phrase length or preset part-way used to be one CSV row labelled with the
+  drill at Stop, so tosses thrown at 140 BPM were filed under 155. Now each drill is its own row
+  (same date and time, in the order played) with that drill's preset, BPM, counts, minutes,
+  tosses, drops and calls, and a last **Part** column reads "1 of 2", "2 of 2". The rows add up
+  to the session's totals, so summing a column in a spreadsheet still gives the right numbers.
+  A filtered Share follows the same rule for the parts it keeps.
+- **Calls in Italian and Portuguese.** Settings → Voice → Calls in now offers **Italiano** and
+  **Português** after Nederlands. Italian: "cinque", "tre e", "ventuno", "ventitré", count-off
+  "cinque sei, cinque sei sette otto", "pronti, e". Portuguese: "cinco", "dois e", "dezesseis",
+  "vinte e um", "prontos, e". Voice labels name Italy, Portugal and Brazil; the spoken-call
+  warning counts the final e these languages say ("sette", "sete" are two syllables).
+- Engine: `sessionCsvRows`, `csvUsesParts`, `HISTORY_CSV_PART_HEADER`; `historyCsvHeader` takes a
+  `parts` flag. `CallLanguage` gains `it` and `pt`.
+- Smoke test: after the live phrase change, Share downloads a CSV with a Part column and two rows
+  for that session ("Standard 16 … 1 of 2", "120 BPM · 8 … 2 of 2") — 156 checks. Screenshots
+  45–47 and 58 refreshed (the "Calls in" chips now wrap onto three rows). 8 new unit tests
+  (962 total).
+
+### Decisions
+
+- **The Part column appears only when the export has a mixed session**, and goes last (after the
+  rotation-name columns), so a coach's sheet built on the existing columns keeps working.
+  One-drill sessions in the same export leave it empty.
+- **No session-total row next to the part rows**: it would double-count tosses for anyone
+  summing a column. The History card still shows the totals.
+- **Caught % is empty for a part with no tosses** (e.g. the tempo was changed again before the
+  first release) rather than 0% or an error.
+- **Portuguese uses the Brazilian forms** ("dezesseis", "dezenove", "catorze") and a pt-BR voice
+  unless the phone is set to another Portuguese: Brazil's marching bands are where most
+  Portuguese-speaking guards are, and calls past 15 are rare. A Portugal phone gets a pt-PT
+  voice reading the same words.
+- **The "and" is "e" in both languages** ("uno e due e", "um e dois e"), as musicians count.
+- Japanese stays on the list for later: guards there mostly count in English, and the number
+  words need more care (on'yomi vs. kun'yomi, "shi"/"yon").
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Share History after a session where you changed the tempo mid-practice; open the CSV in a
+  spreadsheet: two rows for that session, each with its own BPM, and "1 of 2" / "2 of 2" at the
+  end.
+- Settings → Voice → Calls in → Italiano → Test voice should say "cinque"; Português should say
+  "cinco" with a Brazilian voice (or the phone's own Portuguese). Can't be heard here (no real
+  TTS in this environment).
+
 ## 2026-12-11
 
 ### Added

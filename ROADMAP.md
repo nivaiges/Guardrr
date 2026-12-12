@@ -195,8 +195,12 @@
 - [ ] Calls in other languages on device: check each phone's Spanish/French/German/Dutch voices
       say "dos y", "quatre et", "drei und", "twee en" clearly at 155 BPM, and whether guards that
       count in those languages say the "and" at all (or "y" vs. "e" in Portuguese, if asked).
-- [ ] More call languages if guards ask (Italian, Portuguese, Japanese); rotation names in the
-      language ("doble", "triple") if guards use them.
+- [x] Calls in Italian and Portuguese — Settings → Voice → Calls in → **Italiano** ("tre e",
+      "ventitré") or **Português** (Brazilian forms, "dois e", "vinte e um"; pt-BR voice by default).
+- [ ] Calls in Italian / Portuguese on device: check the voices say "tre e" / "dois e" cleanly at
+      155 BPM, and whether guards in Portugal want the European forms ("dezasseis").
+- [ ] More call languages if guards ask (Japanese); rotation names in the language ("doble",
+      "triple") if guards use them.
 - [x] History: delete one session / clear all (Edit → Delete per session, "Clear all history" with an inline confirm; Undo after every delete).
 - [x] History: catch-rate trend per call over time — bars for each call dropped most, last 10 sessions,
       "67% → 90% ↑ better"; follows the History filter.
@@ -230,8 +234,11 @@
 - [x] History: a session whose tempo, phrase length or preset changed mid-practice keeps each
       drill as a part (up to 12); rows read "140 BPM → Quads 155", and the preset/tempo filters,
       trend, call detail and Share count only the matching part.
-- [ ] History parts: an unfiltered Share has one CSV row per session (labelled with the drill at
-      Stop); consider one row per part if a coach asks.
+- [x] History parts: Share writes one CSV row per drill of a mixed session (same date and time,
+      that drill's BPM, preset and counts, "1 of 2" in a last **Part** column); exports without a
+      mixed session are unchanged.
+- [ ] History share: check with a coach whether the Part rows are easy to pivot, or whether a
+      session-total row should be kept as well.
 - [x] History parts: Edit → Delete under a filter deletes only the part the row shows ("Deleted
       Quads 155 · 155 BPM from Today …", Undo); the rest of the session stays, and a late re-save
       (a Drop after Stop) stays without the deleted part.

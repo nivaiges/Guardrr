@@ -38,7 +38,9 @@ or clear the whole history (it asks first); every delete can be undone right aft
 that changed drills part-way (the tempo nudged up, a live change, Resume with other settings)
 keeps each drill separately: its row reads "140 BPM → Quads 155", and the preset and tempo
 filters count only the matching drill's tosses, so a warm-up doesn't muddle the catch rate.
-Deleting such a row under a filter takes out only the part it shows.
+Deleting such a row under a filter takes out only the part it shows, and **Share** sends it as
+one CSV row per drill (numbered "1 of 2", "2 of 2" in a **Part** column), so every toss sits
+next to the tempo it was thrown at and the rows still add up to the session.
 
 **Presets** set up a whole drill in one tap: _Standard 16_, _Quick 8_, _Singles & doubles_
 (short tosses with "and" catches), _Big tosses_ (5–8, called 8 counts early) and _Slow 32_. Set
@@ -74,8 +76,8 @@ Below that you can fine-tune:
   the number**, which taps out the call itself (a 5 is five taps; "3&" is three taps and a
   lighter one), or **Taps in fours**, which splits long calls into groups (a 7 is four taps, a
   pause, then three). A **Feel a 5** button plays the buzz on the phone without practicing; tap a call under **Call to feel** to try that one instead.
-- **Calls in** — English (default), Español, Français, Deutsch or Nederlands: the call ("cinco",
-  "dos y") and the count-off are said in that language by one of its voices. Rotation names and
+- **Calls in** — English (default), Español, Français, Deutsch, Nederlands, Italiano or
+  Português: the call ("cinco", "dos y", "tre e") and the count-off are said in that language by one of its voices. Rotation names and
   your own count-off words are said as written.
 - **Voice** — which of the phone's voices (in the calls' language) speaks the call (tap one to hear it; Apple's
   singing/whispering novelty voices sit behind one row, and a long list can be searched), how fast
@@ -244,7 +246,7 @@ without a phone (`scripts/morning-check.sh`):
 3. Builds the **web** version and runs `e2e/smoke.js` in headless Chromium: presses Start and
    practices for ~7 seconds, checking the tempo and drift of the clicks, the count-in, when the
    call is spoken and when the release lands, Drop / Undo drop, Stop, that settings and the session history
-   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), a live phrase change saved as two parts in History, and that nothing logs an error. Clicks and speech are recorded, not
+   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), a live phrase change saved as two parts in History (and shared as two CSV rows), and that nothing logs an error. Clicks and speech are recorded, not
    played.
 
 It runs in two places: the **Morning check** GitHub workflow (summary, screenshots and logs on
