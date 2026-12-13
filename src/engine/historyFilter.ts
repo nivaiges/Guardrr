@@ -178,67 +178,124 @@ export function parseHistoryFilterKey(raw: unknown): HistoryFilterKey {
 
 export const ALL_TEMPOS = 'all';
 
-/** The tempo filter key a session belongs to: "tempo:155/16". */
+/**
+ * Tempos of one phrase length this close together share a chip: a chip
+ * spans at most this many BPM above its slowest tempo ("150–154 BPM").
+ * Nudging the tempo a step or two (or tap tempo landing on 153, then 155)
+ * is the same drill, and one chip per step cluttered the row.
+ */
+export const TEMPO_GROUP_SPAN_BPM = 4;
+
+/** The tempo filter key a session belongs to on its own: "tempo:155/16". */
 export function sessionTempoKey(
   record: Pick<SessionRecord, 'bpm' | 'phraseLength'>,
 ): HistoryFilterKey {
   return `tempo:${record.bpm}/${record.phraseLength}`;
 }
 
-function parseTempoKey(key: string): { bpm: number; phraseLength: number } | null {
-  const m = /^tempo:(\d{1,3})\/(\d{1,3})$/.exec(key);
-  if (!m) return null;
-  const bpm = Number(m[1]);
-  const phraseLength = Number(m[2]);
-  return bpm > 0 && phraseLength > 0 ? { bpm, phraseLength } : null;
+/** A tempo range of one phrase length: a single tempo when lo === hi. */
+interface TempoRange {
+  lo: number;
+  hi: number;
+  phraseLength: number;
 }
+
+/** The key of a tempo range: "tempo:155/16", or "tempo:150-154/16" for a group. */
+function tempoRangeKey({ lo, hi, phraseLength }: TempoRange): HistoryFilterKey {
+  return lo === hi ? `tempo:${lo}/${phraseLength}` : `tempo:${lo}-${hi}/${phraseLength}`;
+}
+
+function parseTempoKey(key: string): TempoRange | null {
+  const m = /^tempo:(\d{1,3})(?:-(\d{1,3}))?\/(\d{1,3})$/.exec(key);
+  if (!m) return null;
+  const lo = Number(m[1]);
+  const hi = m[2] === undefined ? lo : Number(m[2]);
+  const phraseLength = Number(m[3]);
+  return lo > 0 && hi >= lo && phraseLength > 0 ? { lo, hi, phraseLength } : null;
+}
+
+const inRange = (r: TempoRange, d: Pick<Drill, 'bpm' | 'phraseLength'>) =>
+  d.phraseLength === r.phraseLength && d.bpm >= r.lo && d.bpm <= r.hi;
+
+/** "155", or "150–154" for a group. */
+const bpmText = ({ lo, hi }: TempoRange) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
 
 /**
  * "155 BPM", or "155 BPM · 8" when the sessions use more than one phrase
  * length (so two chips never read the same).
  */
-function tempoLabel(bpm: number, phraseLength: number, showPhrase: boolean): string {
-  return showPhrase ? `${bpm} BPM · ${phraseLength}` : `${bpm} BPM`;
+function tempoLabel(range: TempoRange, showPhrase: boolean): string {
+  const bpm = `${bpmText(range)} BPM`;
+  return showPhrase ? `${bpm} · ${range.phraseLength}` : bpm;
+}
+
+/**
+ * The tempo groups in some sessions, slowest first (same tempo: shorter
+ * phrase first). Per phrase length, tempos are grouped from the slowest up:
+ * a group takes every tempo within TEMPO_GROUP_SPAN_BPM of its first, and
+ * is labelled by the tempos actually played (150 and 153 → "150–153").
+ */
+function tempoGroups(history: readonly SessionRecord[]): TempoRange[] {
+  const byPhrase = new Map<number, Set<number>>();
+  for (const r of history) {
+    for (const d of sessionDrills(r)) {
+      const bpms = byPhrase.get(d.phraseLength) ?? new Set<number>();
+      bpms.add(d.bpm);
+      byPhrase.set(d.phraseLength, bpms);
+    }
+  }
+  const groups: TempoRange[] = [];
+  for (const [phraseLength, bpms] of byPhrase) {
+    let group: TempoRange | null = null;
+    for (const bpm of [...bpms].sort((a, b) => a - b)) {
+      if (group && bpm - group.lo <= TEMPO_GROUP_SPAN_BPM) {
+        group.hi = bpm;
+      } else {
+        group = { lo: bpm, hi: bpm, phraseLength };
+        groups.push(group);
+      }
+    }
+  }
+  return groups.sort((a, b) => a.lo - b.lo || a.phraseLength - b.phraseLength);
 }
 
 /**
  * The tempo filters worth offering for some sessions: "All tempos", then
- * each tempo (slowest first; same tempo: shorter phrase first). Empty when
- * the sessions share one tempo and phrase length.
+ * each tempo or group of close tempos (slowest first; same tempo: shorter
+ * phrase first). Empty when the sessions fall in one group.
  */
 export function tempoFilters(history: readonly SessionRecord[]): HistoryFilter[] {
-  const groups = new Map<
-    HistoryFilterKey,
-    { bpm: number; phraseLength: number; n: number; last: SessionRecord }
-  >();
-  for (const r of history) {
-    for (const d of sessionDrills(r)) {
-      const key = sessionTempoKey(d);
-      const g = groups.get(key);
-      if (g?.last === r) continue;
-      if (g) Object.assign(g, { n: g.n + 1, last: r });
-      else groups.set(key, { bpm: d.bpm, phraseLength: d.phraseLength, n: 1, last: r });
-    }
-  }
-  if (groups.size < 2) return [];
-  const showPhrase = new Set([...groups.values()].map((g) => g.phraseLength)).size > 1;
-  const tempos = [...groups.entries()]
-    .sort(([, a], [, b]) => a.bpm - b.bpm || a.phraseLength - b.phraseLength)
-    .map(([key, g]) => ({
-      key,
-      label: tempoLabel(g.bpm, g.phraseLength, showPhrase),
-      sessions: g.n,
-    }));
+  const groups = tempoGroups(history);
+  if (groups.length < 2) return [];
+  const showPhrase = new Set(groups.map((g) => g.phraseLength)).size > 1;
+  const tempos = groups.map((g) => ({
+    key: tempoRangeKey(g),
+    label: tempoLabel(g, showPhrase),
+    sessions: history.filter((r) => sessionDrills(r).some((d) => inRange(g, d))).length,
+  }));
   return [{ key: ALL_TEMPOS, label: 'All tempos', sessions: history.length }, ...tempos];
 }
 
-/** The selected tempo key if some of these sessions match it, else "All tempos". */
+/**
+ * The tempo filter on offer that a key stands for: the key itself, or —
+ * when the groups have moved (a session saved at 152 joined 150 and 155
+ * into "150–154", or deleting one split a group) — the first group of the
+ * same phrase length that overlaps it. "All tempos" when none does, or the
+ * sessions fall in one group.
+ */
 export function resolveTempoFilter(
   history: readonly SessionRecord[],
   key: HistoryFilterKey,
 ): HistoryFilterKey {
   if (key === ALL_TEMPOS) return key;
-  return tempoFilters(history).some((f) => f.key === key) ? key : ALL_TEMPOS;
+  const wanted = parseTempoKey(key);
+  if (!wanted) return ALL_TEMPOS;
+  const groups = tempoGroups(history);
+  if (groups.length < 2) return ALL_TEMPOS;
+  const match = groups.find(
+    (g) => g.phraseLength === wanted.phraseLength && g.lo <= wanted.hi && g.hi >= wanted.lo,
+  );
+  return match ? tempoRangeKey(match) : ALL_TEMPOS;
 }
 
 /** The sessions a tempo key keeps (order unchanged); unknown keys keep everything. */
@@ -246,19 +303,22 @@ export function filterByTempo(
   history: readonly SessionRecord[],
   key: HistoryFilterKey,
 ): SessionRecord[] {
-  const resolved = resolveTempoFilter(history, key);
-  if (resolved === ALL_TEMPOS) return [...history];
-  return narrowAll(history, sessionTempoKey, resolved);
+  const range = parseTempoKey(resolveTempoFilter(history, key));
+  if (!range) return [...history];
+  return history
+    .map((r) => narrowSession(r, (d) => inRange(range, d)))
+    .filter((r): r is SessionRecord => r !== null);
 }
 
 /**
- * The label of a tempo key ("120 BPM · 16 counts"), or null for "All
- * tempos". Spelled out in full: it names a shared CSV or a screen-reader
- * summary, where there are no other chips to compare with.
+ * The label of a tempo key ("120 BPM · 16 counts", "150–154 BPM · 16
+ * counts"), or null for "All tempos". Spelled out in full: it names a
+ * shared CSV or a screen-reader summary, where there are no other chips to
+ * compare with.
  */
 export function tempoFilterLabel(key: HistoryFilterKey): string | null {
   const t = parseTempoKey(key);
-  return t ? `${t.bpm} BPM · ${t.phraseLength} counts` : null;
+  return t ? `${bpmText(t)} BPM · ${t.phraseLength} counts` : null;
 }
 
 /** Both filters' labels joined ("Quads 155 · 155 BPM · 16 counts"), or null when neither is set. */
