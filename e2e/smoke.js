@@ -1130,6 +1130,12 @@ async function main() {
       restored?.parts?.length === 2 && restored.tosses === liveSaved?.tosses,
       JSON.stringify(restored?.parts?.map((p) => [p.phraseLength, p.tosses])),
     );
+    // Under the filter there's one red link: "Clear all history" waits for the filter to come off.
+    check(
+      'under a filter "Clear all history" gives way to a hint',
+      !(await livePage.getByTestId('history-clear').isVisible()) &&
+        (await livePage.getByTestId('history-clear-hint').isVisible()),
+    );
     // "Delete these 1" under the same filter does the same, after asking.
     await livePage.getByTestId('history-delete-shown').click();
     const shownNote = (await livePage.getByTestId('history-delete-shown-note').textContent()) ?? '';

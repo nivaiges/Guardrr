@@ -195,18 +195,25 @@ describe('SessionHistoryCard', () => {
     await fireEvent.press(screen.getByTestId('history-edit'));
     // Unfiltered there is only "Clear all history".
     expect(screen.queryByTestId('history-delete-shown')).toBeNull();
+    expect(screen.queryByTestId('history-clear-hint')).toBeNull();
     await fireEvent.press(screen.getByTestId('history-filter-preset:Quads 155'));
     expect(screen.getByText('Delete these 3')).toBeTruthy();
+    // One red link under a filter: "Clear all history" waits for All.
+    expect(screen.queryByTestId('history-clear')).toBeNull();
+    expect(screen.getByTestId('history-clear-hint')).toHaveTextContent(
+      'To clear all history, take the filter off.',
+    );
     await fireEvent.press(screen.getByTestId('history-delete-shown'));
     expect(screen.getByText('Delete the 3 sessions shown?')).toBeTruthy();
     expect(screen.getByTestId('history-delete-shown-note')).toHaveTextContent(
       'Quads 155 — mixed sessions keep their other parts.',
     );
-    // Only one confirm at a time.
+    // Only one confirm at a time, and no hint beside it.
     expect(screen.queryByTestId('history-clear')).toBeNull();
+    expect(screen.queryByTestId('history-clear-hint')).toBeNull();
     await fireEvent.press(screen.getByTestId('history-delete-shown-cancel'));
     expect(screen.queryByText('Delete the 3 sessions shown?')).toBeNull();
-    expect(screen.getByTestId('history-clear')).toBeTruthy();
+    expect(screen.getByTestId('history-clear-hint')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('history-delete-shown'));
     await fireEvent.press(screen.getByTestId('history-delete-shown-confirm'));
@@ -219,6 +226,22 @@ describe('SessionHistoryCard', () => {
     expect(screen.getByLabelText(/^3 sessions, 16 tosses, 81% caught/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('history-filter-all'));
     expect(screen.getByLabelText(/^4 sessions, 24 tosses, 83% caught/)).toBeTruthy();
+    // Back on All, "Clear all history" is back.
+    expect(screen.getByTestId('history-clear')).toBeTruthy();
+    expect(screen.queryByTestId('history-clear-hint')).toBeNull();
+  });
+
+  it('keeps an open "Delete all" question when a filter is chosen under it', async () => {
+    await render(<Harness />);
+    await fireEvent.press(screen.getByTestId('history-edit'));
+    await fireEvent.press(screen.getByTestId('history-clear'));
+    await fireEvent.press(screen.getByTestId('history-filter-preset:Quads 155'));
+    expect(screen.getByText('Delete all 3 sessions?')).toBeTruthy();
+    expect(screen.queryByTestId('history-delete-shown')).toBeNull();
+    expect(screen.queryByTestId('history-clear-hint')).toBeNull();
+    await fireEvent.press(screen.getByTestId('history-clear-cancel'));
+    expect(screen.getByTestId('history-delete-shown')).toBeTruthy();
+    expect(screen.getByTestId('history-clear-hint')).toBeTruthy();
   });
 
   it('hides "Delete these N" when the filter shows every session whole', async () => {

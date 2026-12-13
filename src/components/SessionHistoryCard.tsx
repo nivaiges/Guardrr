@@ -150,7 +150,8 @@ function FilterChips({
  * All-time totals, the calls dropped most and the latest sessions; chips
  * above them narrow everything (and Share) to one preset and/or tempo. "Edit"
  * shows a Delete button per session and "Clear all history" (which asks
- * first); every delete can be undone until the next one or "Done".
+ * first) — or, under a filter that hides something, "Delete these N" in its
+ * place; every delete can be undone until the next one or "Done".
  */
 export function SessionHistoryCard({
   history,
@@ -583,7 +584,14 @@ export function SessionHistoryCard({
             )
           ) : null}
 
-          {editing && onClear && confirming !== 'shown' ? (
+          {editing && onClear && canDeleteShown && confirming === null ? (
+            // Under a filter, one red link: "Clear all history" waits for the filter to come off.
+            <Text style={styles.clearHint} testID="history-clear-hint">
+              To clear all history, take the filter off.
+            </Text>
+          ) : null}
+
+          {editing && onClear && (!canDeleteShown || confirming === 'all') ? (
             confirming === 'all' ? (
               <View style={styles.confirm}>
                 <Text style={styles.confirmText}>
@@ -772,6 +780,7 @@ const getStyles = themed((t: Theme) =>
     legend: { flexDirection: 'row', gap: 8, marginTop: 12 },
     legendText: { fontSize: 12, color: t.textMuted },
     partNote: { fontSize: 13, color: t.textMuted, marginTop: 10 },
+    clearHint: { fontSize: 13, color: t.textMuted, textAlign: 'center', marginTop: 10 },
     more: {
       marginTop: 10,
       alignSelf: 'center',
