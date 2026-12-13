@@ -758,6 +758,36 @@ async function main() {
     await filterChip('all').click();
     await tempoChip('all').click();
 
+    // 5d1a. Close tempos share a chip: a session nudged to 102 BPM joins the 100 BPM one.
+    await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('guardrr.history'));
+      const slow = stored.sessions.find((r) => r.bpm === 100);
+      stored.sessions.push({ ...slow, startedAt: slow.startedAt - 86_400_000, bpm: 102 });
+      localStorage.setItem('guardrr.history', JSON.stringify(stored));
+    });
+    await page.reload();
+    await page.getByRole('button', { name: 'Start practice' }).waitFor();
+    const groupChip = tempoChip('tempo:100-102/8');
+    const groupLabel = (await groupChip.textContent().catch(() => '')) ?? '';
+    check(
+      'tempos a few BPM apart share one chip ("100–102 BPM")',
+      /^100–102 BPM · 8/.test(groupLabel) && !(await tempoChip('tempo:100/8').isVisible()),
+      groupLabel,
+    );
+    await groupChip.click();
+    check(
+      'the grouped chip shows both sessions',
+      await page.getByText(/^2 sessions · 6 tosses/).isVisible(),
+    );
+    await tempoChip('all').click();
+    await page.evaluate(() => {
+      const stored = JSON.parse(localStorage.getItem('guardrr.history'));
+      stored.sessions = stored.sessions.filter((r) => r.bpm !== 102);
+      localStorage.setItem('guardrr.history', JSON.stringify(stored));
+    });
+    await page.reload();
+    await page.getByRole('button', { name: 'Start practice' }).waitFor();
+
     // 5d1b. Tapping a call under "Dropped most" lists its sessions, even without a trend yet.
     const droppedOnce = await page.evaluate(() => {
       const stored = JSON.parse(localStorage.getItem('guardrr.history'));
