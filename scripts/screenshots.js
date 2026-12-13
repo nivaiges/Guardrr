@@ -210,6 +210,42 @@ function mixedHistory(now) {
   return JSON.stringify({ version: 1, sessions: [mixed, older] });
 }
 
+/**
+ * Sessions nudged a BPM or two around 155 (one of them mid-practice), plus a
+ * 140 BPM warm-up and a 120 BPM run: the close tempos share one chip.
+ */
+function nudgedHistory(now) {
+  const hour = 3_600_000;
+  const drill = (bpm, tosses, drops) => ({
+    bpm,
+    phraseLength: 16,
+    durationMs: tosses * 6_200,
+    tosses,
+    drops,
+    timesCalled: { 3: Math.ceil(tosses / 2), 4: Math.floor(tosses / 2) },
+    timesDropped: drops ? { 4: drops } : {},
+  });
+  const parts = [drill(153, 8, 1), drill(155, 12, 2)];
+  const nudged = {
+    ...drill(155, 20, 3),
+    startedAt: now - hour,
+    durationMs: parts.reduce((n, p) => n + p.durationMs, 0),
+    timesCalled: { 3: 10, 4: 10 },
+    timesDropped: { 4: 3 },
+    parts,
+  };
+  return JSON.stringify({
+    version: 1,
+    sessions: [
+      nudged,
+      { ...drill(152, 16, 4), startedAt: now - 26 * hour },
+      { ...drill(140, 20, 1), startedAt: now - 27 * hour },
+      { ...drill(155, 18, 2), startedAt: now - 50 * hour },
+      { ...drill(120, 24, 0), startedAt: now - 74 * hour },
+    ],
+  });
+}
+
 async function main() {
   const webDir = path.resolve(process.argv[2] || 'dist');
   const outDir = path.resolve(process.argv[3] || 'docs/screenshots');
@@ -737,6 +773,18 @@ async function main() {
     await warmUps.page.waitForTimeout(300);
     await shot(warmUpsCard, '57-history-shown-deleted');
     await warmUps.context.close();
+
+    // Close tempos share a chip ("152–155 BPM"); under it, Edit has one red link.
+    const nudged = await open('light', { history: nudgedHistory(Date.now()) });
+    await nudged.page.getByTestId('go-to-settings').click();
+    await nudged.page.waitForTimeout(600);
+    const nudgedCard = exact(nudged.page, 'History').locator('xpath=../..');
+    await nudged.page.getByTestId('history-tempo-tempo:152-155/16').click();
+    await nudged.page.getByTestId('history-edit').click();
+    await scrollTo(exact(nudged.page, 'History'));
+    await nudged.page.waitForTimeout(200);
+    await shot(nudgedCard, '59-history-tempo-group');
+    await nudged.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {

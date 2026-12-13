@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-13
+
+### Added
+
+- **Close tempos share one History chip** (roadmap: "maybe group tempos within a few BPM").
+  Tempos of the same phrase length within 4 BPM of a chip's slowest tempo are one chip, labelled
+  by the tempos actually played: "152–155 BPM", "120–121 BPM". Nudging the tempo a step at a
+  time, or tap tempo landing on 153 one day and 155 the next, no longer adds a chip per step, and
+  a session nudged mid-practice (153 → 155) stays whole under its chip instead of being split
+  into parts. Share and the confirm questions name the range ("152–155 BPM · 16 counts").
+- **One red link under a filter** (roadmap: "maybe 'Clear all' should hide while a filter is
+  on"). While a filter hides sessions, Edit shows only **Delete these N**; where "Clear all
+  history" was, a grey line reads "To clear all history, take the filter off." Back on All, Clear
+  all returns.
+- Engine: `TEMPO_GROUP_SPAN_BPM`; tempo keys may be ranges (`tempo:150-154/16`), and
+  `resolveTempoFilter` maps a saved key to the group that now overlaps it.
+- Smoke test: a 102 BPM session joins the 100 BPM one in a "100–102 BPM · 8" chip that shows
+  both; under a filter Clear all gives way to the hint (159 checks). Screenshot
+  `59-history-tempo-group`; 54 and 56 refreshed. 11 new unit and component tests (973 total).
+
+### Decisions
+
+- **Groups are built from the slowest tempo up and span at most 4 BPM** (150–154; 155 starts the
+  next chip). A chain rule ("each within 2 of the next") could swallow 140 to 160 one step at a
+  time; a fixed span can't. 4 BPM covers tap-tempo jitter and a ±1/±2 nudge while keeping a
+  deliberate step of 5 (the stepper's big step) apart.
+- **Phrase lengths are never grouped**: 155 · 8 and 154 · 16 are different drills.
+- **A saved filter follows its tempo**: a filter saved as "155 BPM" becomes "153–155 BPM" once a
+  153 session joins it, and a range shrinks back when sessions are deleted, instead of falling
+  back to All tempos.
+- **Clear all hides rather than asks twice**: under a filter, "Clear all history" deleting
+  sessions the screen doesn't show was the confusing part. It's one tap on All away. An open
+  "Delete all N?" question stays if a chip is tapped under it.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Practice twice at tempos a couple of BPM apart (e.g. 153 and 155) and once at 140: History's
+  tempo chips read "140 BPM" and "153–155 BPM".
+- Pick a chip and tap Edit: "Delete these N" and the grey "take the filter off" line; tap All
+  and "Clear all history" is back.
+
 ## 2026-12-12
 
 ### Added

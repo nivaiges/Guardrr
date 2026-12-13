@@ -38,6 +38,9 @@ or clear the whole history (it asks first); every delete can be undone right aft
 that changed drills part-way (the tempo nudged up, a live change, Resume with other settings)
 keeps each drill separately: its row reads "140 BPM → Quads 155", and the preset and tempo
 filters count only the matching drill's tosses, so a warm-up doesn't muddle the catch rate.
+Tempos a few BPM apart share one chip ("152–155 BPM"), so nudging the tempo or tap tempo landing
+a beat off doesn't split one drill across chips. Under a filter, Edit offers **Delete these N**
+for just the sessions shown (Clear all waits until the filter is off).
 Deleting such a row under a filter takes out only the part it shows, and **Share** sends it as
 one CSV row per drill (numbered "1 of 2", "2 of 2" in a **Part** column), so every toss sits
 next to the tempo it was thrown at and the rows still add up to the session.
@@ -203,6 +206,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | Edit at 140 BPM → Delete these 2                                                                                                                                                              | After deleting them                                                                                                                                       |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Under the 140 BPM chip: "Delete the 2 sessions shown? 140 BPM · 16 counts — mixed sessions keep their other parts." with Cancel and Delete 2](docs/screenshots/56-history-delete-shown.png) | ![Undo bar "Deleted 2 sessions (140 BPM · 16 counts)"; only the Quads 155 part of today's session is left](docs/screenshots/57-history-shown-deleted.png) |
+
+| Close tempos share a chip                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Chips 120 BPM, 140 BPM and 152–155 BPM (3 sessions, one nudged 153 → 155); Edit shows "Delete these 3" and "To clear all history, take the filter off."](docs/screenshots/59-history-tempo-group.png) |
 
 ## Tech
 

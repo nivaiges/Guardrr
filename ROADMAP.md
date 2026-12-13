@@ -247,10 +247,14 @@
 - [x] History: under a filter, Edit offers **Delete these N** beside "Clear all history" — asks
       first ("Delete the 2 sessions shown? 140 BPM · 16 counts — mixed sessions keep their other
       parts."), deletes the shown sessions and only the shown part of a mixed one, one Undo.
-- [ ] Delete these N on device: check two red links ("Delete these N", "Clear all history") under
-      a filter aren't confused; maybe "Clear all" should hide while a filter is on.
-- [ ] History parts: check on device whether nudging the tempo a few BPM at a time (one part per
-      step) reads as clutter in the tempo chips; maybe group tempos within a few BPM.
+- [x] Delete these N: two red links under a filter ("Delete these N", "Clear all history") could
+      be confused — under a filter only "Delete these N" shows, with "To clear all history, take
+      the filter off." in place of Clear all.
+- [x] History parts: nudging the tempo a few BPM at a time added a chip per step — tempos of one
+      phrase length within 4 BPM of a chip's slowest share it ("152–155 BPM"), and a session
+      nudged inside that span stays whole under its chip; a saved filter follows its tempo.
+- [ ] Tempo groups on device: check 4 BPM is the right span (tap tempo jitter vs. a real step
+      from 150 to 155 that a performer wants kept apart).
 - [x] Live changes: choose a voice while practicing — the list stays open during practice and
       picks without a sample; the next call is spoken with the new voice.
 - [x] Live changes: optional "apply now" — **Start changes now** under the live note restarts the
