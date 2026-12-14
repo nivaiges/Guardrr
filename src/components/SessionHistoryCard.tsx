@@ -383,6 +383,15 @@ export function SessionHistoryCard({
             {summary.tosses === 1 ? 'toss' : 'tosses'}
             {summary.drops ? ` · ${summary.caught} caught` : ''} · {summary.totalDuration}
           </Text>
+          {summary.bestStreak ? (
+            <Text
+              style={styles.bestStreak}
+              testID="history-best-streak"
+              accessibilityLabel={`Best streak: ${summary.bestStreak.streak} caught in a row, ${summary.bestStreak.date}`}
+            >
+              Best streak: {summary.bestStreak.streak} in a row · {summary.bestStreak.date}
+            </Text>
+          ) : null}
           {summary.hardest.length > 0 ? (
             <Text style={styles.hardest}>
               Dropped most:{' '}
@@ -677,6 +686,7 @@ const getStyles = themed((t: Theme) =>
     filterTextChecked: { color: t.onPrimary },
     filterCount: { fontWeight: '400', fontVariant: ['tabular-nums'] },
     hardest: { fontSize: 14, color: t.textMuted, marginTop: 4 },
+    bestStreak: { fontSize: 14, color: t.textMuted, marginTop: 4 },
     hardestCall: { fontWeight: '700', color: t.dangerText, textDecorationLine: 'underline' },
     hardestCallOpen: { backgroundColor: t.control },
     trends: { marginTop: 10, gap: 6 },

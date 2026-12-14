@@ -9,6 +9,8 @@ import {
   callDetail,
   mostCalledLabel,
   mostCalledSpoken,
+  streakLabel,
+  streakSpoken,
   summarizeStats,
 } from '../engine';
 import { CallDetailPanel } from './CallDetailPanel';
@@ -64,6 +66,7 @@ export function SessionStatsCard({ stats, running, names, history, nowMs }: Sess
   // Rotation names ("Triple") need a wider label column than counts ("4 and"),
   // and "called most" shows one name ("Double +1") so its column doesn't wrap.
   const named = summary.tally.some((t) => t.label.length > 5);
+  const streak = streakLabel(summary);
 
   return (
     <View style={styles.card}>
@@ -80,6 +83,15 @@ export function SessionStatsCard({ stats, running, names, history, nowMs }: Sess
           label="called most"
         />
       </View>
+      {streak ? (
+        <Text
+          style={styles.streak}
+          testID="stats-streak"
+          accessibilityLabel={`Catch streak: ${streakSpoken(summary)}`}
+        >
+          {streak}
+        </Text>
+      ) : null}
 
       {summary.tally.length > 0 ? (
         <View style={styles.tally}>
@@ -187,6 +199,14 @@ const getStyles = themed((t: Theme) =>
     figure: { alignItems: 'center', flex: 1 },
     figureValue: { fontSize: 26, fontWeight: '700', color: t.text, fontVariant: ['tabular-nums'] },
     figureLabel: { fontSize: 13, color: t.textMuted },
+    streak: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: t.text,
+      textAlign: 'center',
+      marginTop: 8,
+      fontVariant: ['tabular-nums'],
+    },
     tally: { marginTop: 12, gap: 4 },
     tallyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     tallyButton: { borderRadius: 8, paddingVertical: 2 },

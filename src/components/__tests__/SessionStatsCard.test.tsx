@@ -60,6 +60,42 @@ describe('SessionStatsCard', () => {
     expect(screen.getByText('Latest: 4 · 3 ✗ · 2 and')).toBeTruthy();
   });
 
+  it('shows the catch streak once a toss is caught, and the best run after a drop', async () => {
+    const caught = (call: number, dropped = false) => ({ phrase: 1, call, caught: true, dropped });
+    const streak: SessionStats = {
+      ...STATS,
+      tosses: 5,
+      drops: 1,
+      recent: [caught(4), caught(4, true), caught(4), caught(4), caught(4)],
+      timesCalled: { '4': 5 },
+      timesDropped: { '4': 1 },
+      droppedTosses: [2],
+    };
+    const { rerender } = await render(<SessionStatsCard stats={streak} running />);
+    expect(screen.getByTestId('stats-streak').props.children).toBe('Streak 3');
+    expect(screen.getByLabelText('Catch streak: 3 caught in a row')).toBeTruthy();
+
+    await rerender(
+      <SessionStatsCard stats={{ ...streak, drops: 2, droppedTosses: [2, 5] }} running />,
+    );
+    expect(screen.getByTestId('stats-streak').props.children).toBe('Streak 0 · best 2');
+    expect(screen.getByLabelText('Catch streak: 0 caught in a row, best 2')).toBeTruthy();
+  });
+
+  it('shows no streak while the first toss is in the air', async () => {
+    const first: SessionStats = {
+      ...EMPTY_STATS,
+      startedAtMs: 0,
+      lastCueAtMs: 5000,
+      countsPlayed: 17,
+      tosses: 1,
+      recent: [{ phrase: 1, call: 5 }],
+      timesCalled: { '5': 1 },
+    };
+    await render(<SessionStatsCard stats={first} running />);
+    expect(screen.queryByTestId('stats-streak')).toBeNull();
+  });
+
   it('names calls by rotation when calls are said as rotations', async () => {
     await render(<SessionStatsCard stats={STATS} running={false} names={NAMES} />);
     expect(screen.getByText('Last session')).toBeTruthy();

@@ -97,6 +97,25 @@ describe('SessionHistoryCard', () => {
     expect(screen.getByLabelText('2 sessions, 12 tosses, 75% caught, 2:00 in total')).toBeTruthy();
   });
 
+  it('names the best catch streak of the sessions shown, and when', async () => {
+    const streaks = [
+      record(NOW - 1000, { '4': 8 }, {}, { preset: 'Quads 155', bestStreak: 8 }),
+      record(NOW - DAY, { '5': 12 }, { '5': 1 }, { bpm: 120, bestStreak: 9 }),
+    ];
+    await render(<Harness initial={streaks} />);
+    expect(screen.getByTestId('history-best-streak')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Best streak: 9 caught in a row, Yesterday 12:00 PM'),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('history-filter-preset:Quads 155'));
+    expect(screen.getByLabelText('Best streak: 8 caught in a row, Today 11:59 AM')).toBeTruthy();
+  });
+
+  it('shows no best streak for sessions saved before streaks were kept', async () => {
+    await render(<Harness />);
+    expect(screen.queryByTestId('history-best-streak')).toBeNull();
+  });
+
   it('shares only the sessions the filter shows', async () => {
     const onShare = jest.fn(async (sessions: readonly SessionRecord[]) =>
       sessions.length === 2 ? 'Shared 2 sessions' : null,
