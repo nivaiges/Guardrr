@@ -12,7 +12,14 @@
 
 import { isValidCall } from './calls';
 import { CallNameOptions, statsLabelForCall } from './practice';
-import { SessionStats, StatsPart, formatDuration, sameDrill, statsDurationMs } from './stats';
+import {
+  SessionStats,
+  StatsPart,
+  catchStreak,
+  formatDuration,
+  sameDrill,
+  statsDurationMs,
+} from './stats';
 
 export const HISTORY_STORAGE_KEY = 'guardrr.history';
 export const HISTORY_VERSION = 1;
@@ -45,6 +52,11 @@ export interface SessionRecord {
    * totals and the drill playing at Stop, so older versions read it as before.
    */
   parts?: readonly SessionPart[];
+  /**
+   * Longest run of tosses caught in a row (see catchStreak). Absent when
+   * nothing was caught and for sessions saved before streaks were kept.
+   */
+  bestStreak?: number;
 }
 
 /** One drill of a mixed session (see SessionRecord.parts). */
@@ -164,6 +176,8 @@ export function sessionRecord(stats: SessionStats, context: SessionContext): Ses
   if (stats.tosses === 0) return null;
   const durationMs = Math.round(statsDurationMs(stats));
   const parts = sessionParts(stats.parts, durationMs);
+  // Capped for stats built without the dropped toss numbers.
+  const best = Math.min(catchStreak(stats).best, stats.tosses - stats.drops);
   return {
     startedAt: context.startedAt,
     durationMs,
@@ -175,6 +189,7 @@ export function sessionRecord(stats: SessionStats, context: SessionContext): Ses
     timesDropped: { ...stats.timesDropped },
     ...withPreset(context.preset),
     ...(parts ? { parts } : {}),
+    ...(best > 0 ? { bestStreak: best } : {}),
   };
 }
 
@@ -288,6 +303,12 @@ function parseRecord(raw: unknown): SessionRecord | null {
   const counts = parseCounts(raw);
   if (!counts) return null;
   const parts = parseParts(raw.parts, counts);
+  // A streak can't be longer than the tosses that weren't dropped.
+  const { bestStreak } = raw;
+  const streak =
+    isCount(bestStreak) && bestStreak > 0 && bestStreak <= counts.tosses - counts.drops
+      ? { bestStreak }
+      : {};
   return {
     startedAt,
     durationMs: Math.round(durationMs),
@@ -296,6 +317,7 @@ function parseRecord(raw: unknown): SessionRecord | null {
     ...counts,
     ...withPreset(raw.preset),
     ...(parts ? { parts } : {}),
+    ...streak,
   };
 }
 
@@ -428,6 +450,11 @@ export interface HistorySummary {
   hardest: CallHistory[];
   /** The newest `rowCount` sessions. */
   rows: SessionRow[];
+  /**
+   * The longest catch streak of the sessions shown (the earliest session
+   * with it on a tie), or null when none kept one.
+   */
+  bestStreak: { streak: number; startedAt: number; date: string } | null;
 }
 
 /**
@@ -472,7 +499,21 @@ export function summarizeHistory(
     .sort((a, b) => a.catchRate - b.catchRate || b.times - a.times || a.call - b.call)
     .slice(0, 3);
   const rate = catchRate(tosses, drops);
+  let best: SessionRecord | null = null;
+  for (const r of history) {
+    if (!r.bestStreak) continue;
+    // Newest first: on a tie the older session set the record first.
+    if (!best || r.bestStreak >= (best.bestStreak ?? 0)) best = r;
+  }
   return {
+    bestStreak:
+      best && best.bestStreak
+        ? {
+            streak: best.bestStreak,
+            startedAt: best.startedAt,
+            date: formatSessionDate(best.startedAt, nowMs),
+          }
+        : null,
     sessions: history.length,
     tosses,
     drops,

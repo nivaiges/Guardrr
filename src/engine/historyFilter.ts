@@ -47,7 +47,8 @@ export function narrowSession(
   if (kept.length === 0) return null;
   if (kept.length === parts.length) return record;
   const last = kept[kept.length - 1];
-  const { preset: _preset, parts: _parts, ...rest } = record;
+  // The session's best streak may run across drills that aren't shown.
+  const { preset: _preset, parts: _parts, bestStreak: _streak, ...rest } = record;
   return {
     ...rest,
     bpm: last.bpm,

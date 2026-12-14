@@ -39,6 +39,7 @@ describe('sessionRecord', () => {
     timesCalled: { '3': 1, '5': 3 },
     drops: 1,
     timesDropped: { '5': 1 },
+    droppedTosses: [2],
   };
 
   it('keeps the totals, per-call counts and the session context', () => {
@@ -51,6 +52,7 @@ describe('sessionRecord', () => {
       drops: 1,
       timesCalled: { '3': 1, '5': 3 },
       timesDropped: { '5': 1 },
+      bestStreak: 2,
     });
   });
 
