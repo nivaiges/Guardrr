@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-14
+
+### Added
+
+- **Catch streaks.** The stats card shows the tosses caught in a row since the last drop,
+  under its figures: "Streak 7", or "Streak 2 · best 9" once a drop broke a longer run.
+  Screen readers hear "Catch streak: 2 caught in a row, best 9". The line appears after the
+  first catch.
+- **Best streak in History.** Each saved session keeps its best streak; History names the best
+  of the sessions shown and when ("Best streak: 9 in a row · Yesterday 6:05 PM"), and follows
+  the preset/tempo filters.
+- Engine: `catchStreak`, `streakLabel`, `streakSpoken`; `SessionStats.droppedTosses` (the toss
+  numbers marked dropped, whole session); `summarizeStats` gains `streak` / `bestStreak`;
+  `SessionRecord.bestStreak` (optional) and `HistorySummary.bestStreak`.
+- Smoke test: no streak after a session whose only toss was dropped; "Streak 2" and the History
+  line after a 3-toss session (162 checks). 21 new unit and component tests (994 total).
+  Screenshots refreshed (05 and the other stats/History shots show the streak lines).
+
+### Decisions
+
+- **A toss counts once it's caught** (its catch count was reached) or marked dropped; the toss in
+  the air doesn't, so the streak never shows a toss that may still be dropped. At Stop, a toss
+  still in the air isn't counted.
+- **Drops are kept by toss number for the whole session**, not just the last 50 tosses, so a
+  streak stays exact in a long session, and undoing a drop joins the two runs back together. A
+  drop marked in the grace period just after a release lands on the toss before, as before.
+- **A filter that shows only part of a mixed session hides that session's streak**: the run may
+  have crossed the warm-up drill, so it can't be credited to the drill shown.
+- **Older sessions have no streak** (it wasn't recorded) and are simply skipped for the best;
+  a stored streak longer than the tosses not dropped is ignored rather than trusted.
+- **No CSV column yet**: the export's columns stay as they are; a coach can ask for it.
+- Not on the practice page yet: the display is already busy with the count, cues and Drop.
+  Added to the roadmap as a question for the phone.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Practice a few phrases, tap Drop once, keep going: Settings & stats → "Streak 2 · best 4"
+  (numbers vary). Stop, then check History shows "Best streak: … in a row · Today …".
+- Tap Drop right after a release (the grace period, "toss 3 · 5"): the streak should restart
+  from the toss before, and Undo drop should put it back.
+
 ## 2026-12-13
 
 ### Added

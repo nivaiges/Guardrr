@@ -29,10 +29,13 @@ catch, and has a dot per count of the phrase marking the release, the call and t
 On the settings page a **session stats** card shows how many tosses were called, how long
 you've practiced, which call came up most, a bar per call and the latest calls (it stays visible
 after Stop until the next Start). Tap **Drop** when you drop a toss: it marks the latest toss
-(tap again to undo) and the card shows your catch rate and which calls you drop.
+(tap again to undo) and the card shows your catch rate and which calls you drop. A **catch
+streak** line counts the tosses caught in a row since the last drop ("Streak 7 · best 12"); the
+toss still in the air isn't counted until it's caught.
 
 Every session with at least one toss is saved to **History** (on the phone, up to 200 sessions):
-all-time sessions, tosses, catch rate and practice time, the calls you drop most, and a list of
+all-time sessions, tosses, catch rate and practice time, your best catch streak and when, the
+calls you drop most, and a list of
 recent sessions with their date, tosses, catch rate and length. Tap **Edit** to delete a session
 or clear the whole history (it asks first); every delete can be undone right after. A session
 that changed drills part-way (the tempo nudged up, a live change, Resume with other settings)

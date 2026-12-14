@@ -183,6 +183,14 @@
 - [ ] Drop grace period: check on device that 2 counts is the right length (Quick 8 with a 7 leaves
       one count between the catch and the next release).
 - [x] Save drops with past sessions, to show the catch rate per call over time (History → "Dropped most").
+- [x] Catch streaks: tosses caught in a row since the last drop — "Streak 7 · best 12" in the
+      stats card, and History's best streak with its date ("Best streak: 9 in a row · Dec 12"),
+      following the filters (a session narrowed to one of its drills has no streak shown).
+- [ ] Streaks on device: check whether performers want the current streak on the practice page
+      too (e.g. on the Drop button, or a quiet "7 in a row" under the count), and whether the
+      toss in the air at "Start changes now" should break the streak rather than count as caught.
+- [ ] Streak goals: an optional "stop at N in a row" / "N caught in a row" challenge, spoken
+      when reached, if coaches run drills that way.
 - [x] Voice picker: Apple's novelty voices ("Bubbles", "Zarvox", "Bad News" …) tucked behind a
       "Show N novelty voices" row (the chosen voice always stays listed), and a search field once
       a phone has more than 8 English voices (`voiceListView`).
