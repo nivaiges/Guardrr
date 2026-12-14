@@ -64,6 +64,12 @@ export interface SessionStats {
    * labels its cues (see recordCue); absent otherwise.
    */
   parts?: readonly StatsPart[];
+  /**
+   * Session toss numbers (1 = first toss) marked as dropped, ascending: the
+   * whole session, unlike `recent`, so catch streaks stay exact in long
+   * sessions. Absent = none (or stats built by hand).
+   */
+  droppedTosses?: readonly number[];
 }
 
 /** What a stretch of practice was played as. */
@@ -274,13 +280,44 @@ export function toggleDrop(stats: SessionStats): SessionStats {
   const by = dropped ? 1 : -1;
   const recent = [...stats.recent];
   recent[target.index] = { ...record, dropped };
+  const marked = (stats.droppedTosses ?? []).filter((t) => t !== target.toss);
+  const droppedTosses = dropped ? [...marked, target.toss].sort((a, b) => a - b) : marked;
   return {
     ...stats,
     recent,
+    droppedTosses,
     drops: stats.drops + by,
     timesDropped: bump(stats.timesDropped, record.call, by),
     ...(stats.parts ? { parts: dropInPart(stats.parts, target.toss, record.call, by) } : {}),
   };
+}
+
+export interface CatchStreak {
+  /** Tosses caught in a row since the last drop (the toss in the air not yet counted). */
+  current: number;
+  /** Longest run of catches in the session so far. */
+  best: number;
+}
+
+/**
+ * Catch streaks: tosses in a row not marked dropped. A toss counts once it is
+ * caught (its catch count was reached) or marked; the one still in the air
+ * doesn't yet, so the streak never counts a toss that may still be dropped.
+ * Undoing a drop joins the two runs again.
+ */
+export function catchStreak(stats: SessionStats): CatchStreak {
+  const latest = stats.recent[stats.recent.length - 1];
+  const inAir = latest !== undefined && !latest.caught && !latest.dropped;
+  const counted = Math.max(0, stats.tosses - (inAir ? 1 : 0));
+  const drops = (stats.droppedTosses ?? []).filter((t) => t >= 1 && t <= stats.tosses);
+  let best = 0;
+  let previous = 0;
+  for (const toss of drops) {
+    best = Math.max(best, toss - previous - 1);
+    previous = toss;
+  }
+  const current = Math.max(0, counted - previous);
+  return { current, best: Math.max(best, current) };
 }
 
 /** Button text and screen-reader hint for Drop, for the current target. */
@@ -331,6 +368,10 @@ export interface StatsSummary {
   mostCalled: number[];
   /** Labels of the latest tosses, newest first. */
   latest: string[];
+  /** Catches in a row right now (see catchStreak). */
+  streak: number;
+  /** Longest run of catches this session. */
+  bestStreak: number;
 }
 
 /** "m:ss", or "h:mm:ss" past an hour. Negative or invalid input reads as 0:00. */
@@ -368,7 +409,10 @@ export function summarizeStats(
     .sort((a, b) => a.call - b.call);
   const top = Math.max(0, ...tally.map((t) => t.times));
   const catchRate = stats.tosses > 0 ? (stats.tosses - stats.drops) / stats.tosses : null;
+  const streak = catchStreak(stats);
   return {
+    streak: streak.current,
+    bestStreak: streak.best,
     tosses: stats.tosses,
     catches: stats.catches,
     drops: stats.drops,
@@ -412,4 +456,21 @@ export function mostCalledSpoken(
   return mostCalled.length
     ? mostCalled.map((call) => statsLabelForCall(call, names)).join(', ')
     : 'none yet';
+}
+
+/**
+ * The streak line under the stats figures: "Streak 7 · best 12", just
+ * "Streak 7" while that is the best, null before the first catch.
+ */
+export function streakLabel(summary: Pick<StatsSummary, 'streak' | 'bestStreak'>): string | null {
+  if (summary.bestStreak === 0) return null;
+  return summary.streak === summary.bestStreak
+    ? `Streak ${summary.streak}`
+    : `Streak ${summary.streak} · best ${summary.bestStreak}`;
+}
+
+/** The streak line for screen readers ("7 caught in a row, best 12"). */
+export function streakSpoken(summary: Pick<StatsSummary, 'streak' | 'bestStreak'>): string {
+  const run = `${summary.streak} caught in a row`;
+  return summary.streak === summary.bestStreak ? run : `${run}, best ${summary.bestStreak}`;
 }
