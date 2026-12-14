@@ -222,6 +222,10 @@ async function main() {
     const playsAfter = (await page.evaluate(() => window.__plays)).length;
     check('metronome is silent after Stop', playsAfter === playsAtStop);
     await page.screenshot({ path: path.join(outDir, 'stopped.png'), fullPage: true });
+    check(
+      'no catch streak when the only toss was dropped',
+      (await page.getByTestId('stats-streak').count()) === 0,
+    );
 
     // 4b. A call in the session stats opens every session it came up in.
     const statsCall = page.locator(
@@ -1245,6 +1249,23 @@ async function main() {
       'starting changes now keeps one History entry (1 session, 3 tosses)',
       /^1 session, 3 tosses/.test(nowTotalsText ?? ''),
       `"${nowTotalsText}"`,
+    );
+    // Catch streaks: three tosses, none dropped (the last may still be in the air at Stop).
+    const nowStreak = nowPage.getByTestId('stats-streak');
+    const nowStreakText = (await nowStreak.count()) ? await nowStreak.textContent() : null;
+    check(
+      'the stats card shows the catch streak (Streak 2 or 3)',
+      /^Streak [23]$/.test(nowStreakText ?? ''),
+      `"${nowStreakText}"`,
+    );
+    const bestStreak = nowPage.getByTestId('history-best-streak');
+    const bestStreakText = (await bestStreak.count()) ? await bestStreak.textContent() : null;
+    check(
+      'History names the best streak, saved with the session',
+      new RegExp(`^Best streak: ${nowStreakText?.slice(7)} in a row · Today `).test(
+        bestStreakText ?? '',
+      ),
+      `"${bestStreakText}"`,
     );
     await now.close();
 
