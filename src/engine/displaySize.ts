@@ -104,6 +104,17 @@ export const TWO_DIGIT_EM_WIDTH = 1.3;
 export const BIG_COUNT_HEIGHT_SHARE = 0.3;
 /** Full-size phrase-strip dot on the big display (normal: STRIP_DOT_SIZE). */
 export const BIG_STRIP_DOT_SIZE = 22;
+/**
+ * Portrait: what the big card shares the height with — the 60-pt top bar, and
+ * the Start row and settings link with their gaps (the page margins are added).
+ */
+const STACKED_TOP_BAR = 60;
+const STACKED_CONTROLS = 62 + 10 + 35 + 10;
+/** Height of the streak goal line above the Start button, with its gap. */
+export const GOAL_LINE_HEIGHT = 42;
+/** The big card around a count of n pt is about 1.5 n + 136 pt high (measured). */
+const BIG_CARD_HEIGHT_PER_COUNT = 1.5;
+const BIG_CARD_FIXED_HEIGHT = 136;
 /** Never smaller than the normal count, never absurd on a tablet. */
 export const BIG_COUNT_MAX = 300;
 
@@ -199,18 +210,32 @@ function scaledBigMetrics(byWidth: number, byHeight: number): DisplayMetrics {
  * landscape both sizes go side by side (see sideBySideMetrics). In portrait
  * "Normal" ignores the window; "Big" scales the count so "16" fits the width and the
  * count takes at most ~30% of the height, and scales the text around it.
- * `margins` (from pageMargins) shrink the side-by-side card on a notched phone.
+ * On a short phone the count shrinks further so the card stays between the top
+ * bar and the buttons (`extraControls`: the height of anything above Start).
+ * `margins` (from pageMargins) keep both layouts clear of a notch.
  */
 export function displayMetrics(
   size: DisplaySize,
   windowWidth: number,
   windowHeight: number,
   margins?: PageMargins,
+  extraControls = 0,
 ): DisplayMetrics {
   if (practiceLayout(windowWidth, windowHeight) === 'sideBySide')
     return sideBySideMetrics(size, windowWidth, windowHeight, margins);
   if (size === 'normal') return NORMAL_DISPLAY_METRICS;
   const byWidth = Math.max(0, windowWidth - BIG_DISPLAY_HORIZONTAL_INSET) / TWO_DIGIT_EM_WIDTH;
-  const byHeight = Math.max(0, windowHeight) * BIG_COUNT_HEIGHT_SHARE;
+  const { practiceTop, controlsBottom } = margins ?? pageMargins(NO_INSETS, false);
+  const room =
+    windowHeight -
+    practiceTop -
+    STACKED_TOP_BAR -
+    STACKED_CONTROLS -
+    controlsBottom -
+    extraControls;
+  const byHeight = Math.min(
+    Math.max(0, windowHeight) * BIG_COUNT_HEIGHT_SHARE,
+    (room - BIG_CARD_FIXED_HEIGHT) / BIG_CARD_HEIGHT_PER_COUNT,
+  );
   return scaledBigMetrics(byWidth, byHeight);
 }

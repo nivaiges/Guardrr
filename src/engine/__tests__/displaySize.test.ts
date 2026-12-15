@@ -3,6 +3,7 @@ import {
   BIG_STRIP_DOT_SIZE,
   DEFAULT_DISPLAY_SIZE,
   DISPLAY_SIZES,
+  GOAL_LINE_HEIGHT,
   LANDSCAPE_CONTROLS_WIDTH,
   LANDSCAPE_TOP_BAR_HEIGHT,
   NORMAL_DISPLAY_METRICS,
@@ -17,7 +18,7 @@ import {
   practiceLayout,
   sideBySideCardSize,
 } from '../displaySize';
-import { LANDSCAPE_BOTTOM_INSET, LANDSCAPE_SIDE_INSET, pageMargins } from '../safeArea';
+import { LANDSCAPE_BOTTOM_INSET, LANDSCAPE_SIDE_INSET, NO_INSETS, pageMargins } from '../safeArea';
 import { STRIP_DOT_SIZE } from '../stripLayout';
 
 describe('display size', () => {
@@ -126,6 +127,22 @@ describe('display size', () => {
     expect(m.countLineHeight).toBeLessThanOrEqual(card.height - 28);
     expect(m.headlineFontSize).toBeGreaterThan(30);
     expect(m.maxDotSize).toBe(BIG_STRIP_DOT_SIZE);
+  });
+
+  it('on a short phone (375 x 667) the big card stays between the top bar and the buttons', () => {
+    // Top bar 56 + 60, buttons and link 117 + the margin below them; the card is ~1.5 n + 136.
+    const { controlsBottom } = pageMargins(NO_INSETS, false);
+    const cardHeight = (count: number) => 1.5 * count + 136;
+    const plain = displayMetrics('big', 375, 667).countFontSize;
+    expect(cardHeight(plain)).toBeLessThanOrEqual(667 - 116 - 117 - controlsBottom);
+    // The streak goal line takes its height from the card too.
+    const withGoal = displayMetrics('big', 375, 667, undefined, GOAL_LINE_HEIGHT).countFontSize;
+    expect(withGoal).toBeLessThan(plain);
+    expect(withGoal).toBeGreaterThan(120);
+    // A taller phone has room for both at the full size.
+    expect(displayMetrics('big', 390, 844, undefined, GOAL_LINE_HEIGHT)).toEqual(
+      displayMetrics('big', 390, 844),
+    );
   });
 
   it('in landscape a small phone (568 x 320) still gets the normal count, a tablet the cap', () => {

@@ -38,6 +38,7 @@ import {
   CameraSettings as CameraSettingsValue,
   CueOptions,
   EMPTY_STATS,
+  GOAL_LINE_HEIGHT,
   GoalHit,
   LANDSCAPE_CONTROLS_WIDTH,
   PageIndex,
@@ -355,7 +356,13 @@ function GuardrrApp() {
   const landscape = practiceLayout(width, height) === 'sideBySide';
   // Margins clear of the notch / Dynamic Island / home indicator (at least the old fixed ones).
   const margins = pageMargins(useSafeAreaInsets(), landscape);
-  const displaySizeMetrics = displayMetrics(saved.displaySize, width, height, margins);
+  const displaySizeMetrics = displayMetrics(
+    saved.displaySize,
+    width,
+    height,
+    margins,
+    progress ? GOAL_LINE_HEIGHT : 0,
+  );
   // "Hold the screen": no turning mid-practice when the phone gets bumped.
   useScreenHoldWhile(saved.holdScreen, running, width > height);
   const pager = useRef<ScrollViewInstance>(null);
@@ -379,6 +386,41 @@ function GuardrrApp() {
   useEffect(() => {
     if (page === 1 && !swipeHintSeen) update((s) => ({ ...s, swipeHintSeen: true }));
   }, [page, swipeHintSeen, update]);
+
+  // Why the app stopped the session, with Resume. On its side (a narrow button
+  // column) or with the Big display there's no room for it beside the idle
+  // "Ready" card, so it takes the card's place until the next Start.
+  const noteReplacesDisplay = landscape || saved.displaySize === 'big';
+  const stoppedNote =
+    interrupted && !running ? (
+      <View style={styles.notePill}>
+        <Text style={styles.noteText} testID="interrupted-note">
+          {interrupted.goalStreak === undefined
+            ? interruptedNote(interrupted.summary, resumable)
+            : goalStoppedNote(
+                interrupted.goalStreak,
+                catchStreak(stats).current,
+                interrupted.summary,
+                resumable,
+              )}
+        </Text>
+        {resumable ? (
+          <Pressable
+            testID="resume-practice"
+            style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}
+            onPress={onResume}
+            accessibilityRole="button"
+            accessibilityLabel={`${interrupted.goalStreak === undefined ? 'Resume practice' : 'Keep going'} at toss ${interrupted.summary.tosses + 1}`}
+            accessibilityHint="Keeps counting this session, after a fresh count-in"
+          >
+            <Text style={styles.resumeText}>
+              {interrupted.goalStreak === undefined ? 'Resume' : 'Keep going'} · toss{' '}
+              {interrupted.summary.tosses + 1}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+    ) : null;
 
   return (
     <AppearanceContext.Provider value={appearance}>
@@ -456,12 +498,16 @@ function GuardrrApp() {
               }
             >
               <View style={[styles.displayArea, landscape && styles.displayAreaLandscape]}>
-                <PracticeDisplay
-                  model={display}
-                  overlay
-                  metrics={displaySizeMetrics}
-                  showAnds={saved.showAnds}
-                />
+                {stoppedNote && noteReplacesDisplay ? (
+                  stoppedNote
+                ) : (
+                  <PracticeDisplay
+                    model={display}
+                    overlay
+                    metrics={displaySizeMetrics}
+                    showAnds={saved.showAnds}
+                  />
+                )}
               </View>
 
               <View
@@ -471,34 +517,8 @@ function GuardrrApp() {
                   landscape && styles.controlsLandscape,
                 ]}
               >
-                {interrupted && !running ? (
-                  <View style={styles.notePill}>
-                    <Text style={styles.noteText} testID="interrupted-note">
-                      {interrupted.goalStreak === undefined
-                        ? interruptedNote(interrupted.summary, resumable)
-                        : goalStoppedNote(
-                            interrupted.goalStreak,
-                            catchStreak(stats).current,
-                            interrupted.summary,
-                            resumable,
-                          )}
-                    </Text>
-                    {resumable ? (
-                      <Pressable
-                        testID="resume-practice"
-                        style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}
-                        onPress={onResume}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${interrupted.goalStreak === undefined ? 'Resume practice' : 'Keep going'} at toss ${interrupted.summary.tosses + 1}`}
-                        accessibilityHint="Keeps counting this session, after a fresh count-in"
-                      >
-                        <Text style={styles.resumeText}>
-                          {interrupted.goalStreak === undefined ? 'Resume' : 'Keep going'} · toss{' '}
-                          {interrupted.summary.tosses + 1}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
+                {stoppedNote && !noteReplacesDisplay ? (
+                  stoppedNote
                 ) : progress ? (
                   <View
                     style={[styles.goalPill, progress.reached && styles.goalPillReached]}

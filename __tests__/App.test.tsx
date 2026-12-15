@@ -370,6 +370,18 @@ describe('App', () => {
     await fireEvent.press(screen.getByTestId('go-to-practice'));
     expect(screen.queryByTestId('display-count-column')).toBeNull();
     expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
+
+    // On its side again, the note after leaving the screen takes the display's
+    // place: the button column has no room for it.
+    spy.mockImplementation(() => window);
+    await act(async () => {
+      for (const l of appStateListeners) l('background');
+    });
+    expect(screen.getByTestId('interrupted-note')).toBeTruthy();
+    expect(screen.queryByTestId('display-count')).toBeNull();
+    await fireEvent.press(screen.getByTestId('resume-practice'));
+    expect(screen.queryByTestId('interrupted-note')).toBeNull();
+    expect(screen.getByTestId('display-count-column')).toBeTruthy();
   });
   it('keeps clear of the Dynamic Island and the home indicator, upright and on its side', async () => {
     const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
