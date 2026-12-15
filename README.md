@@ -33,6 +33,11 @@ after Stop until the next Start). Tap **Drop** when you drop a toss: it marks th
 streak** line counts the tosses caught in a row since the last drop ("Streak 7 · best 12"); the
 toss still in the air isn't counted until it's caught.
 
+Set a **streak goal** (Settings → Goal: 3, 5, 10 or 20 catches in a row) and the practice page
+counts towards it ("7 of 10 in a row"). Two counts after the catch that gets you there, time
+enough to tap Drop, the voice says "ten in a row" and goes on to 20; with **Stop when I get
+there** practice stops instead, and **Keep going** picks the same session up again.
+
 Every session with at least one toss is saved to **History** (on the phone, up to 200 sessions):
 all-time sessions, tosses, catch rate and practice time, your best catch streak and when, the
 calls you drop most, and a list of
@@ -213,6 +218,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | Close tempos share a chip                                                                                                                                                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Chips 120 BPM, 140 BPM and 152–155 BPM (3 sessions, one nudged 153 → 155); Edit shows "Delete these 3" and "To clear all history, take the filter off."](docs/screenshots/59-history-tempo-group.png) |
+
+| Streak goal: 3 in a row, then stop                                                                      | Counting towards it                                                                                       | Reached                                                                                                                      | Reached, phone on its side                                                                                             |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| ![Settings → Goal: Catches in a row 3, "Stop when I get there" on](docs/screenshots/60-streak-goal.png) | ![Practice page with "2 of 3 in a row" above Stop and Drop](docs/screenshots/61-streak-goal-progress.png) | ![Stopped: "3 in a row! Goal reached after 3 tosses", with Keep going · toss 4](docs/screenshots/62-streak-goal-reached.png) | ![Landscape: the note in the display's place, Start and Drop beside it](docs/screenshots/63-streak-goal-landscape.png) |
 
 ## Tech
 

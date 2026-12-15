@@ -189,8 +189,16 @@
 - [ ] Streaks on device: check whether performers want the current streak on the practice page
       too (e.g. on the Drop button, or a quiet "7 in a row" under the count), and whether the
       toss in the air at "Start changes now" should break the streak rather than count as caught.
-- [ ] Streak goals: an optional "stop at N in a row" / "N caught in a row" challenge, spoken
-      when reached, if coaches run drills that way.
+- [x] Streak goals: 3, 5, 10 or 20 caught in a row (Settings → Goal), counted on the practice page,
+      spoken when reached ("ten in a row"), with an optional stop and Keep going.
+- [ ] Streak goals on device: check that two counts is long enough to tap Drop before the goal is
+      said or practice stops, that "ten in a row" isn't mistaken for a call, and whether the goal
+      line reads from a distance (it's 17 pt, also with the Big display).
+- [ ] Streak goals: keep the goal with a preset of your own, and show in History which sessions
+      reached theirs, if performers use goals per drill.
+- [x] Stopped note (left the screen, goal reached) on its side or with the Big display: it covered
+      the camera button and pushed the settings link off the screen; it now takes the display's place.
+- [x] Big display on a short phone (375 × 667): the card ran under the title and the camera button.
 - [x] Voice picker: Apple's novelty voices ("Bubbles", "Zarvox", "Bad News" …) tucked behind a
       "Show N novelty voices" row (the chosen voice always stays listed), and a search field once
       a phone has more than 8 English voices (`voiceListView`).

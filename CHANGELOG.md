@@ -1,5 +1,49 @@
 # Changelog
 
+## 2026-12-15
+
+### Added
+
+- **Streak goals** (Settings → Goal → Catches in a row: Off, 3, 5, 10, 20). The practice page
+  counts towards the goal above the buttons ("7 of 10 in a row", then a green "✓ 10 in a row"),
+  and the voice says "ten in a row" in the language of the calls. It then counts on to the next
+  multiple (20, 30 …); a marked drop starts over from 0.
+- **Stop when I get there** (off by default): practice stops at the goal, says it, and shows "10 in
+  a row! Goal reached after 14 tosses (3:05)", with **Keep going · toss 15** to continue the same
+  session towards 20.
+- Engine: `streakGoal.ts` (`goalReached`, `goalProgress`, `goalSpeechText`, `goalSpeechFits`,
+  `streakGoalNote`, `goalStoppedNote`), `TossRecord.caughtAtCount`, `PracticeSettings.streakGoal`;
+  `useStreakGoal` watches a running session.
+- Smoke test: the goal set, counted, reached, said, the stopped note on its side, and Keep going.
+  Screenshots 60–63; the presets shots now show the Goal section under them.
+
+### Fixed
+
+- **The stopped note with the phone on its side** (also the older "Stopped when Guardrr left the
+  screen"): in the narrow button column it covered the camera button and pushed the settings link
+  off the screen. On its side, and with the Big display, it now takes the idle display's place.
+- **Big display on a short phone** (375 × 667): the card ran under the title and the camera button.
+  The count now shrinks to keep the card between the top bar and the buttons.
+
+### Decisions
+
+- **A goal waits two counts after the catch.** The app can't see a drop, so it leaves time to tap
+  Drop first. It never waits past the last count of the phrase, so a stop always comes before the
+  next release. A drop marked after the stop takes the goal back in the note.
+- **The goal is never said over a call or the prep.** When going on, it's spoken only if the voice
+  finishes before the next call; otherwise it just shows on screen, and the note under the setting
+  says so (e.g. 8-count phrases with 5s called 4 early). Stopping always says it.
+- **Reached once per streak**: Drop then Undo, or Keep going, doesn't say the same goal again.
+- **Off by default**, and not part of presets yet (added to the roadmap).
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Goal 3 with Stop on, Quads 155: after the third catch, is two counts enough to reach Drop? Then
+  tap Drop after it stopped: the note should say 3 in a row doesn't count yet.
+- Goal 3 without Stop: "three in a row" should be finished before the next call on 13. The speech
+  timing is an estimate; it couldn't be measured here (no audio or voices in this environment).
+
 ## 2026-12-14
 
 ### Added
