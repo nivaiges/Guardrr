@@ -32,24 +32,35 @@ import { PresetPicker } from './src/components/PresetPicker';
 import { SessionHistoryCard } from './src/components/SessionHistoryCard';
 import { SessionStatsCard } from './src/components/SessionStatsCard';
 import { SettingsPanel } from './src/components/SettingsPanel';
+import { StreakGoalSettings } from './src/components/StreakGoalSettings';
 import {
   CallBuzzSample,
   CameraSettings as CameraSettingsValue,
   CueOptions,
+  EMPTY_STATS,
+  GoalHit,
   LANDSCAPE_CONTROLS_WIDTH,
   PageIndex,
+  PracticeCue,
   PracticePreset,
   SessionContext,
   StatsSummary,
   TossSettings,
   applyPreset,
   canResume,
+  catchStreak,
   displayMetrics,
   dropButtonText,
   interruptedNote,
   applyNowOffer,
   changesStartedNowAnnouncement,
   effectiveCountIn,
+  goalProgress,
+  goalProgressLabel,
+  goalProgressSpoken,
+  goalSpeechFits,
+  goalSpeechText,
+  goalStoppedNote,
   otherPage,
   pageMargins,
   practiceLayout,
@@ -64,10 +75,11 @@ import {
   sessionRecord,
   settingsLinkLabel,
   shouldStopForAppState,
+  streakGoalNote,
   summarizeStats,
 } from './src/engine';
 import { createHapticPlayer, HapticPlayer, useScreenHoldWhile } from './src/feedback';
-import { usePracticeSession } from './src/practice';
+import { usePracticeSession, useStreakGoal } from './src/practice';
 import { shareHistory, shareOutcomeMessage } from './src/sharing';
 import { useCustomPresets, usePersistedSettings, useSessionHistory } from './src/storage';
 import { AppearanceContext, Theme, themeForAppearance, themed } from './src/theme';
@@ -129,12 +141,15 @@ function GuardrrApp() {
       ...s,
       camera: { ...s.camera, facing: s.camera.facing === 'front' ? 'back' : 'front' },
     }));
-  const testVoice = (preview?: string | null) =>
+  /** Say something in the voice of the calls (or in `preview`; null = the system default). */
+  const sayAloud = (text: string, preview?: string | null) =>
     createVoice({
       rate: voiceRate,
       voice: preview === undefined ? voice : (preview ?? undefined),
       callLanguage: cueOptions.callLanguage,
-    }).say(voiceTestPhraseIn(cueOptions.callLanguage));
+    }).say(text);
+  const testVoice = (preview?: string | null) =>
+    sayAloud(voiceTestPhraseIn(cueOptions.callLanguage), preview);
   // One player for the Settings preview, so a second press replaces pulses still playing.
   const previewHaptics = useRef<HapticPlayer | null>(null);
   const feelBuzz = (sample: CallBuzzSample) => {
@@ -226,32 +241,37 @@ function GuardrrApp() {
     // Re-save only when the totals change (a late drop), not on every new object.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, record?.tosses, record?.drops, saveSession]);
-  // Shown on the practice page after leaving the screen stopped the session:
-  // when it stopped (for Resume) and the session's summary at that moment.
+  // Shown on the practice page after the app stopped the session itself (it left
+  // the screen, or reached its streak goal): when it stopped (for Resume) and the
+  // session's summary at that moment.
   const [interrupted, setInterrupted] = useState<{
     atMs: number;
     summary: StatsSummary;
+    /** The catches in a row that stopped it, when it was the goal. */
+    goalStreak?: number;
   } | null>(null);
   // Resume is offered for a while after leaving the screen (RESUME_WINDOW_MS);
   // re-checked each time the app comes back to the screen.
   const [resumable, setResumable] = useState(false);
   // Timers pause in the background (docs/background-audio.md): stop the
   // session instead of resuming mid-phrase with the time away counted.
+  const stopForNow = (goalStreak?: number) => {
+    const summary = summarizeStats(stats);
+    const atMs = Date.now();
+    setStoppedWith(playing);
+    stop();
+    setInterrupted({ atMs, summary, goalStreak });
+    setResumable(canResume(atMs, atMs, summary.tosses));
+  };
   const onAppState = useRef<(state: string) => void>(() => {});
   useEffect(() => {
     onAppState.current = (state) => {
       if (state === 'active' && interrupted && !running) {
         setResumable(canResume(interrupted.atMs, Date.now(), interrupted.summary.tosses));
       }
-      if (!shouldStopForAppState(state, running)) return;
-      const summary = summarizeStats(stats);
-      const atMs = Date.now();
-      setStoppedWith(playing);
-      stop();
-      setInterrupted({ atMs, summary });
-      setResumable(canResume(atMs, atMs, summary.tosses));
+      if (shouldStopForAppState(state, running)) stopForNow();
     };
-  }, [running, playing, stop, stats, interrupted]);
+  });
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active' && latestRecord.current) saveSession(latestRecord.current);
@@ -259,6 +279,32 @@ function GuardrrApp() {
     });
     return () => sub.remove();
   }, [saveSession]);
+  // Streak goal: say "ten in a row", and stop there when asked to.
+  const { streakGoal } = saved;
+  useStreakGoal({
+    goalCount: streakGoal.count,
+    running,
+    startedAt,
+    stats,
+    cue,
+    phraseLength: activeSettings.phraseLength,
+    onReached: (hit: GoalHit, at: PracticeCue) => {
+      const { callLanguage } = cueOptions;
+      const text = goalSpeechText(hit.streak, callLanguage);
+      if (streakGoal.stop) {
+        stopForNow(hit.streak);
+        sayAloud(text);
+      } else if (
+        // Not over a count-off (the count-in is phrase 0), nor into the next call.
+        at.phrase > 0 &&
+        goalSpeechFits(hit.streak, at.count, activeSettings, bpm, voiceRate, callLanguage)
+      ) {
+        sayAloud(text);
+      }
+    },
+  });
+  // Without a session the line shows the goal itself.
+  const progress = goalProgress(running ? stats : EMPTY_STATS, streakGoal.count);
   // One short screen-reader announcement per Start/Stop (no-op without one).
   const onStart = () => {
     setStoppedWith(null);
@@ -428,7 +474,14 @@ function GuardrrApp() {
                 {interrupted && !running ? (
                   <View style={styles.notePill}>
                     <Text style={styles.noteText} testID="interrupted-note">
-                      {interruptedNote(interrupted.summary, resumable)}
+                      {interrupted.goalStreak === undefined
+                        ? interruptedNote(interrupted.summary, resumable)
+                        : goalStoppedNote(
+                            interrupted.goalStreak,
+                            catchStreak(stats).current,
+                            interrupted.summary,
+                            resumable,
+                          )}
                     </Text>
                     {resumable ? (
                       <Pressable
@@ -436,14 +489,25 @@ function GuardrrApp() {
                         style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}
                         onPress={onResume}
                         accessibilityRole="button"
-                        accessibilityLabel={`Resume practice at toss ${interrupted.summary.tosses + 1}`}
+                        accessibilityLabel={`${interrupted.goalStreak === undefined ? 'Resume practice' : 'Keep going'} at toss ${interrupted.summary.tosses + 1}`}
                         accessibilityHint="Keeps counting this session, after a fresh count-in"
                       >
                         <Text style={styles.resumeText}>
-                          Resume · toss {interrupted.summary.tosses + 1}
+                          {interrupted.goalStreak === undefined ? 'Resume' : 'Keep going'} · toss{' '}
+                          {interrupted.summary.tosses + 1}
                         </Text>
                       </Pressable>
                     ) : null}
+                  </View>
+                ) : progress ? (
+                  <View
+                    style={[styles.goalPill, progress.reached && styles.goalPillReached]}
+                    accessible
+                    accessibilityLabel={goalProgressSpoken(progress)}
+                  >
+                    <Text style={styles.goalText} testID="goal-progress">
+                      {goalProgressLabel(progress, running)}
+                    </Text>
                   </View>
                 ) : null}
                 <View style={[styles.buttonRow, landscape && styles.buttonColumn]}>
@@ -564,6 +628,11 @@ function GuardrrApp() {
               onMove={movePreset}
             />
 
+            <StreakGoalSettings
+              goal={streakGoal}
+              onChange={(next) => update((s) => ({ ...s, streakGoal: next }))}
+              note={streakGoalNote(streakGoal, settings, bpm, voiceRate, cueOptions.callLanguage)}
+            />
             <CameraSettings camera={camera} onChange={setCamera} />
             <AppearanceSettings
               value={appearance}
@@ -676,6 +745,14 @@ const getStyles = themed((t: Theme) =>
       borderRadius: 16,
       backgroundColor: t.background + 'E6',
     },
+    goalPill: {
+      paddingVertical: 6,
+      paddingHorizontal: 14,
+      borderRadius: 16,
+      backgroundColor: t.background + 'CC',
+    },
+    goalPillReached: { backgroundColor: t.phase.catch },
+    goalText: { fontSize: 17, fontWeight: '700', color: t.text, fontVariant: ['tabular-nums'] },
     noteText: { fontSize: 14, lineHeight: 19, color: t.text, textAlign: 'center' },
     resumeButton: {
       alignSelf: 'center',

@@ -230,6 +230,87 @@ describe('App', () => {
     ).toBeTruthy();
   });
 
+  it('counts towards a streak goal, stops there, says it, and keeps going in the same session', async () => {
+    await renderApp({ ...SAVED, streakGoal: { count: 3, stop: true } });
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('Goal: 3 in a row');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    // Count-in (8), tosses released on counts 9, 17 and 25 and caught four counts later.
+    await playMs(22 * MS_PER_COUNT);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('2 of 3 in a row');
+    // The third catch is on count 29; the goal waits two counts for a Drop.
+    await playMs(7 * MS_PER_COUNT);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('✓ 3 in a row');
+    expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
+    expect(mockSpoken).not.toContain('three in a row');
+    await playMs(MS_PER_COUNT);
+    expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+    expect(mockSpoken.at(-1)).toBe('three in a row');
+    expect(screen.getByTestId('interrupted-note')).toHaveTextContent(
+      /^3 in a row! Goal reached after 3 tosses \(0:15\), saved in History\./,
+    );
+    expect(await storedHistory()).toHaveLength(1);
+
+    // A drop noticed only now takes the goal back.
+    await fireEvent.press(screen.getByRole('button', { name: /^Drop/ }));
+    expect(screen.getByTestId('interrupted-note')).toHaveTextContent(/^Marked as a drop/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo drop' }));
+
+    // Keep going: the same session, on to 6 in a row.
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep going at toss 4' }));
+    expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
+    await playMs(14 * MS_PER_COUNT);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('4 of 6 in a row');
+    await playMs(16 * MS_PER_COUNT + 10);
+    expect(mockSpoken.at(-1)).toBe('six in a row');
+    expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+    const sessions = await storedHistory();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0].tosses).toBe(6);
+  });
+
+  it('says a streak goal and plays on, when the phrase leaves room before the next call', async () => {
+    const goal = { count: 3, stop: false };
+    await renderApp({
+      ...SAVED,
+      streakGoal: goal,
+      toss: { ...SAVED.toss, phraseLength: 16 },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    // Third release on count 41, caught on 45, said on 47; the next call is on 53.
+    await playMs(45.5 * MS_PER_COUNT);
+    expect(mockSpoken).not.toContain('three in a row');
+    await playMs(MS_PER_COUNT);
+    expect(mockSpoken.at(-1)).toBe('three in a row');
+    await playMs(6 * MS_PER_COUNT);
+    expect(mockSpoken.at(-1)).toBe('five');
+    expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
+    expect(mockSpoken.filter((t) => t === 'three in a row')).toHaveLength(1);
+  });
+
+  it('only shows a streak goal when the next call comes with the catch', async () => {
+    await renderApp({ ...SAVED, streakGoal: { count: 3, stop: false } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    await playMs(31.5 * MS_PER_COUNT);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('✓ 3 in a row');
+    expect(new Set(mockSpoken)).toEqual(new Set(['five']));
+  });
+
+  it('sets and saves the streak goal from the settings page', async () => {
+    await renderApp();
+    expect(screen.queryByTestId('goal-progress')).toBeNull();
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    expect(screen.queryByLabelText('Stop when I get there')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: '10 caught in a row' }));
+    await fireEvent(screen.getByLabelText('Stop when I get there'), 'valueChange', true);
+    expect(screen.getByTestId('streak-goal-note')).toHaveTextContent(
+      /^Stops at 10 in a row and says “ten in a row”/,
+    );
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('Goal: 10 in a row');
+    await playMs(1000);
+    const stored = JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}');
+    expect(stored.streakGoal).toEqual({ count: 10, stop: true });
+  });
+
   it('retires the swipe hint on the first visit to the settings page', async () => {
     await renderApp({ ...SAVED, swipeHintSeen: false });
     expect(screen.getByText('Swipe left for settings & stats ›')).toBeTruthy();
