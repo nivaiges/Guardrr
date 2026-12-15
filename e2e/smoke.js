@@ -1269,6 +1269,82 @@ async function main() {
     );
     await now.close();
 
+    // 5d''. Streak goal: three in a row, then stop, say it, and keep going.
+    const goalCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await goalCtx.addInitScript(instrument);
+    const goalPage = await goalCtx.newPage();
+    goalPage.on('pageerror', (e) => errors.push(`pageerror (goal): ${e.message}`));
+    await goalPage.goto(base);
+    await goalPage.getByTestId('go-to-settings').click();
+    await goalPage
+      .getByRole('radiogroup', { name: 'Counts per phrase' })
+      .getByRole('radio', { name: '8 counts', exact: true })
+      .click();
+    await goalPage.getByRole('radio', { name: '3 caught in a row' }).click();
+    await goalPage.getByRole('switch', { name: 'Stop when I get there' }).click();
+    const goalNote = await goalPage.getByTestId('streak-goal-note').textContent();
+    check(
+      'a streak goal says what it will do',
+      /^Stops at 3 in a row and says “three in a row”/.test(goalNote ?? ''),
+      `"${goalNote}"`,
+    );
+    await goalPage.getByTestId('go-to-practice').click();
+    const goalLine = goalPage.getByTestId('goal-progress');
+    check(
+      'the practice page shows the goal before Start',
+      (await goalLine.textContent()) === 'Goal: 3 in a row',
+    );
+    await goalPage.getByRole('button', { name: 'Start practice' }).click();
+    const oneCaught = await goalPage
+      .getByText('1 of 3 in a row', { exact: true })
+      .waitFor({ timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false);
+    check('the practice page counts towards the goal', oneCaught);
+    await goalPage
+      .getByTestId('interrupted-note')
+      .waitFor({ timeout: 20_000 })
+      .catch(() => {});
+    const goalStopped = (await goalPage.getByTestId('interrupted-note').count())
+      ? await goalPage.getByTestId('interrupted-note').textContent()
+      : null;
+    check(
+      'practice stops at three in a row',
+      /^3 in a row! Goal reached after 3 tosses/.test(goalStopped ?? '') &&
+        (await goalPage.getByRole('button', { name: 'Start practice' }).isVisible()),
+      `"${goalStopped}"`,
+    );
+    const goalSaid = await goalPage.evaluate(() => window.__speech.at(-1)?.text);
+    check('the voice says the goal', goalSaid === 'three in a row', `"${goalSaid}"`);
+    await goalPage.screenshot({ path: path.join(outDir, 'streak-goal.png'), fullPage: true });
+    // On its side the note must not cover the camera button or push Start / settings off.
+    await goalPage.setViewportSize({ width: 844, height: 390 });
+    await goalPage.waitForTimeout(300);
+    const box = (locator) => locator.boundingBox();
+    const noteBox = await box(goalPage.getByTestId('interrupted-note'));
+    const goalStartBox = await box(goalPage.getByRole('button', { name: 'Start practice' }));
+    const linkBox = await box(goalPage.getByTestId('go-to-settings'));
+    check(
+      'on its side the stopped note leaves the buttons alone',
+      Boolean(
+        noteBox &&
+        goalStartBox &&
+        linkBox &&
+        noteBox.x + noteBox.width <= goalStartBox.x &&
+        linkBox.y + linkBox.height <= 390,
+      ),
+      JSON.stringify({ note: noteBox, start: goalStartBox, link: linkBox }),
+    );
+    await goalPage.setViewportSize({ width: 390, height: 844 });
+    await goalPage.getByTestId('resume-practice').click();
+    await goalPage.waitForTimeout(MS_PER_COUNT);
+    check(
+      '"Keep going" plays on in the same session',
+      (await goalPage.getByRole('button', { name: 'Stop practice' }).isVisible()) &&
+        (await goalPage.getByTestId('interrupted-note').count()) === 0,
+    );
+    await goalCtx.close();
+
     // 5d'. Show the "and": the "&" lights up beside the count and the countdown goes in halves.
     const ands = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await ands.addInitScript(instrument);

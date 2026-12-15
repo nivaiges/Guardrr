@@ -14,7 +14,8 @@
  * calls said in Spanish (the "Calls in" setting and the Spanish voices),
  * and the phone on its side (844 x 390: count and cues side by side, normal
  * and Big), and an iPhone with a Dynamic Island (393 x 852, upright and on its
- * side: the page keeps clear of the island and the home indicator).
+ * side: the page keeps clear of the island and the home indicator), and a
+ * streak goal (the setting, the count towards it, and the stop when reached).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -528,6 +529,28 @@ async function main() {
     await away.page.waitForTimeout(300);
     await shot(away.page, '30-left-the-screen');
     await away.context.close();
+
+    // A streak goal: the setting, the count towards it, and the stop at 3 in a row.
+    const goal = await open('light');
+    await goal.page.getByTestId('go-to-settings').click();
+    await goal.page.getByRole('radio', { name: '3 caught in a row' }).click();
+    await goal.page.getByRole('switch', { name: 'Stop when I get there' }).click();
+    await scrollTo(exact(goal.page, 'Goal'));
+    await goal.page.waitForTimeout(200);
+    await shot(goal.page, '60-streak-goal');
+    await goal.page.getByTestId('go-to-practice').click();
+    await goal.page.getByRole('button', { name: 'Start practice' }).click();
+    await exact(goal.page, '2 of 3 in a row').waitFor({ timeout: 30_000 });
+    await goal.page.waitForTimeout(100);
+    await shot(goal.page, '61-streak-goal-progress');
+    await goal.page.getByTestId('interrupted-note').waitFor({ timeout: 15_000 });
+    await goal.page.waitForTimeout(300);
+    await shot(goal.page, '62-streak-goal-reached');
+    // On its side the note takes the display's place, clear of the buttons.
+    await goal.page.setViewportSize({ width: 844, height: 390 });
+    await goal.page.waitForTimeout(300);
+    await shot(goal.page, '63-streak-goal-landscape');
+    await goal.context.close();
 
     // Dark theme, mid-toss.
     const dark = await open('dark');
