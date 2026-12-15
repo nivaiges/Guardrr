@@ -11,6 +11,7 @@ export * from './display';
 export * from './storedSettings';
 export * from './presets';
 export * from './stats';
+export * from './streakGoal';
 export * from './accessibility';
 export * from './countIn';
 export * from './voiceRate';

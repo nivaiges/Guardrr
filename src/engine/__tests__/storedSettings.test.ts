@@ -39,6 +39,7 @@ const custom: PracticeSettings = {
   displaySize: 'big',
   showAnds: true,
   holdScreen: true,
+  streakGoal: { count: 10, stop: true },
 };
 
 describe('stored settings', () => {

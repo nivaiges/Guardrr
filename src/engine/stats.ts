@@ -22,6 +22,8 @@ export interface TossRecord {
   releasedAtCount?: number;
   /** The toss's catch moment was reached. */
   caught?: boolean;
+  /** `countsPlayed` at that moment (a streak goal waits a little for a Drop). */
+  caughtAtCount?: number;
 }
 
 /**
@@ -178,7 +180,8 @@ export function recordCue(
   if (caught && recent.length > 0) {
     // The catch belongs to the latest toss (a toss is caught before the next release).
     const last = recent[recent.length - 1];
-    if (!last.caught) recent = [...recent.slice(0, -1), { ...last, caught: true }];
+    if (!last.caught)
+      recent = [...recent.slice(0, -1), { ...last, caught: true, caughtAtCount: countsPlayed }];
   }
   if (released) {
     const call = cue.currentCall as number;

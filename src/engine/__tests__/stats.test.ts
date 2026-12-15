@@ -64,6 +64,8 @@ describe('session stats', () => {
         caught: true,
         // Count 1 of phrase p is the (16p + 1)th count played.
         releasedAtCount: 16 * phrase + 1,
+        // A catch on an "and" is counted on the count before it.
+        caughtAtCount: 16 * phrase + Math.floor(calls.callFor(phrase)),
       })),
     );
     const total = Object.values(stats.timesCalled).reduce((a, b) => a + b, 0);

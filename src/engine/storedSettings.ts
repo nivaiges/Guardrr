@@ -37,6 +37,7 @@ import {
   parseStoredRotationMap,
 } from './rotations';
 import { DEFAULT_VOICE_RATE, isVoiceRateOption } from './voiceRate';
+import { DEFAULT_STREAK_GOAL, StreakGoal, parseStoredStreakGoal } from './streakGoal';
 import { isStoredVoiceId } from './voices';
 import { MAX_PHRASE_LENGTH, MIN_PHRASE_LENGTH } from './timing';
 
@@ -121,6 +122,8 @@ export interface PracticeSettings {
    * turning with the phone (screenHold.ts); off by default.
    */
   holdScreen: boolean;
+  /** Catches in a row to aim for, and whether practice stops there (streakGoal.ts); off by default. */
+  streakGoal: StreakGoal;
 }
 
 export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
@@ -138,6 +141,7 @@ export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
   displaySize: DEFAULT_DISPLAY_SIZE,
   showAnds: false,
   holdScreen: DEFAULT_HOLD_SCREEN,
+  streakGoal: DEFAULT_STREAK_GOAL,
 };
 
 export function serializeSettings(settings: PracticeSettings): string {
@@ -232,5 +236,6 @@ export function parseStoredSettings(json: string | null | undefined): PracticeSe
     displaySize: isDisplaySize(raw.displaySize) ? raw.displaySize : DEFAULT_DISPLAY_SIZE,
     showAnds: bool(raw.showAnds, false),
     holdScreen: bool(raw.holdScreen, DEFAULT_HOLD_SCREEN),
+    streakGoal: parseStoredStreakGoal(raw.streakGoal),
   };
 }
