@@ -167,6 +167,7 @@ function GuardrrApp() {
     restorePreset,
     renamePreset,
     updatePreset,
+    keepGoal,
     movePreset,
   } = useCustomPresets();
   // Each toss is counted under the drill it was played as (History keeps the parts).
@@ -640,11 +641,12 @@ function GuardrrApp() {
               settings={saved}
               customPresets={customPresets}
               onApply={applyPresetToSettings}
-              onSave={(name, keepSounds) => savePreset(saved, name, { sounds: keepSounds })}
+              onSave={(name, keep) => savePreset(saved, name, keep)}
               onDelete={deletePreset}
               onRestore={restorePreset}
               onRename={renamePreset}
               onUpdate={(id) => updatePreset(id, saved)}
+              onKeepGoal={keepGoal}
               onMove={movePreset}
             />
 

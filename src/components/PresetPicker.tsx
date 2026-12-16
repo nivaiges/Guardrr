@@ -10,13 +10,20 @@ import {
   MAX_PRESET_NAME_LENGTH,
   PracticePreset,
   PracticeSettings,
+  PresetKeeps,
   PresetMove,
   SavePresetResult,
+  StreakGoal,
   allPresets,
+  KEEP_GOAL_LABEL,
   KEEP_SOUNDS_LABEL,
+  canKeepGoal,
   canSavePreset,
+  describePresetGoal,
   describePresetSounds,
   isCustomPreset,
+  keepGoalLinkText,
+  keepGoalNote,
   keepSoundsNote,
   matchingAnyPreset,
   presetMoves,
@@ -32,13 +39,15 @@ export interface PresetPickerProps {
   /** The performer's own presets, shown after the built-in ones. */
   customPresets: readonly PracticePreset[];
   onApply: (preset: PracticePreset) => void;
-  /** Save the settings under a name; with `keepSounds`, the clicks and count-off too. */
-  onSave: (name: string, keepSounds: boolean) => SavePresetResult;
+  /** Save the settings under a name; `keep` adds the sounds and/or the streak goal. */
+  onSave: (name: string, keep: PresetKeeps) => SavePresetResult;
   onDelete: (id: string) => DeletedPreset | null;
   onRestore: (deleted: DeletedPreset) => void;
   onRename: (id: string, name: string) => ChangePresetResult;
   /** Overwrite a custom preset with the current tempo and toss settings. */
   onUpdate: (id: string) => ChangePresetResult;
+  /** Keep this streak goal with a custom preset already saved, or stop keeping one (null). */
+  onKeepGoal?: (id: string, goal: StreakGoal | null) => ChangePresetResult;
   /** Swap a custom preset with its neighbour in the chip row. */
   onMove?: (id: string, direction: PresetMove) => void;
   /**
@@ -66,6 +75,7 @@ export function PresetPicker({
   onRestore,
   onRename,
   onUpdate,
+  onKeepGoal,
   onMove,
   disabled = false,
 }: PresetPickerProps) {
@@ -78,6 +88,10 @@ export function PresetPicker({
   const [error, setError] = useState<string | null>(null);
   // "Keep the sounds too" in the save form; off each time the form opens.
   const [keepSounds, setKeepSounds] = useState(false);
+  // "Keep the goal too", offered once a streak goal is in use.
+  const [keepGoal, setKeepGoal] = useState(false);
+  const goal = settings.streakGoal;
+  const goalOffered = canKeepGoal(goal, customPresets);
   const [deleted, setDeleted] = useState<DeletedPreset | null>(null);
   // The custom preset applied (or saved) last, so tweaks can be written back to it.
   const [lastCustomId, setLastCustomId] = useState<string | null>(null);
@@ -95,6 +109,7 @@ export function PresetPicker({
     setName(prefill);
     setError(null);
     setKeepSounds(false);
+    setKeepGoal(false);
     setForm(next);
   };
   const closeForm = () => {
@@ -109,7 +124,7 @@ export function PresetPicker({
     return false;
   };
   const save = () => {
-    const result = onSave(name, keepSounds);
+    const result = onSave(name, { sounds: keepSounds, goal: keepGoal && goalOffered });
     if (result.saved) {
       closeForm();
       setDeleted(null);
@@ -144,6 +159,14 @@ export function PresetPicker({
     setDeleted(gone);
     closeForm();
     AccessibilityInfo.announceForAccessibility(`Deleted preset ${preset.name}. Undo is available.`);
+  };
+  const changeGoal = (preset: PracticePreset, next: StreakGoal | null) => {
+    if (!onKeepGoal?.(preset.id, next).changed) return;
+    AccessibilityInfo.announceForAccessibility(
+      next
+        ? `${preset.name} keeps its streak goal: ${describePresetGoal(next)}`
+        : `${preset.name} no longer keeps a streak goal`,
+    );
   };
   const move = (preset: PracticePreset, direction: PresetMove) => {
     if (!onMove) return;
@@ -207,6 +230,11 @@ export function PresetPicker({
           Sounds: {describePresetSounds(current.sounds)}
         </Text>
       ) : null}
+      {current?.goal ? (
+        <Text style={styles.description} testID="preset-goal">
+          Streak goal: {describePresetGoal(current.goal)}
+        </Text>
+      ) : null}
 
       {current && isCustomPreset(current) && !renaming ? (
         <View style={styles.linkRow}>
@@ -235,6 +263,24 @@ export function PresetPicker({
               </Text>
             </Pressable>
           ))}
+          {onKeepGoal && (current.goal || goalOffered) ? (
+            <Pressable
+              style={styles.linkButton}
+              testID="preset-keep-goal"
+              onPress={() => changeGoal(current, current.goal ? null : goal)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                current.goal
+                  ? `Don’t keep a streak goal with preset ${current.name}`
+                  : `${keepGoalLinkText(goal)}, with preset ${current.name}`
+              }
+              hitSlop={8}
+            >
+              <Text style={styles.linkText}>
+                {current.goal ? 'Don’t keep goal' : keepGoalLinkText(goal)}
+              </Text>
+            </Pressable>
+          ) : null}
           <Pressable
             style={styles.linkButton}
             testID="preset-delete"
@@ -309,6 +355,16 @@ export function PresetPicker({
                 {keepSounds
                   ? keepSoundsNote(settings.cue)
                   : 'Off: the preset sets the tempo, phrase and calls; your sounds stay as they are.'}
+              </Text>
+            </View>
+          ) : null}
+          {naming && goalOffered ? (
+            <View style={styles.keepSounds} testID="preset-keep-goal-too">
+              <Toggle label={KEEP_GOAL_LABEL} value={keepGoal} onChange={setKeepGoal} />
+              <Text style={styles.keepSoundsNote}>
+                {keepGoal
+                  ? keepGoalNote(goal)
+                  : 'Off: applying the preset leaves your streak goal as it is.'}
               </Text>
             </View>
           ) : null}
