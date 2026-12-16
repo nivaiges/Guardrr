@@ -600,7 +600,8 @@ const drillsOf = (record: SessionRecord): readonly SessionDrill[] =>
 
 /**
  * A session without some of its drills: the totals are the parts left, the
- * label stays the drill at Stop when it is left (else the last part left).
+ * label stays the drill at Stop when it is left (else the last part left),
+ * and the best streak goes, as it can't be credited to the parts left.
  * The same record when none of the drills are in it; null when nothing would
  * be left (or the session was one drill, which has no parts to take out).
  */
@@ -614,7 +615,8 @@ export function withoutDrills(
   if (left.length === parts.length) return record;
   if (left.length === 0) return null;
   const stop = left.find((p) => isDrill(p, record)) ?? left[left.length - 1];
-  const { preset: _preset, parts: _parts, ...rest } = record;
+  // The session's best streak may have run through the drills taken out.
+  const { preset: _preset, parts: _parts, bestStreak: _streak, ...rest } = record;
   return {
     ...rest,
     bpm: stop.bpm,

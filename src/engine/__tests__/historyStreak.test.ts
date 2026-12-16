@@ -1,6 +1,10 @@
 import {
+  SessionPart,
   SessionRecord,
+  deleteDrillsFromHistory,
   parseStoredHistory,
+  restoreToHistory,
+  saveToHistory,
   serializeHistory,
   sessionRecord,
   summarizeHistory,
@@ -87,34 +91,37 @@ describe('best streak in History', () => {
     expect(best?.date).toMatch(/^Dec 12 /);
   });
 
+  const part = (bpm: number, tosses: number): SessionPart => ({
+    bpm,
+    phraseLength: 16,
+    durationMs: 60_000,
+    tosses,
+    drops: 1,
+    timesCalled: { '5': tosses },
+    timesDropped: { '5': 1 },
+  });
+  const mixed = record(NOW, { bestStreak: 7, parts: [part(140, 4), part(155, 6)] });
+
   it('a session narrowed to some of its drills loses its streak', () => {
-    const mixed = record(NOW, {
-      bestStreak: 7,
-      parts: [
-        {
-          bpm: 140,
-          phraseLength: 16,
-          durationMs: 60_000,
-          tosses: 4,
-          drops: 1,
-          timesCalled: { '5': 4 },
-          timesDropped: { '5': 1 },
-        },
-        {
-          bpm: 155,
-          phraseLength: 16,
-          durationMs: 60_000,
-          tosses: 6,
-          drops: 1,
-          timesCalled: { '5': 6 },
-          timesDropped: { '5': 1 },
-        },
-      ],
-    });
     const narrowed = narrowSession(mixed, (d) => d.bpm === 155);
     expect(narrowed).not.toHaveProperty('bestStreak');
     expect(narrowSession(mixed, () => true)).toHaveProperty('bestStreak', 7);
     const [shown] = filterByTempo([mixed], 'tempo:155/16');
     expect(shown).not.toHaveProperty('bestStreak');
+  });
+
+  it('deleting one drill of a session drops its streak too; Undo brings it back', () => {
+    const before = { sessions: [mixed], deleted: [] };
+    const { state, removed } = deleteDrillsFromHistory(before, NOW, [
+      { bpm: 155, phraseLength: 16 },
+    ]);
+    // 4 tosses left, 1 dropped: "7 in a row" can't be theirs.
+    expect(state.sessions[0]).toMatchObject({ bpm: 140, tosses: 4 });
+    expect(state.sessions[0]).not.toHaveProperty('bestStreak');
+    expect(summarizeHistory(state.sessions, NOW).bestStreak).toBeNull();
+    // A late re-save (a Drop after Stop) doesn't sneak it back in.
+    const resaved = saveToHistory(state, { ...mixed, bestStreak: 6 });
+    expect(resaved.sessions[0]).not.toHaveProperty('bestStreak');
+    expect(restoreToHistory(state, removed).sessions[0]).toEqual(mixed);
   });
 });
