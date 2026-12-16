@@ -90,7 +90,14 @@ async function playMs(ms: number) {
 }
 
 async function storedHistory(): Promise<
-  { startedAt: number; tosses: number; bpm: number; drops?: number; phraseLength: number }[]
+  {
+    startedAt: number;
+    tosses: number;
+    bpm: number;
+    drops?: number;
+    phraseLength: number;
+    goal?: number;
+  }[]
 > {
   const json = await AsyncStorage.getItem(HISTORY_STORAGE_KEY);
   if (!json) return [];
@@ -249,10 +256,17 @@ describe('App', () => {
       /^3 in a row! Goal reached after 3 tosses \(0:15\), saved in History\./,
     );
     expect(await storedHistory()).toHaveLength(1);
+    expect(screen.getByTestId('history-goals')).toHaveTextContent(/reached in 1 of 1 session$/);
 
-    // A drop noticed only now takes the goal back.
+    // A drop noticed only now takes the goal back, in History too.
     await fireEvent.press(screen.getByRole('button', { name: /^Drop/ }));
     expect(screen.getByTestId('interrupted-note')).toHaveTextContent(/^Marked as a drop/);
+    expect(screen.getByText('2 of 3 in a row')).toBeTruthy();
+
+    // Changing the goal after Stop doesn't relabel the session.
+    await fireEvent.press(screen.getByRole('radio', { name: '10 caught in a row' }));
+    expect(screen.getByText('2 of 3 in a row')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: '3 caught in a row' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Undo drop' }));
 
     // Keep going: the same session, on to 6 in a row.
@@ -265,7 +279,7 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
     const sessions = await storedHistory();
     expect(sessions).toHaveLength(1);
-    expect(sessions[0].tosses).toBe(6);
+    expect(sessions[0]).toMatchObject({ tosses: 6, goal: 3 });
   });
 
   it('says a streak goal and plays on, when the phrase leaves room before the next call', async () => {

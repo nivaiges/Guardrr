@@ -57,6 +57,12 @@ export interface SessionRecord {
    * nothing was caught and for sessions saved before streaks were kept.
    */
   bestStreak?: number;
+  /**
+   * The streak goal (catches in a row) set when the session was saved.
+   * Absent without one. Whether it was reached follows from bestStreak (see
+   * sessionGoal), so a Drop marked after Stop can take it back.
+   */
+  goal?: number;
 }
 
 /** One drill of a mixed session (see SessionRecord.parts). */
@@ -77,6 +83,9 @@ export const MAX_SESSION_PARTS = 12;
 /** Longest preset name kept in a record (custom names are capped at 24). */
 export const MAX_RECORD_PRESET_LENGTH = 40;
 
+/** Larger stored goals are taken for corrupt (the app offers up to 20). */
+const MAX_RECORD_GOAL = 1000;
+
 export interface SessionContext {
   /** Wall-clock time Start was pressed (epoch ms). */
   startedAt: number;
@@ -84,6 +93,8 @@ export interface SessionContext {
   phraseLength: number;
   /** Name of the preset the drill matches, if any. */
   preset?: string | null;
+  /** The streak goal set, in catches in a row; 0, null or absent = none. */
+  goal?: number | null;
 }
 
 /** A trimmed preset name, or undefined when there is none worth keeping. */
@@ -93,6 +104,10 @@ function presetName(raw: unknown): string | undefined {
   if (name === '') return undefined;
   return name.slice(0, MAX_RECORD_PRESET_LENGTH);
 }
+
+/** A streak goal worth keeping: a whole number of catches. */
+const isGoal = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= MAX_RECORD_GOAL;
 
 const withPreset = (raw: unknown): { preset?: string } => {
   const preset = presetName(raw);
@@ -190,6 +205,7 @@ export function sessionRecord(stats: SessionStats, context: SessionContext): Ses
     ...withPreset(context.preset),
     ...(parts ? { parts } : {}),
     ...(best > 0 ? { bestStreak: best } : {}),
+    ...(isGoal(context.goal) ? { goal: context.goal } : {}),
   };
 }
 
@@ -318,6 +334,7 @@ function parseRecord(raw: unknown): SessionRecord | null {
     ...withPreset(raw.preset),
     ...(parts ? { parts } : {}),
     ...streak,
+    ...(isGoal(raw.goal) ? { goal: raw.goal } : {}),
   };
 }
 
@@ -364,6 +381,41 @@ const percent = (rate: number | null) => (rate === null ? '–' : `${Math.round(
 const catchRate = (tosses: number, drops: number) =>
   tosses > 0 ? (tosses - drops) / tosses : null;
 
+/** A session's streak goal and how it went. */
+export interface SessionGoal {
+  /** Catches in a row aimed for. */
+  target: number;
+  /** The session's best streak (0 when nothing was caught). */
+  best: number;
+  reached: boolean;
+}
+
+/** How a session did against its streak goal, or null when it had none. */
+export function sessionGoal(
+  record: Pick<SessionRecord, 'goal' | 'bestStreak'>,
+): SessionGoal | null {
+  if (!record.goal) return null;
+  const best = record.bestStreak ?? 0;
+  return { target: record.goal, best, reached: best >= record.goal };
+}
+
+/** The line in a History row, worded as on the practice page: "✓ 10 in a row", "7 of 10 in a row". */
+export function sessionGoalLabel({ target, best, reached }: SessionGoal): string {
+  return reached ? `✓ ${target} in a row` : `${best} of ${target} in a row`;
+}
+
+/** The same for screen readers. */
+export function sessionGoalSpoken({ target, best, reached }: SessionGoal): string {
+  return reached
+    ? `streak goal of ${target} reached`
+    : `streak goal not reached, ${best} of ${target} in a row`;
+}
+
+/** "Streak goal reached in 3 of 5 sessions"; only the sessions with a goal count. */
+export function goalsReachedLabel({ reached, sessions }: { reached: number; sessions: number }) {
+  return `Streak goal reached in ${reached} of ${sessions} ${sessions === 1 ? 'session' : 'sessions'}`;
+}
+
 export interface SessionRow {
   startedAt: number;
   date: string;
@@ -378,6 +430,8 @@ export interface SessionRow {
   preset: string | null;
   /** The drills of a mixed session (see SessionRecord.parts); absent for one drill. */
   parts?: readonly SessionPart[];
+  /** The streak goal and how it went, or null without one. */
+  goal: SessionGoal | null;
 }
 
 /** Drill label, as kept in a record or one of its parts. */
@@ -455,6 +509,8 @@ export interface HistorySummary {
    * with it on a tie), or null when none kept one.
    */
   bestStreak: { streak: number; startedAt: number; date: string } | null;
+  /** How many of the sessions that had a streak goal reached it, or null when none had one. */
+  goals: { reached: number; sessions: number } | null;
 }
 
 /**
@@ -505,7 +561,12 @@ export function summarizeHistory(
     // Newest first: on a tie the older session set the record first.
     if (!best || r.bestStreak >= (best.bestStreak ?? 0)) best = r;
   }
+  const goals = history.map(sessionGoal).filter((g): g is SessionGoal => g !== null);
   return {
+    goals:
+      goals.length > 0
+        ? { reached: goals.filter((g) => g.reached).length, sessions: goals.length }
+        : null,
     bestStreak:
       best && best.bestStreak
         ? {
@@ -532,6 +593,7 @@ export function summarizeHistory(
       bpm: r.bpm,
       phraseLength: r.phraseLength,
       preset: r.preset ?? null,
+      goal: sessionGoal(r),
       ...(r.parts ? { parts: r.parts } : {}),
     })),
   };
@@ -601,7 +663,7 @@ const drillsOf = (record: SessionRecord): readonly SessionDrill[] =>
 /**
  * A session without some of its drills: the totals are the parts left, the
  * label stays the drill at Stop when it is left (else the last part left),
- * and the best streak goes, as it can't be credited to the parts left.
+ * and the best streak and goal go, as they can't be credited to the parts left.
  * The same record when none of the drills are in it; null when nothing would
  * be left (or the session was one drill, which has no parts to take out).
  */
@@ -615,8 +677,9 @@ export function withoutDrills(
   if (left.length === parts.length) return record;
   if (left.length === 0) return null;
   const stop = left.find((p) => isDrill(p, record)) ?? left[left.length - 1];
-  // The session's best streak may have run through the drills taken out.
-  const { preset: _preset, parts: _parts, bestStreak: _streak, ...rest } = record;
+  // The session's best streak may have run through the drills taken out, and
+  // so may the goal have been reached there.
+  const { preset: _preset, parts: _parts, bestStreak: _streak, goal: _goal, ...rest } = record;
   return {
     ...rest,
     bpm: stop.bpm,

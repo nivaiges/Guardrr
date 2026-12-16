@@ -218,15 +218,16 @@ function GuardrrApp() {
   // drop is marked (or undone) after Stop. While practicing, it is saved when
   // the app goes to the background, so a session isn't lost if the app is
   // closed from there.
-  // The session is labelled with the tempo, phrase and preset playing at Stop;
+  // The session is labelled with the tempo, phrase, preset and streak goal at Stop;
   // changing settings after Stop doesn't relabel it (only a late drop re-saves).
   const playing = useMemo<SessionLabel>(
     () => ({
       bpm,
       phraseLength: activeSettings.phraseLength,
       preset: presetForToss(activeSettings, customPresets)?.name ?? null,
+      goal: saved.streakGoal.count,
     }),
-    [bpm, activeSettings, customPresets],
+    [bpm, activeSettings, customPresets, saved.streakGoal.count],
   );
   const [stoppedWith, setStoppedWith] = useState<SessionLabel | null>(null);
   const label = running || stoppedWith === null ? playing : stoppedWith;

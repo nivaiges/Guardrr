@@ -21,10 +21,13 @@ import {
   drillsLabel,
   filterByTempo,
   filterHistory,
+  goalsReachedLabel,
   historyFilters,
   resolveHistoryFilter,
   resolveTempoFilter,
   sessionDrills,
+  sessionGoalLabel,
+  sessionGoalSpoken,
   sessionRowDetail,
   summarizeHistory,
   tempoFilters,
@@ -83,7 +86,8 @@ function rowLabel(row: SessionRow): string {
   const tosses = `${row.tosses} ${row.tosses === 1 ? 'toss' : 'tosses'}`;
   const drops = row.drops ? `, ${row.drops} dropped, ${row.caught} caught` : '';
   const drill = row.preset ? `${row.preset}, ` : '';
-  return `${row.date}: ${tosses}${drops}, ${row.duration}, ${drill}${row.bpm} BPM, ${row.phraseLength}-count phrase`;
+  const goal = row.goal ? `, ${sessionGoalSpoken(row.goal)}` : '';
+  return `${row.date}: ${tosses}${drops}, ${row.duration}, ${drill}${row.bpm} BPM, ${row.phraseLength}-count phrase${goal}`;
 }
 
 const DIRECTION_TEXT: Record<TrendDirection, string> = {
@@ -392,6 +396,11 @@ export function SessionHistoryCard({
               Best streak: {summary.bestStreak.streak} in a row · {summary.bestStreak.date}
             </Text>
           ) : null}
+          {summary.goals ? (
+            <Text style={styles.bestStreak} testID="history-goals">
+              {goalsReachedLabel(summary.goals)}
+            </Text>
+          ) : null}
           {summary.hardest.length > 0 ? (
             <Text style={styles.hardest}>
               Dropped most:{' '}
@@ -504,6 +513,15 @@ export function SessionHistoryCard({
                       <Text style={styles.detail} numberOfLines={1}>
                         {sessionRowDetail(row)}
                       </Text>
+                      {row.goal ? (
+                        <Text
+                          style={[styles.detail, row.goal.reached && styles.goalReached]}
+                          numberOfLines={1}
+                          testID={`history-goal-${row.startedAt}`}
+                        >
+                          {sessionGoalLabel(row.goal)}
+                        </Text>
+                      ) : null}
                     </View>
                     <Text style={styles.cell}>{row.tosses}</Text>
                     <Text style={[styles.cell, row.drops > 0 && styles.dropped]}>
@@ -779,6 +797,7 @@ const getStyles = themed((t: Theme) =>
     date: { flex: 1, fontSize: 14, color: t.text },
     dateColumn: { flex: 1 },
     detail: { fontSize: 12, color: t.textMuted, marginTop: 1 },
+    goalReached: { color: t.text, fontWeight: '700' },
     cell: {
       width: 52,
       fontSize: 14,

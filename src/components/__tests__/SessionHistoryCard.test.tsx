@@ -116,6 +116,29 @@ describe('SessionHistoryCard', () => {
     expect(screen.queryByTestId('history-best-streak')).toBeNull();
   });
 
+  it('shows which sessions reached their streak goal', async () => {
+    const goals = [
+      record(NOW - 1000, { '4': 12 }, {}, { preset: 'Quads 155', bestStreak: 12, goal: 10 }),
+      record(NOW - DAY, { '5': 12 }, { '5': 1 }, { bpm: 120, bestStreak: 7, goal: 10 }),
+      record(NOW - 2 * DAY, { '5': 4 }, {}, { bpm: 120, bestStreak: 4 }),
+    ];
+    await render(<Harness initial={goals} />);
+    expect(screen.getByTestId('history-goals')).toHaveTextContent(
+      'Streak goal reached in 1 of 2 sessions',
+    );
+    expect(screen.getByTestId(`history-goal-${NOW - 1000}`)).toHaveTextContent('✓ 10 in a row');
+    expect(screen.getByTestId(`history-goal-${NOW - DAY}`)).toHaveTextContent('7 of 10 in a row');
+    expect(screen.queryByTestId(`history-goal-${NOW - 2 * DAY}`)).toBeNull();
+    expect(screen.getByLabelText(/^Today .*, streak goal of 10 reached$/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('history-filter-preset:Quads 155'));
+    expect(screen.getByTestId('history-goals')).toHaveTextContent(/1 of 1 session$/);
+  });
+
+  it('says nothing about goals when no session had one', async () => {
+    await render(<Harness />);
+    expect(screen.queryByTestId('history-goals')).toBeNull();
+  });
+
   it('shares only the sessions the filter shows', async () => {
     const onShare = jest.fn(async (sessions: readonly SessionRecord[]) =>
       sessions.length === 2 ? 'Shared 2 sessions' : null,
