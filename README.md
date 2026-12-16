@@ -36,7 +36,8 @@ toss still in the air isn't counted until it's caught.
 Set a **streak goal** (Settings → Goal: 3, 5, 10 or 20 catches in a row) and the practice page
 counts towards it ("7 of 10 in a row"). Two counts after the catch that gets you there, time
 enough to tap Drop, the voice says "ten in a row" and goes on to 20; with **Stop when I get
-there** practice stops instead, and **Keep going** picks the same session up again.
+there** practice stops instead, and **Keep going** picks the same session up again. History marks
+each session that had a goal ("✓ 10 in a row", or "7 of 10 in a row") and counts how many got there.
 
 Every session with at least one toss is saved to **History** (on the phone, up to 200 sessions):
 all-time sessions, tosses, catch rate and practice time, your best catch streak and when, the
@@ -63,7 +64,9 @@ Saved while calls are said as rotations, a preset of your own also keeps the rot
 moving a name offers **Save rotation names to "name"**. Switch on **Keep the sounds too** when
 saving and the preset also keeps its clicks and count-off (accent on 1, the quiet "and" clicks,
 the spoken count-off and your own count-off words) — handy for a drill with its own captain's cue.
-The voice and the haptics always stay yours.
+The voice and the haptics always stay yours. With a streak goal set, **Keep the goal too** keeps it
+with the preset ("10 in a row, then stop"), so each drill brings its own; **Keep goal** adds it to
+a preset you saved earlier.
 
 Below that you can fine-tune:
 
@@ -222,6 +225,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | Streak goal: 3 in a row, then stop                                                                      | Counting towards it                                                                                       | Reached                                                                                                                      | Reached, phone on its side                                                                                             |
 | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | ![Settings → Goal: Catches in a row 3, "Stop when I get there" on](docs/screenshots/60-streak-goal.png) | ![Practice page with "2 of 3 in a row" above Stop and Drop](docs/screenshots/61-streak-goal-progress.png) | ![Stopped: "3 in a row! Goal reached after 3 tosses", with Keep going · toss 4](docs/screenshots/62-streak-goal-reached.png) | ![Landscape: the note in the display's place, Start and Drop beside it](docs/screenshots/63-streak-goal-landscape.png) |
+
+| Saving a preset with its goal                                                                                | A preset that keeps its goal                                                                                                | Which sessions got there                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![The save form with Keep the goal too on: 10 in a row, then stop](docs/screenshots/64-preset-keep-goal.png) | ![Odd tens selected: "Streak goal: 10 in a row, then stop", with Don't keep goal](docs/screenshots/65-preset-with-goal.png) | ![History: "Streak goal reached in 2 of 3 sessions", rows reading "✓ 10 in a row" and "7 of 10 in a row"](docs/screenshots/66-history-goals.png) |
 
 ## Tech
 

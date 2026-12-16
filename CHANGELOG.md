@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026-12-16
+
+### Added
+
+- **A streak goal per drill.** With a goal set, saving a preset of your own offers **Keep the goal
+  too**; applying the preset then sets it ("Streak goal: 10 in a row, then stop" under the
+  presets). Change the goal and it offers **Save goal to "name"**. Presets saved earlier get a
+  **Keep goal: 10 in a row** link, and **Don't keep goal** takes it off again.
+- **Goals in History.** A session that had a goal shows how it went under its date ("✓ 10 in a
+  row", "7 of 10 in a row"), and the summary counts them: "Streak goal reached in 2 of 3 sessions".
+- Engine: `presetGoal.ts`, `PracticePreset.goal`, `setPresetGoal`, `presetGoalDiffers`,
+  `SessionRecord.goal`, `sessionGoal`, `HistorySummary.goals`. `saveCustomPreset` takes
+  `{ sounds, goal }` instead of a `keepSounds` flag.
+- 22 new unit and component tests (1040 total) and 4 new smoke checks (173). Screenshots 64–66.
+
+### Fixed
+
+- **Best streak after deleting one drill of a session**: deleting a part under a filter left the
+  whole session's best streak on what remained, even if the run was in the deleted part.
+
+### Decisions
+
+- **Off by default, and hidden until a goal is in use**, so the save form stays short for anyone
+  who doesn't use goals. Once one preset keeps a goal, others can keep "no goal" (a warm-up that
+  turns it off).
+- **A preset without a goal leaves yours alone**, the built-in ones too, like the sounds.
+- **Reached is worked out from the session's best streak**, not stored: a Drop marked after Stop
+  takes the ✓ back, and Undo returns it. The goal kept is the one set at Stop; changing it
+  afterwards doesn't relabel the session.
+- **No goal shown for part of a mixed session** (a filter, or a deleted drill): the run may have
+  crossed into the other part. Sessions saved before today have no goal.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Set Goal 10 with Stop on, pick Odd calls, Save as preset → Keep the goal too. Turn the goal off,
+  tap another preset, then yours: the goal should be back at 10.
+- Applying a preset with a goal mid-practice sets the goal right away, while its calls wait for
+  their toss: check that doesn't feel odd.
+
 ## 2026-12-15
 
 ### Added

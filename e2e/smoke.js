@@ -1343,6 +1343,54 @@ async function main() {
       (await goalPage.getByRole('button', { name: 'Stop practice' }).isVisible()) &&
         (await goalPage.getByTestId('interrupted-note').count()) === 0,
     );
+    await goalPage.getByRole('button', { name: 'Stop practice' }).click();
+
+    // History marks the session that got there.
+    await goalPage.getByTestId('go-to-settings').click();
+    await goalPage.waitForTimeout(600);
+    const goalsLine = await goalPage.getByTestId('history-goals').textContent();
+    const goalRow = await goalPage.getByTestId(/^history-goal-/).allTextContents();
+    check(
+      'History shows the streak goal was reached',
+      goalsLine === 'Streak goal reached in 1 of 1 session' &&
+        goalRow.length === 1 &&
+        goalRow[0] === '✓ 3 in a row',
+      JSON.stringify({ goalsLine, goalRow }),
+    );
+
+    // A preset of your own keeps the goal: off, reload, and the preset sets it again.
+    const goalRadio = (name) => goalPage.getByRole('radio', { name, exact: true });
+    await goalPage.getByTestId('call-shortcut-odd').click();
+    await goalPage.getByTestId('preset-save').click();
+    await goalPage.getByTestId('preset-name').fill('Threes');
+    await goalPage.getByRole('switch', { name: 'Keep the goal too' }).click();
+    await goalPage.getByTestId('preset-save-confirm').click();
+    const keptGoal = await goalPage.getByTestId('preset-goal').textContent();
+    await goalRadio('No streak goal').click();
+    const goalOffer = await goalPage.getByTestId('preset-update').textContent();
+    check(
+      'a preset keeps its streak goal and offers to save another',
+      keptGoal === 'Streak goal: 3 in a row, then stop' && goalOffer === 'Save goal to “Threes”',
+      JSON.stringify({ keptGoal, goalOffer }),
+    );
+    await goalRadio('Quick 8').click();
+    await goalPage.waitForTimeout(600); // settings are saved shortly after a change
+    await goalPage.reload();
+    await goalPage.getByTestId('go-to-settings').click();
+    const goalOff = await goalRadio('No streak goal').getAttribute('aria-checked');
+    await goalRadio('Threes, your preset').click();
+    check(
+      'applying the preset after a reload sets its goal',
+      goalOff === 'true' &&
+        (await goalRadio('3 caught in a row').getAttribute('aria-checked')) === 'true' &&
+        (await goalPage.getByRole('switch', { name: 'Stop when I get there' }).isChecked()),
+    );
+    await goalPage.getByTestId('preset-keep-goal').click();
+    check(
+      'a preset can stop keeping its goal',
+      (await goalPage.getByTestId('preset-goal').count()) === 0 &&
+        (await goalRadio('3 caught in a row').getAttribute('aria-checked')) === 'true',
+    );
     await goalCtx.close();
 
     // 5d'. Show the "and": the "&" lights up beside the count and the countdown goes in halves.

@@ -194,8 +194,15 @@
 - [ ] Streak goals on device: check that two counts is long enough to tap Drop before the goal is
       said or practice stops, that "ten in a row" isn't mistaken for a call, and whether the goal
       line reads from a distance (it's 17 pt, also with the Big display).
-- [ ] Streak goals: keep the goal with a preset of your own, and show in History which sessions
-      reached theirs, if performers use goals per drill.
+- [x] Streak goals: kept with a preset of your own (**Keep the goal too**, or **Keep goal** on one
+      saved earlier; "no goal" can be kept for a warm-up), and shown in History ("✓ 10 in a row",
+      "Streak goal reached in 2 of 3 sessions").
+- [ ] Goals per drill on device: check whether a preset _without_ a goal should turn the goal off
+      (today it leaves it alone, like the sounds), and whether a goal changed mid-session should
+      be kept per part of a mixed session.
+- [ ] History share: a Goal and Best streak column, if a coach asks for them.
+- [x] History: deleting one drill of a mixed session no longer leaves the whole session's best
+      streak on what's left.
 - [x] Stopped note (left the screen, goal reached) on its side or with the Big display: it covered
       the camera button and pushed the settings link off the screen; it now takes the display's place.
 - [x] Big display on a short phone (375 × 667): the card ran under the title and the camera button.

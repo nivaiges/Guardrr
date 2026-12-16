@@ -15,7 +15,8 @@
  * and the phone on its side (844 x 390: count and cues side by side, normal
  * and Big), and an iPhone with a Dynamic Island (393 x 852, upright and on its
  * side: the page keeps clear of the island and the home indicator), and a
- * streak goal (the setting, the count towards it, and the stop when reached).
+ * streak goal (the setting, the count towards it, the stop when reached, a
+ * preset that keeps it, and History marking the sessions that got there).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -243,6 +244,33 @@ function nudgedHistory(now) {
       { ...drill(140, 20, 1), startedAt: now - 27 * hour },
       { ...drill(155, 18, 2), startedAt: now - 50 * hour },
       { ...drill(120, 24, 0), startedAt: now - 74 * hour },
+    ],
+  });
+}
+
+/** Sessions worked towards 10 in a row (two got there), and an older one without a goal. */
+function goalHistory(now) {
+  const hour = 3_600_000;
+  const session = (hoursAgo, tosses, drops, bestStreak, goal, preset = 'Quads 155') => ({
+    startedAt: now - hoursAgo * hour,
+    durationMs: tosses * 6_200,
+    bpm: preset ? 155 : 140,
+    phraseLength: 16,
+    ...(preset ? { preset } : {}),
+    tosses,
+    drops,
+    timesCalled: { 3: Math.ceil(tosses / 2), 4: Math.floor(tosses / 2) },
+    timesDropped: drops ? { 4: drops } : {},
+    bestStreak,
+    ...(goal ? { goal } : {}),
+  });
+  return JSON.stringify({
+    version: 1,
+    sessions: [
+      session(1, 22, 2, 12, 10),
+      session(26, 24, 4, 7, 10),
+      session(50, 10, 0, 10, 10),
+      session(74, 18, 3, 6, 0, null),
     ],
   });
 }
@@ -551,6 +579,28 @@ async function main() {
     await goal.page.waitForTimeout(300);
     await shot(goal.page, '63-streak-goal-landscape');
     await goal.context.close();
+
+    // A preset of your own that keeps the goal, and History marking who got there.
+    const kept = await open('light', { history: goalHistory(Date.now()) });
+    await kept.page.getByTestId('go-to-settings').click();
+    await kept.page.waitForTimeout(600);
+    await scrollTo(exact(kept.page, 'History'));
+    await kept.page.waitForTimeout(200);
+    await shot(exact(kept.page, 'History').locator('xpath=../..'), '66-history-goals');
+    await kept.page.getByRole('radio', { name: '10 caught in a row' }).click();
+    await kept.page.getByRole('switch', { name: 'Stop when I get there' }).click();
+    await kept.page.getByTestId('call-shortcut-odd').click();
+    await kept.page.getByTestId('preset-save').click();
+    await kept.page.getByTestId('preset-name').fill('Odd tens');
+    await kept.page.getByRole('switch', { name: 'Keep the goal too' }).click();
+    await scrollTo(exact(kept.page, 'Presets'));
+    await kept.page.waitForTimeout(200);
+    await shot(kept.page, '64-preset-keep-goal');
+    await kept.page.getByTestId('preset-save-confirm').click();
+    await kept.page.getByTestId('preset-goal').waitFor();
+    await kept.page.waitForTimeout(200);
+    await shot(kept.page, '65-preset-with-goal');
+    await kept.context.close();
 
     // Dark theme, mid-toss.
     const dark = await open('dark');
