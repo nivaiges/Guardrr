@@ -33,5 +33,6 @@ export * from './safeArea';
 export * from './screenHold';
 export * from './rotations';
 export * from './presetSounds';
+export * from './presetGoal';
 export * from './callTiming';
 export * from './callWords';

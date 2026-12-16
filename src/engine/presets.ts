@@ -3,7 +3,8 @@
  *
  * A preset sets the tempo and the toss settings (phrase, lead counts, calls,
  * repeats). Sound options (accent, "and" clicks) are personal and left alone,
- * unless a preset of your own was saved with "Keep the sounds too".
+ * unless a preset of your own was saved with "Keep the sounds too"; so is the
+ * streak goal, unless it was saved with "Keep the goal too".
  * Every preset is valid by construction (checked in the tests), and
  * `matchingPreset` tells the UI which preset, if any, the current settings
  * still equal — editing any field afterwards simply "un-selects" it.
@@ -17,6 +18,7 @@ import { TossSettings } from './announce';
 import { PresetSounds, applyPresetSounds } from './presetSounds';
 import { RotationMap } from './rotations';
 import { PracticeSettings, QUADS_TOSS_SETTINGS } from './storedSettings';
+import type { StreakGoal } from './streakGoal';
 
 export interface PracticePreset {
   id: string;
@@ -37,6 +39,11 @@ export interface PracticePreset {
    * applying leaves the sounds alone.
    */
   sounds?: PresetSounds;
+  /**
+   * Custom presets that keep their streak goal (see presetGoal.ts); a count
+   * of 0 turns the goal off. Absent: applying leaves the goal alone.
+   */
+  goal?: StreakGoal;
 }
 
 export const PRACTICE_PRESETS: readonly PracticePreset[] = [
@@ -114,9 +121,10 @@ export function presetById(id: string): PracticePreset | undefined {
 }
 
 /**
- * Settings with the preset applied; sound options are kept. A preset with a
- * rotation map also turns on "Say calls as: Rotations" with that map, and a
- * preset that keeps its sounds sets the clicks and the count-off.
+ * Settings with the preset applied; sound options and the streak goal are
+ * kept. A preset with a rotation map also turns on "Say calls as: Rotations"
+ * with that map, a preset that keeps its sounds sets the clicks and the
+ * count-off, and one that keeps its goal sets the streak goal.
  */
 export function applyPreset(settings: PracticeSettings, preset: PracticePreset): PracticeSettings {
   let cue = settings.cue;
@@ -128,6 +136,7 @@ export function applyPreset(settings: PracticeSettings, preset: PracticePreset):
     bpm: preset.bpm,
     toss: { ...preset.toss, allowedTossCounts: [...preset.toss.allowedTossCounts] },
     cue,
+    ...(preset.goal ? { streakGoal: { ...preset.goal } } : {}),
   };
 }
 

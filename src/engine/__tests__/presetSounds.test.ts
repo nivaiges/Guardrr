@@ -132,7 +132,7 @@ describe('preset sounds', () => {
 });
 
 describe('custom presets that keep their sounds', () => {
-  const save = (keepSounds: boolean) => saveCustomPreset([], captain, 'Captain', 1000, keepSounds);
+  const save = (sounds: boolean) => saveCustomPreset([], captain, 'Captain', 1000, { sounds });
 
   it('saves the sounds only when asked, and says so in the description', () => {
     const without = save(false).saved!;

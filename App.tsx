@@ -640,7 +640,7 @@ function GuardrrApp() {
               settings={saved}
               customPresets={customPresets}
               onApply={applyPresetToSettings}
-              onSave={(name, keepSounds) => savePreset(saved, name, keepSounds)}
+              onSave={(name, keepSounds) => savePreset(saved, name, { sounds: keepSounds })}
               onDelete={deletePreset}
               onRestore={restorePreset}
               onRename={renamePreset}

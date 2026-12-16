@@ -51,7 +51,7 @@ function Harness({
         customPresets={custom}
         onApply={(p) => setSettings((s) => applyPreset(s, p))}
         onSave={(name, keepSounds) => {
-          const result = saveCustomPreset(custom, settings, name, clock++, keepSounds);
+          const result = saveCustomPreset(custom, settings, name, clock++, { sounds: keepSounds });
           setCustom(result.presets);
           return result;
         }}
