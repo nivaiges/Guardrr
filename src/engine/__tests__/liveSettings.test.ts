@@ -45,6 +45,48 @@ describe('LiveCueTimeline without changes', () => {
   });
 });
 
+describe('LiveCueTimeline with call weights', () => {
+  /** Practically always the favored call. */
+  const favor = (favored: number) => (call: number) => (call === favored ? 1e9 : 1);
+
+  it('reads the weights when a call is announced, not before', () => {
+    let reads = 0;
+    let favored = 3;
+    const timeline = new LiveCueTimeline(SIXTEEN, createRng(2), 0, 2, () => {
+      reads++;
+      return favor(favored);
+    });
+    play(timeline, 0, 12);
+    expect(reads).toBe(0);
+    play(timeline, 12, 1); // toss 1 is called on count index 12
+    expect(reads).toBe(1);
+    // A change right before toss 2's call counts for toss 2, and toss 1 stays.
+    play(timeline, 13, 15);
+    favored = 6;
+    play(timeline, 28, 1);
+    expect(reads).toBe(2);
+    expect(timeline.callHistory()).toEqual([3, 6]);
+  });
+
+  it('keeps following the weights after a settings change', () => {
+    let favored = 4;
+    const timeline = new LiveCueTimeline(SIXTEEN, createRng(2), 0, 2, () => favor(favored));
+    play(timeline, 0, 18);
+    favored = 7;
+    timeline.scheduleSettings(EIGHT);
+    play(timeline, 18, 14 + 8 * 2);
+    expect(timeline.callHistory()).toEqual([4, 7, 7, 7]);
+  });
+
+  it('picks evenly (the same calls as without weights) when there are none', () => {
+    const plain = new LiveCueTimeline(SIXTEEN, createRng(9));
+    const unweighted = new LiveCueTimeline(SIXTEEN, createRng(9), 0, 2, () => undefined);
+    play(plain, 0, 160);
+    play(unweighted, 0, 160);
+    expect(unweighted.callHistory()).toEqual(plain.callHistory());
+  });
+});
+
 describe('LiveCueTimeline.scheduleSettings', () => {
   it('switches at the next release whose call has not been spoken', () => {
     const timeline = new LiveCueTimeline(SIXTEEN, createRng(1));

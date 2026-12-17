@@ -64,22 +64,28 @@ export function normalizeTossCounts(counts: readonly number[]): number[] {
   return unique;
 }
 
+/** How often a call should come up, relative to the others (1 = as often as any). */
+export type CallWeight = (call: number) => number;
+
 export interface PickOptions {
   /** The previous call, if any. */
   previous?: number;
   /** Whether the same count may be called twice in a row. Default true. */
   allowRepeats?: boolean;
+  /** Relative chance of each call; omit for an even pick. */
+  weight?: CallWeight;
 }
 
 /**
- * Pick a toss count uniformly from `allowed`. With allowRepeats=false the
- * previous call is excluded — unless it's the only option, in which case it
- * is returned rather than failing.
+ * Pick a toss count from `allowed`: evenly, or in proportion to `weight`.
+ * With allowRepeats=false the previous call is excluded — unless it's the
+ * only option, in which case it is returned rather than failing. A weight
+ * that isn't a positive number counts as 1, so no call is ever ruled out.
  */
 export function pickTossCount(
   allowed: readonly number[],
   rng: Rng,
-  { previous, allowRepeats = true }: PickOptions = {},
+  { previous, allowRepeats = true, weight }: PickOptions = {},
 ): number {
   const pool = normalizeTossCounts(allowed);
   const candidates =
@@ -87,6 +93,15 @@ export function pickTossCount(
       ? pool.filter((n) => n !== previous)
       : pool;
   const r = rng();
+  if (weight) {
+    const weights = candidates.map((n) => {
+      const w = weight(n);
+      return Number.isFinite(w) && w > 0 ? w : 1;
+    });
+    let left = r * weights.reduce((sum, w) => sum + w, 0);
+    const at = weights.findIndex((w) => (left -= w) < 0);
+    return candidates[at === -1 ? candidates.length - 1 : at];
+  }
   const i = Math.min(candidates.length - 1, Math.floor(r * candidates.length));
   return candidates[i];
 }

@@ -106,4 +106,47 @@ describe('pickTossCount', () => {
   it('clamps an rng that returns exactly 1', () => {
     expect(pickTossCount([1, 2, 3], () => 1)).toBe(3);
   });
+
+  describe('with weights', () => {
+    const tally = (weight: (call: number) => number, draws = 6000) => {
+      const rng = createRng(5);
+      const counts = new Map<number, number>();
+      for (let i = 0; i < draws; i++) {
+        const n = pickTossCount([3, 4, 5], rng, { weight });
+        counts.set(n, (counts.get(n) ?? 0) + 1 / draws);
+      }
+      return counts;
+    };
+
+    it('picks calls in proportion to their weight', () => {
+      const shares = tally((call) => (call === 5 ? 2 : 1));
+      expect(shares.get(3)).toBeCloseTo(0.25, 1);
+      expect(shares.get(4)).toBeCloseTo(0.25, 1);
+      expect(shares.get(5)).toBeCloseTo(0.5, 1);
+    });
+
+    it('counts a weight that is not a positive number as 1', () => {
+      const bad: Record<number, number> = { 3: 0, 4: NaN, 5: -2 };
+      for (const share of tally((call) => bad[call]).values()) {
+        expect(share).toBeGreaterThan(0.3);
+        expect(share).toBeLessThan(0.37);
+      }
+    });
+
+    it('still leaves out the previous call when repeats are off', () => {
+      const weight = (call: number) => (call === 5 ? 100 : 1);
+      const rng = createRng(11);
+      for (let i = 0; i < 200; i++) {
+        expect(
+          pickTossCount([3, 4, 5], rng, { previous: 5, allowRepeats: false, weight }),
+        ).not.toBe(5);
+      }
+    });
+
+    it('covers both ends of the rng', () => {
+      const weight = () => 1.5;
+      expect(pickTossCount([3, 4, 5], () => 0, { weight })).toBe(3);
+      expect(pickTossCount([3, 4, 5], () => 1, { weight })).toBe(5);
+    });
+  });
 });

@@ -13,7 +13,7 @@
  */
 
 import { catchCountOf, catchPositionOf, catchesOnAnd } from './calls';
-import { Rng, normalizeTossCounts, pickTossCount } from './random';
+import { CallWeight, Rng, normalizeTossCounts, pickTossCount } from './random';
 import { PhrasePosition, assertValidPhraseLength, phrasePosition } from './timing';
 
 /** First phrase that has a toss (phrase 0 is the lead-in). */
@@ -127,6 +127,11 @@ export class CallSequence {
      * settings change.
      */
     private readonly previous?: number,
+    /**
+     * How often each call should come up, read afresh for every pick so it can
+     * follow the practice (see callFocus.ts). Undefined = an even pick.
+     */
+    private readonly weights?: () => CallWeight | undefined,
   ) {
     this.allowed = validateTossSettings(settings);
   }
@@ -143,6 +148,7 @@ export class CallSequence {
         pickTossCount(this.allowed, this.rng, {
           previous,
           allowRepeats: this.settings.allowRepeats,
+          weight: this.weights?.(),
         }),
       );
     }

@@ -22,7 +22,7 @@
 import { CallSequence, FIRST_TOSS_PHRASE, TossSettings } from './announce';
 import { CueOptions, PracticeCue, cueForTick } from './practice';
 import { sameTossSettings } from './presets';
-import { Rng } from './random';
+import { CallWeight, Rng } from './random';
 
 interface Segment {
   settings: TossSettings;
@@ -66,17 +66,19 @@ export class LiveCueTimeline {
    * @param firstLocalIndex local count index of the first count (where the
    *   count-in starts inside the lead-in phrase; see `firstCountIndex`).
    * @param ticksPerCount scheduler ticks per count (to keep `cue.tick` continuous).
+   * @param weights how often each call should come up, read for every pick.
    */
   constructor(
     settings: TossSettings,
     private readonly rng: Rng,
     private readonly firstLocalIndex = 0,
     private readonly ticksPerCount = 2,
+    private readonly weights?: () => CallWeight | undefined,
   ) {
     this.segments = [
       {
         settings,
-        calls: new CallSequence(settings, rng),
+        calls: new CallSequence(settings, rng, undefined, weights),
         startIndex: 0,
         localStart: firstLocalIndex,
         phraseBase: 0,
@@ -214,7 +216,7 @@ export class LiveCueTimeline {
       previousPhrase >= FIRST_TOSS_PHRASE ? from.calls.callFor(previousPhrase) : undefined;
     return {
       settings: next,
-      calls: new CallSequence(next, this.rng, previous),
+      calls: new CallSequence(next, this.rng, previous, this.weights),
       startIndex,
       localStart: next.phraseLength,
       phraseBase: from.phraseBase + phrase - FIRST_TOSS_PHRASE,
