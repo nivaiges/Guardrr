@@ -76,7 +76,9 @@ Below that you can fine-tune:
 - **Calls** — shortest and longest toss, optional "and" calls, a chip per call to **hand-pick**
   exactly which ones come up (e.g. only 3, 5 and 7), **All / Odd / Even** shortcuts to pick a
   whole group in one tap, and whether the same call may come twice in a
-  row. **Say calls as: Rotations** speaks a call by its name — "double" instead of "two and" —
+  row. **Call the ones I drop more often** brings up the calls you mark with Drop up to three
+  times as often (from your last 10 sessions around this tempo, plus the one you're in), says which
+  ones, and eases off as you catch them again. **Say calls as: Rotations** speaks a call by its name — "double" instead of "two and" —
   once you've set the count each **Single / Double / Triple / Quad** is caught on at your tempo
   (default single 2, double 2&, triple 3, quad 3&) — rifle and sabre can switch on **Fives &
   sixes** for two more names after the quad (with a warning when "fives" would be called next to
@@ -230,6 +232,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | ![The save form with Keep the goal too on: 10 in a row, then stop](docs/screenshots/64-preset-keep-goal.png) | ![Odd tens selected: "Streak goal: 10 in a row, then stop", with Don't keep goal](docs/screenshots/65-preset-with-goal.png) | ![History: "Streak goal reached in 2 of 3 sessions", rows reading "✓ 10 in a row" and "7 of 10 in a row"](docs/screenshots/66-history-goals.png) |
 
+| Call the ones I drop more often                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Settings → Calls with the switch on: "More often now: 5 (3×), 4 and (1.5×). From your recent drops around 155 BPM."](docs/screenshots/67-call-dropped-more.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript
@@ -272,7 +278,7 @@ without a phone (`scripts/morning-check.sh`):
 3. Builds the **web** version and runs `e2e/smoke.js` in headless Chromium: presses Start and
    practices for ~7 seconds, checking the tempo and drift of the clicks, the count-in, when the
    call is spoken and when the release lands, Drop / Undo drop, Stop, that settings and the session history
-   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), a live phrase change saved as two parts in History (and shared as two CSV rows), and that nothing logs an error. Clicks and speech are recorded, not
+   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, that a dropped call is listed as coming up more often when that's on, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), a live phrase change saved as two parts in History (and shared as two CSV rows), and that nothing logs an error. Clicks and speech are recorded, not
    played.
 
 It runs in two places: the **Morning check** GitHub workflow (summary, screenshots and logs on

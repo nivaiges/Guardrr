@@ -155,5 +155,5 @@ export function callFocusNote(
     .slice(0, FOCUS_LISTED_CALLS)
     .map(({ call, weight }) => `${statsLabelForCall(call, names)} (${timesLabel(weight)})`);
   const more = focused.length - listed.length;
-  return `More often now: ${listed.join(', ')}${more > 0 ? ` and ${more} more` : ''}. From your drops around ${bpm} BPM, lately.`;
+  return `More often now: ${listed.join(', ')}${more > 0 ? ` and ${more} more` : ''}. From your recent drops around ${bpm} BPM.`;
 }

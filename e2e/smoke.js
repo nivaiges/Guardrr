@@ -1393,6 +1393,45 @@ async function main() {
     );
     await goalCtx.close();
 
+    // 5d'''. "Call the ones I drop more often": a drop marked while practicing
+    // brings that call up more often; saved with the settings.
+    const focusCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await focusCtx.addInitScript(instrument);
+    const focusPage = await focusCtx.newPage();
+    focusPage.on('pageerror', (e) => errors.push(`pageerror (call focus): ${e.message}`));
+    await focusPage.goto(base);
+    await focusPage.getByTestId('go-to-settings').click();
+    const focusSwitch = focusPage.getByRole('switch', { name: 'Call the ones I drop more often' });
+    const focusNote = focusPage.getByTestId('call-focus-note');
+    const focusOff = !(await focusSwitch.isChecked()) && (await focusNote.count()) === 0;
+    await focusSwitch.click();
+    const noDrops = await focusNote.textContent();
+    check(
+      'calling dropped calls more often is off by default, and asks for drops when on',
+      focusOff && /^No drops marked around 155 BPM yet/.test(noDrops ?? ''),
+      `"${noDrops}"`,
+    );
+    await focusPage.getByTestId('go-to-practice').click();
+    await focusPage.getByRole('button', { name: 'Start practice' }).click();
+    await focusPage.getByRole('button', { name: 'Drop', exact: true }).click({ timeout: 15_000 });
+    const droppedCall = await focusPage.evaluate(() => window.__speech[0]?.text);
+    await focusPage.getByRole('button', { name: 'Stop practice' }).click();
+    await focusPage.waitForTimeout(600);
+    await focusPage.reload();
+    await focusPage.getByTestId('go-to-settings').click();
+    await focusNote.waitFor({ timeout: 5000 }).catch(() => {});
+    await focusPage.waitForTimeout(300);
+    const afterDrop = (await focusNote.count()) ? await focusNote.textContent() : null;
+    const digits = { three: '3', four: '4', five: '5' };
+    const expected = (droppedCall ?? '').replace(/^\w+/, (w) => digits[w] ?? w);
+    check(
+      'a dropped call comes up more often, also after a reload',
+      (await focusSwitch.isChecked()) &&
+        afterDrop === `More often now: ${expected} (2×). From your recent drops around 155 BPM.`,
+      `"${afterDrop}" after dropping "${droppedCall}"`,
+    );
+    await focusCtx.close();
+
     // 5d'. Show the "and": the "&" lights up beside the count and the countdown goes in halves.
     const ands = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await ands.addInitScript(instrument);

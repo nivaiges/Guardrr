@@ -378,11 +378,11 @@ describe('App', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
       await playMs(15 * MS_PER_COUNT);
       await fireEvent.press(screen.getByRole('button', { name: /^Drop/ }));
-      expect(note()).toHaveTextContent(/^More often now: [56] \(2×\)\. From your drops/);
+      expect(note()).toHaveTextContent(/^More often now: [56] \(2×\)\. From your recent drops/);
       await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
       await playMs(10);
       // Saved in History now: counted once, not twice.
-      expect(note()).toHaveTextContent(/^More often now: [56] \(2×\)\. From your drops/);
+      expect(note()).toHaveTextContent(/^More often now: [56] \(2×\)\. From your recent drops/);
     });
   });
 

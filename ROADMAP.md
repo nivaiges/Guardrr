@@ -201,6 +201,13 @@
       (today it leaves it alone, like the sounds), and whether a goal changed mid-session should
       be kept per part of a mixed session.
 - [ ] History share: a Goal and Best streak column, if a coach asks for them.
+- [x] Practice the weak spots: **Call the ones I drop more often** (Settings → Calls) — up to 3×
+      as often, from the drops marked around this tempo in the last 10 sessions and the running
+      one; a note names the calls (`callFocus.ts`).
+- [ ] Dropped calls more often on device: check that up to 3× feels right (enough practice on the
+      weak call without guessing it), and whether it should be kept with a preset, like the goal.
+- [ ] Dropped calls more often: with it on, a session's catch rate reads lower (more of the hard
+      calls); consider marking those sessions in History if it confuses the trend.
 - [x] History: deleting one drill of a mixed session no longer leaves the whole session's best
       streak on what's left.
 - [x] Stopped note (left the screen, goal reached) on its side or with the Big display: it covered

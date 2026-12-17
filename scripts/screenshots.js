@@ -16,7 +16,8 @@
  * and Big), and an iPhone with a Dynamic Island (393 x 852, upright and on its
  * side: the page keeps clear of the island and the home indicator), and a
  * streak goal (the setting, the count towards it, the stop when reached, a
- * preset that keeps it, and History marking the sessions that got there).
+ * preset that keeps it, and History marking the sessions that got there), and
+ * "Call the ones I drop more often" naming the calls it brings up.
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -272,6 +273,25 @@ function goalHistory(now) {
       session(50, 10, 0, 10, 10),
       session(74, 18, 3, 6, 0, null),
     ],
+  });
+}
+
+/** Quads 155 sessions where the 5 and the "4 and" get dropped most. */
+function dropsHistory(now) {
+  const session = (daysAgo, timesDropped) => ({
+    startedAt: now - daysAgo * 86_400_000,
+    durationMs: 25 * 6_200,
+    bpm: 155,
+    phraseLength: 16,
+    preset: 'Quads 155',
+    tosses: 25,
+    drops: Object.values(timesDropped).reduce((a, b) => a + b, 0),
+    timesCalled: { 3: 5, 3.5: 5, 4: 5, 4.5: 5, 5: 5 },
+    timesDropped,
+  });
+  return JSON.stringify({
+    version: 1,
+    sessions: [session(1, { 5: 3, 4.5: 1 }), session(2, { 5: 2, 4.5: 1 }), session(4, { 5: 2 })],
   });
 }
 
@@ -858,6 +878,16 @@ async function main() {
     await nudged.page.waitForTimeout(200);
     await shot(nudgedCard, '59-history-tempo-group');
     await nudged.context.close();
+
+    // The calls dropped most come up more often, and the note says which.
+    const focus = await open('light', { history: dropsHistory(Date.now()) });
+    await focus.page.getByTestId('go-to-settings').click();
+    await focus.page.waitForTimeout(600);
+    await focus.page.getByRole('switch', { name: 'Call the ones I drop more often' }).click();
+    await scrollTo(exact(focus.page, 'Calls'));
+    await focus.page.waitForTimeout(200);
+    await shot(focus.page, '67-call-dropped-more');
+    await focus.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {

@@ -1,5 +1,41 @@
 # Changelog
 
+## 2026-12-17
+
+### Added
+
+- **Call the ones I drop more often** (Settings → Calls, off by default). The random call leans
+  towards the calls you mark with Drop: up to three times as often for one dropped 40% of the time
+  or more. Every call keeps coming up, and one you catch again drifts back to normal. A note under
+  the switch names them: "More often now: 5 (3×), 4 and (1.5×). From your recent drops around 155
+  BPM."
+- Engine: `callFocus.ts` (`dropEvidence`, `focusWeight`, `focusWeights`, `focusedCalls`,
+  `callFocusNote`), a `weight` option for `pickTossCount`, weights read per pick in `CallSequence`
+  and `LiveCueTimeline`, `PracticeSettings.focusDropped`; `usePracticeSession` takes
+  `callWeightsFor`.
+- 28 new unit and component tests (1068 total), 2 new smoke checks (175), screenshot 67.
+
+### Decisions
+
+- **Only drops around the same tempo count** (within 4 BPM, like the History chips): a 5 at 155 is
+  a shorter toss than a 5 at 120. The phrase length doesn't matter. It uses the last 10 sessions
+  played there plus the running one.
+- **The call is picked as it's spoken**, so a drop marked one count before already counts. A call
+  that has been spoken never changes.
+- **One drop isn't a pattern**: every call starts with four assumed catches, so a call dropped on
+  its only toss comes up about 2×, and 1.25× if the next 15 are caught.
+- **Not part of presets**: it's about the performer, not the drill. With it off, calls are picked
+  exactly as before.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Turn it on, practice Quads 155 and tap Drop on the calls you miss. Do they come back more often
+  without getting predictable? If it's too much or too little, say so: it's one number.
+- It only knows what you mark, so it does nothing unless you use Drop.
+- With it on you get more of your hard calls, so expect a lower catch rate for the session; the
+  per-call trends in History stay comparable.
+
 ## 2026-12-16
 
 ### Added

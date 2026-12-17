@@ -144,7 +144,7 @@ describe('callFocusNote', () => {
     const seen = evidence({ '3': 16, '4.5': 16, '5': 16 }, { '4.5': 8, '5': 2 });
     expect(focusedCalls(CALLS, seen).map((c) => c.call)).toEqual([4.5, 5]);
     expect(callFocusNote(CALLS, seen, 155)).toBe(
-      'More often now: 4 and (3×), 5 (1.5×). From your drops around 155 BPM, lately.',
+      'More often now: 4 and (3×), 5 (1.5×). From your recent drops around 155 BPM.',
     );
   });
 
