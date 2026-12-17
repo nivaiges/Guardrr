@@ -325,6 +325,67 @@ describe('App', () => {
     expect(stored.streakGoal).toEqual({ count: 10, stop: true });
   });
 
+  describe('Call the ones I drop more often', () => {
+    const THREE_OR_FIVE = { ...SAVED, toss: { ...SAVED.toss, allowedTossCounts: [3, 5] } };
+    /** A saved session in which half the 5s were dropped. */
+    const FIVES_DROPPED = {
+      startedAt: 1_000,
+      durationMs: 60_000,
+      bpm: 120,
+      phraseLength: 8,
+      tosses: 32,
+      drops: 8,
+      timesCalled: { '3': 16, '5': 16 },
+      timesDropped: { '5': 8 },
+    };
+
+    async function fivesCalled(focusDropped: boolean): Promise<number> {
+      await AsyncStorage.setItem(
+        HISTORY_STORAGE_KEY,
+        JSON.stringify({ version: 1, sessions: [FIVES_DROPPED] }),
+      );
+      mockSpoken.length = 0;
+      // The same random seed every time.
+      jest.spyOn(Math, 'random').mockReturnValue(0.3);
+      await renderApp({ ...THREE_OR_FIVE, focusDropped });
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      await playMs(40 * 8 * MS_PER_COUNT);
+      await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+      await screen.unmount();
+      return mockSpoken.filter((t) => t === 'five').length;
+    }
+
+    it('calls a 5 more often when History says it gets dropped', async () => {
+      const evenly = await fivesCalled(false);
+      const focused = await fivesCalled(true);
+      expect(evenly).toBeGreaterThan(12);
+      expect(evenly).toBeLessThan(28);
+      expect(focused).toBeGreaterThan(evenly);
+      expect(focused).toBeLessThan(40);
+    });
+
+    it('is saved, and says what it does as drops are marked', async () => {
+      await renderApp({ ...SAVED, toss: { ...SAVED.toss, allowedTossCounts: [5, 6] } });
+      await fireEvent.press(screen.getByTestId('go-to-settings'));
+      const toggle = screen.getByLabelText('Call the ones I drop more often');
+      await fireEvent(toggle, 'valueChange', true);
+      const note = () => screen.getByTestId('call-focus-note');
+      expect(note()).toHaveTextContent(/^No drops marked around 120 BPM yet/);
+      await playMs(600);
+      const stored = JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}');
+      expect(stored.focusDropped).toBe(true);
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      await playMs(15 * MS_PER_COUNT);
+      await fireEvent.press(screen.getByRole('button', { name: /^Drop/ }));
+      expect(note()).toHaveTextContent(/^More often now: [56] \(2×\)\. From your drops/);
+      await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+      await playMs(10);
+      // Saved in History now: counted once, not twice.
+      expect(note()).toHaveTextContent(/^More often now: [56] \(2×\)\. From your drops/);
+    });
+  });
+
   it('retires the swipe hint on the first visit to the settings page', async () => {
     await renderApp({ ...SAVED, swipeHintSeen: false });
     expect(screen.getByText('Swipe left for settings & stats ›')).toBeTruthy();

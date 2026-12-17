@@ -7,6 +7,7 @@
  */
 
 import {
+  CallWeight,
   CueOptions,
   HapticKind,
   LiveCueTimeline,
@@ -41,6 +42,11 @@ export interface PracticeSessionOptions {
    * 0 or omitted = a full lead-in phrase.
    */
   countIn?: number;
+  /**
+   * How often each call should come up, asked for each time a call is picked
+   * (right as it is spoken); omit, or return undefined, for an even pick.
+   */
+  callWeights?: () => CallWeight | undefined;
   /** Seed for the call sequence; random when omitted. */
   seed?: number;
   /** Scheduler overrides (clock/timers) for tests. */
@@ -150,6 +156,7 @@ export function createPracticeSession(options: PracticeSessionOptions): Practice
         createRng(options.seed ?? randomSeed()),
         firstCountIndex(options.countIn ?? 0, settings),
         TICKS_PER_COUNT,
+        options.callWeights,
       );
       scheduler = createScheduler({
         bpm,

@@ -18,6 +18,7 @@ interface State {
   countIn: number;
   voiceRate: number;
   voice: string | null;
+  focusDropped: boolean;
 }
 
 const INITIAL: State = {
@@ -27,6 +28,7 @@ const INITIAL: State = {
   countIn: 8,
   voiceRate: 1.1,
   voice: null,
+  focusDropped: false,
 };
 
 interface HarnessProps {
@@ -67,6 +69,9 @@ function Harness({ initial, onState, ...rest }: HarnessProps) {
       onTestVoice={rest.onTestVoice ?? (() => {})}
       onFeelBuzz={rest.onFeelBuzz}
       running={rest.running ?? false}
+      focusDropped={state.focusDropped}
+      onFocusDroppedChange={(focusDropped) => set({ focusDropped })}
+      focusNote="More often now: 5 (2×)."
       pendingChange={rest.pendingChange}
       applyNow={rest.applyNow}
       onApplyNow={rest.onApplyNow}
@@ -119,6 +124,16 @@ describe('<SettingsPanel>', () => {
     await fireEvent.press(within(phrase).getByLabelText('8 counts'));
     expect(last(states).settings.phraseLength).toBe(8);
     expect(screen.getByText(/^Call 4 before release \(on count 5\)$/)).toBeOnTheScreen();
+  });
+
+  it('says which calls come up more often only while that is on', async () => {
+    const states: State[] = [];
+    await render(<Harness onState={(s) => states.push(s)} />);
+    const toggle = screen.getByLabelText('Call the ones I drop more often');
+    expect(screen.queryByTestId('call-focus-note')).toBeNull();
+    await fireEvent(toggle, 'valueChange', true);
+    expect(last(states).focusDropped).toBe(true);
+    expect(screen.getByTestId('call-focus-note')).toHaveTextContent('More often now: 5 (2×).');
   });
 
   it('shows the count-off patterns only with the count-off on, and the word field for "Your words"', async () => {

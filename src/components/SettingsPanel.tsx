@@ -90,6 +90,11 @@ export interface SettingsPanelProps {
    * call; only previews (Test voice, Feel a 5) wait for Stop, as they'd talk over the practice.
    */
   running: boolean;
+  /** Call the ones dropped more often, more often (see callFocus.ts). */
+  focusDropped: boolean;
+  onFocusDroppedChange: (focus: boolean) => void;
+  /** Which calls that brings up right now, shown while it's on (callFocusNote). */
+  focusNote: string;
   /** Phrase/call changes waiting for their toss while practicing. */
   pendingChange?: PendingSettingsChange | null;
   /** "Start changes now" under the live note, when restarting is sooner (applyNowOffer). */
@@ -166,6 +171,9 @@ export function SettingsPanel({
   onTestVoice,
   onFeelBuzz,
   running,
+  focusDropped,
+  onFocusDroppedChange,
+  focusNote,
   pendingChange = null,
   applyNow = null,
   onApplyNow,
@@ -315,6 +323,16 @@ export function SettingsPanel({
         value={settings.allowRepeats}
         onChange={(v) => onSettingsChange(withAllowRepeats(settings, v))}
       />
+      <Toggle
+        label="Call the ones I drop more often"
+        value={focusDropped}
+        onChange={onFocusDroppedChange}
+      />
+      {focusDropped ? (
+        <Text style={styles.note} testID="call-focus-note">
+          {focusNote}
+        </Text>
+      ) : null}
       <RotationNamesSettings
         naming={cueOptions.callNaming}
         map={cueOptions.rotationMap}

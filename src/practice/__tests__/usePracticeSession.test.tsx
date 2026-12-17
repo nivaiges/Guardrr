@@ -5,7 +5,7 @@
  */
 import { act, renderHook } from '@testing-library/react-native';
 
-import { CueOptions, DEFAULT_CUE_OPTIONS, TossSettings } from '../../engine';
+import { CueOptions, DEFAULT_CUE_OPTIONS, RunningSession, TossSettings } from '../../engine';
 import { usePracticeSession } from '../usePracticeSession';
 
 const mockClicks: string[] = [];
@@ -189,6 +189,50 @@ describe('usePracticeSession', () => {
         [150, 'Fives', 3, 1],
       ],
     );
+    await act(async () => result.current.stop());
+  });
+
+  it('picks each call by weight, from the session as it is when the call is spoken', async () => {
+    const THREE_OR_FIVE: TossSettings = { ...FIVES, allowedTossCounts: [3, 5] };
+    const asked: RunningSession[] = [];
+    // Practically always a 3, until something is dropped; then a 5.
+    const callWeightsFor = (session: RunningSession) => {
+      asked.push(session);
+      const favored = session.stats.drops > 0 ? 5 : 3;
+      return (call: number) => (call === favored ? 1e9 : 1);
+    };
+    const { result } = await renderHook(() =>
+      usePracticeSession(
+        BPM,
+        THREE_OR_FIVE,
+        CUE,
+        // The count-in is just the lead: the first call comes with the first click.
+        4,
+        undefined,
+        undefined,
+        false,
+        undefined,
+        callWeightsFor,
+      ),
+    );
+    await act(async () => result.current.start());
+    expect(mockSpoken).toEqual(['three']);
+    expect(asked).toHaveLength(1);
+    expect(asked[0].startedAt).toBe(result.current.startedAt);
+
+    // Toss 1 releases on count 5; dropped on count 8, one count before the next call.
+    await playCounts(8);
+    await act(async () => result.current.toggleDrop());
+    expect(mockSpoken).toEqual(['three']);
+    await playCounts(9, 8);
+    expect(mockSpoken).toEqual(['three', 'five']);
+    await act(async () => result.current.stop());
+
+    // A new session starts without the last one's drops.
+    await act(async () => result.current.start());
+    expect(asked.at(-1)?.stats.drops).toBe(0);
+    expect(asked.at(-1)?.startedAt).toBe(result.current.startedAt);
+    expect(mockSpoken.at(-1)).toBe('three');
     await act(async () => result.current.stop());
   });
 });

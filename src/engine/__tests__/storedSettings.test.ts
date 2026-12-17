@@ -40,6 +40,7 @@ const custom: PracticeSettings = {
   showAnds: true,
   holdScreen: true,
   streakGoal: { count: 10, stop: true },
+  focusDropped: true,
 };
 
 describe('stored settings', () => {
@@ -277,6 +278,14 @@ describe('stored settings', () => {
     expect(parseStoredSettings(JSON.stringify({ holdScreen: 'on' })).holdScreen).toBe(false);
     // Settings saved before the option existed keep turning with the phone.
     expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).holdScreen).toBe(false);
+  });
+
+  it('calls every toss as often unless "Call the ones I drop more often" was chosen', () => {
+    expect(DEFAULT_PRACTICE_SETTINGS.focusDropped).toBe(false);
+    expect(parseStoredSettings(JSON.stringify({ focusDropped: true })).focusDropped).toBe(true);
+    expect(parseStoredSettings(JSON.stringify({ focusDropped: 1 })).focusDropped).toBe(false);
+    // Settings saved before the option existed keep the even pick.
+    expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).focusDropped).toBe(false);
   });
 
   it('keeps the normal practice display unless Big was chosen', () => {

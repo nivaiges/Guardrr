@@ -124,6 +124,8 @@ export interface PracticeSettings {
   holdScreen: boolean;
   /** Catches in a row to aim for, and whether practice stops there (streakGoal.ts); off by default. */
   streakGoal: StreakGoal;
+  /** Call the ones dropped more often, more often (callFocus.ts); off by default. */
+  focusDropped: boolean;
 }
 
 export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
@@ -142,6 +144,7 @@ export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
   showAnds: false,
   holdScreen: DEFAULT_HOLD_SCREEN,
   streakGoal: DEFAULT_STREAK_GOAL,
+  focusDropped: false,
 };
 
 export function serializeSettings(settings: PracticeSettings): string {
@@ -237,5 +240,6 @@ export function parseStoredSettings(json: string | null | undefined): PracticeSe
     showAnds: bool(raw.showAnds, false),
     holdScreen: bool(raw.holdScreen, DEFAULT_HOLD_SCREEN),
     streakGoal: parseStoredStreakGoal(raw.streakGoal),
+    focusDropped: bool(raw.focusDropped, false),
   };
 }

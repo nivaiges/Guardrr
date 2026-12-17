@@ -44,14 +44,18 @@ import {
   PageIndex,
   PracticeCue,
   PracticePreset,
+  RunningSession,
   SessionContext,
   StatsSummary,
   TossSettings,
   applyPreset,
+  callFocusNote,
   canResume,
   catchStreak,
   displayMetrics,
   dropButtonText,
+  dropEvidence,
+  focusWeights,
   interruptedNote,
   applyNowOffer,
   changesStartedNowAnnouncement,
@@ -176,6 +180,22 @@ function GuardrrApp() {
     [customPresets],
   );
   const {
+    history,
+    saveSession,
+    deleteSession,
+    deleteShown,
+    clearHistory,
+    restoreSessions,
+    updatedAt: historyUpdatedAt,
+  } = useSessionHistory();
+  // "Call the ones I drop more often": each pick leans towards them (callFocus.ts).
+  const { focusDropped } = saved;
+  const callWeightsFor = useCallback(
+    (session: RunningSession) =>
+      focusDropped ? focusWeights(dropEvidence(history, bpm, session)) : undefined,
+    [focusDropped, history, bpm],
+  );
+  const {
     running,
     cue,
     stats,
@@ -197,6 +217,7 @@ function GuardrrApp() {
     voice,
     saved.showAnds,
     presetNameFor,
+    callWeightsFor,
   );
   // Right after a release Drop marks the toss before it (see DROP_GRACE_COUNTS).
   // "Say calls as": stats and History name calls the way the voice says them.
@@ -205,15 +226,15 @@ function GuardrrApp() {
     [cueOptions.callNaming, cueOptions.rotationMap],
   );
   const drop = dropButtonText(stats, callNames);
-  const {
-    history,
-    saveSession,
-    deleteSession,
-    deleteShown,
-    clearHistory,
-    restoreSessions,
-    updatedAt: historyUpdatedAt,
-  } = useSessionHistory();
+  // After Stop the session is in History, so deleting it there forgets its drops too.
+  const focusNote = focusDropped
+    ? callFocusNote(
+        settings.allowedTossCounts,
+        dropEvidence(history, bpm, running ? { stats, startedAt } : null),
+        bpm,
+        callNames,
+      )
+    : '';
   // The finished session goes into the history on Stop, and is re-saved if a
   // drop is marked (or undone) after Stop. While practicing, it is saved when
   // the app goes to the background, so a session isn't lost if the app is
@@ -686,6 +707,9 @@ function GuardrrApp() {
               onTestVoice={testVoice}
               onFeelBuzz={feelBuzz}
               running={running}
+              focusDropped={focusDropped}
+              onFocusDroppedChange={(next) => update((s) => ({ ...s, focusDropped: next }))}
+              focusNote={focusNote}
               pendingChange={pendingChange}
               applyNow={applyNowButton}
               onApplyNow={onApplyNow}

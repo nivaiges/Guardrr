@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ClickPlayer, configurePracticeAudio, createClickPlayer, createVoice } from '../audio';
 import {
+  CallWeight,
   CueOptions,
   EMPTY_STATS,
   PendingSettingsChange,
   PracticeCue,
+  RunningSession,
   SessionStats,
   TossSettings,
   recordCue,
@@ -71,6 +73,12 @@ export function usePracticeSession(
    * session that changes drills part-way keeps each part (SessionStats.parts).
    */
   presetNameFor?: (settings: TossSettings) => string | null,
+  /**
+   * How often each call should come up given the session so far (see
+   * callFocus.ts), asked for at every pick, so a drop marked just before a
+   * call already counts. Omit, or return undefined, for an even pick.
+   */
+  callWeightsFor?: (session: RunningSession) => CallWeight | undefined,
 ): PracticeSessionState {
   const [running, setRunning] = useState(false);
   const [cue, setCue] = useState<PracticeCue | null>(null);
@@ -81,6 +89,9 @@ export function usePracticeSession(
   const bpmRef = useRef(bpm);
   const showAndsRef = useRef(showAnds);
   const presetNameRef = useRef(presetNameFor);
+  const callWeightsRef = useRef(callWeightsFor);
+  /** The session as last rendered, for picking calls between renders. */
+  const soFar = useRef<RunningSession>({ stats, startedAt });
   const [activeSettings, setActiveSettings] = useState(settings);
   const [pendingChange, setPendingChange] = useState<PendingSettingsChange | null>(null);
   const [nextCountIndex, setNextCountIndex] = useState(0);
@@ -116,6 +127,14 @@ export function usePracticeSession(
   useEffect(() => {
     presetNameRef.current = presetNameFor;
   }, [presetNameFor]);
+
+  useEffect(() => {
+    callWeightsRef.current = callWeightsFor;
+  }, [callWeightsFor]);
+
+  useEffect(() => {
+    soFar.current = { stats, startedAt };
+  }, [stats, startedAt]);
 
   useEffect(() => {
     bpmRef.current = bpm;
@@ -160,8 +179,11 @@ export function usePracticeSession(
         setStats((prev) => resumeStats(prev));
         setStartedAt((prev) => prev ?? Date.now());
       } else {
+        const now = Date.now();
         setStats(EMPTY_STATS);
-        setStartedAt(Date.now());
+        setStartedAt(now);
+        // With a short count-in the first call is picked before the next render.
+        soFar.current = { stats: EMPTY_STATS, startedAt: now };
       }
       setNextCountIndex(0);
       const s = createPracticeSession({
@@ -172,6 +194,7 @@ export function usePracticeSession(
         clicks: clicks.current,
         voice: createVoice({ rate: voiceRate, voice, callLanguage: cueOptions?.callLanguage }),
         haptics: createHapticPlayer(),
+        callWeights: () => callWeightsRef.current?.(soFar.current),
         onCue: (c) => {
           // recordCue returns the same object for silent ticks, so this only
           // re-renders when something was counted.
