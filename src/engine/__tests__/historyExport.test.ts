@@ -1,5 +1,6 @@
 import { SessionRecord } from '../history';
 import {
+  HISTORY_CSV_FOCUS_HEADER,
   HISTORY_CSV_HEADER,
   HISTORY_CSV_NAME_HEADER,
   HISTORY_CSV_PART_HEADER,
@@ -7,6 +8,7 @@ import {
   csvCell,
   csvDateTime,
   csvNameLabel,
+  csvUsesFocus,
   csvUsesNames,
   csvUsesParts,
   historyCsv,
@@ -295,5 +297,64 @@ describe('mixed sessions', () => {
     const csv = historyCsv([record()]);
     expect(csv.split('\r\n')[0]).not.toContain('Part');
     expect(sessionCsvRows(record())).toEqual([sessionCsvRow(record())]);
+  });
+});
+
+describe('the "Dropped calls more often" column', () => {
+  const focused = record({ focusDropped: true });
+
+  it('is added only when a session in the export had it on', () => {
+    expect(csvUsesFocus([record()])).toBe(false);
+    expect(csvUsesFocus([record(), focused])).toBe(true);
+    expect(historyCsv([record()]).split('\r\n')[0]).not.toContain(HISTORY_CSV_FOCUS_HEADER);
+    expect(historyCsvHeader({}, false, true)).toEqual([
+      ...HISTORY_CSV_HEADER,
+      'Dropped calls more often',
+    ]);
+  });
+
+  it('says "yes" for those sessions and stays empty for the others', () => {
+    const lines = historyCsv([record({ startedAt: AT - 86_400_000 }), focused]).split('\r\n');
+    expect(lines[0].endsWith(',Drops by call,Dropped calls more often')).toBe(true);
+    expect(lines[1].endsWith(',4: 2,yes')).toBe(true);
+    expect(lines[2].endsWith(',4: 2,')).toBe(true);
+    for (const line of lines.slice(0, 3))
+      expect(line.split(',')).toHaveLength(HISTORY_CSV_HEADER.length + 1);
+  });
+
+  it('goes after the name columns and before Part, on every part of a mixed session', () => {
+    expect(historyCsvHeader(ROTATIONS, true, true).slice(-4)).toEqual([
+      ...HISTORY_CSV_NAME_HEADER,
+      'Dropped calls more often',
+      'Part',
+    ]);
+    const mixed = record({
+      focusDropped: true,
+      tosses: 8,
+      parts: [
+        {
+          bpm: 140,
+          phraseLength: 16,
+          durationMs: 60_000,
+          tosses: 2,
+          drops: 0,
+          timesCalled: { '3': 2 },
+          timesDropped: {},
+        },
+        {
+          bpm: 155,
+          phraseLength: 16,
+          preset: 'Quads 155',
+          durationMs: 258_000,
+          tosses: 6,
+          drops: 2,
+          timesCalled: { '4': 3, '3.5': 2, '3': 1 },
+          timesDropped: { '4': 2 },
+        },
+      ],
+    });
+    const rows = sessionCsvRows(mixed, ROTATIONS);
+    expect(rows[0].endsWith(',Triple: 2,,yes,1 of 2')).toBe(true);
+    expect(rows[1].endsWith(',yes,2 of 2')).toBe(true);
   });
 });

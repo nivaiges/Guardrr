@@ -19,6 +19,11 @@
  * the calls and drops by today's rotation names ("Double: 2; 4: 1"), the
  * same labels History shows. The count columns stay first and unchanged, so
  * a coach's sheet built on them keeps working.
+ *
+ * When a session in the export was practiced with "Call the ones I drop more
+ * often", a **Dropped calls more often** column says which ("yes" on each of
+ * its rows), since those sessions' catch rates read lower. It goes before
+ * "Part", and exports without such a session don't have it.
  */
 
 import { isValidCall } from './calls';
@@ -42,6 +47,9 @@ export const HISTORY_CSV_HEADER = [
 /** The extra columns when calls are named by rotation. */
 export const HISTORY_CSV_NAME_HEADER = ['Calls by name', 'Drops by name'] as const;
 
+/** The column marking sessions whose calls leaned towards the dropped ones. */
+export const HISTORY_CSV_FOCUS_HEADER = 'Dropped calls more often';
+
 /** The last column when the export has a mixed session: "1 of 2". */
 export const HISTORY_CSV_PART_HEADER = 'Part';
 
@@ -50,16 +58,29 @@ export function csvUsesParts(history: readonly SessionRecord[]): boolean {
   return history.some((r) => (r.parts?.length ?? 0) > 1);
 }
 
+/** True when some session in `history` leaned towards the dropped calls. */
+export function csvUsesFocus(history: readonly SessionRecord[]): boolean {
+  return history.some((r) => r.focusDropped === true);
+}
+
 /** True when the export should carry the name columns. */
 export function csvUsesNames(names: CallNameOptions = {}): boolean {
   return names.callNaming === 'rotations' && names.rotationMap !== undefined;
 }
 
-/** The header row's cells for these naming options (and a "Part" column with `parts`). */
-export function historyCsvHeader(names: CallNameOptions = {}, parts = false): string[] {
+/**
+ * The header row's cells for these naming options, with the "Dropped calls
+ * more often" column with `focus` and a "Part" column with `parts`.
+ */
+export function historyCsvHeader(
+  names: CallNameOptions = {},
+  parts = false,
+  focus = false,
+): string[] {
   return [
     ...HISTORY_CSV_HEADER,
     ...(csvUsesNames(names) ? HISTORY_CSV_NAME_HEADER : []),
+    ...(focus ? [HISTORY_CSV_FOCUS_HEADER] : []),
     ...(parts ? [HISTORY_CSV_PART_HEADER] : []),
   ];
 }
@@ -157,21 +178,25 @@ export function sessionCsvRow(r: SessionRecord, names: CallNameOptions = {}): st
 
 /**
  * The rows for one session: one per part for a mixed session (in the order
- * played, "1 of 3"…), else one row. With `partColumn`, every row ends with
- * the "Part" cell (empty for a session played as one drill).
+ * played, "1 of 3"…), else one row. With `focusColumn`, every row has the
+ * "Dropped calls more often" cell ("yes" or empty; the whole session was
+ * practiced that way). With `partColumn`, every row ends with the "Part" cell
+ * (empty for a session played as one drill).
  */
 export function sessionCsvRows(
   r: SessionRecord,
   names: CallNameOptions = {},
   partColumn = csvUsesParts([r]),
+  focusColumn = csvUsesFocus([r]),
 ): string[] {
+  const focus = focusColumn ? [r.focusDropped ? 'yes' : ''] : [];
   const parts = r.parts && r.parts.length > 1 ? r.parts : null;
   if (!parts) {
-    const cells = rowCells(r.startedAt, r, names);
+    const cells = [...rowCells(r.startedAt, r, names), ...focus];
     return [joinRow(partColumn ? [...cells, ''] : cells)];
   }
   return parts.map((p, i) => {
-    const cells = rowCells(r.startedAt, p, names);
+    const cells = [...rowCells(r.startedAt, p, names), ...focus];
     return joinRow(partColumn ? [...cells, `${i + 1} of ${parts.length}`] : cells);
   });
 }
@@ -179,14 +204,18 @@ export function sessionCsvRows(
 /**
  * The whole history as CSV (header + a row per session, or per part of a
  * mixed one, newest session first, CRLF lines), with the name columns when
- * calls are named by rotation and the "Part" column when a session is mixed.
+ * calls are named by rotation, the "Dropped calls more often" column when a
+ * session leaned towards them and the "Part" column when a session is mixed.
  */
 export function historyCsv(history: readonly SessionRecord[], names: CallNameOptions = {}): string {
   const parts = csvUsesParts(history);
+  const focus = csvUsesFocus(history);
   const rows = [...history]
     .sort((a, b) => b.startedAt - a.startedAt)
-    .flatMap((r) => sessionCsvRows(r, names, parts));
-  return [historyCsvHeader(names, parts).map(csvCell).join(','), ...rows].join('\r\n') + '\r\n';
+    .flatMap((r) => sessionCsvRows(r, names, parts, focus));
+  return (
+    [historyCsvHeader(names, parts, focus).map(csvCell).join(','), ...rows].join('\r\n') + '\r\n'
+  );
 }
 
 /**
