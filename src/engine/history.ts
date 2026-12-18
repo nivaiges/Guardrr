@@ -421,8 +421,11 @@ export function sessionGoalSpoken({ target, best, reached }: SessionGoal): strin
     : `streak goal not reached, ${best} of ${target} in a row`;
 }
 
-/** The line under a session's date when its calls leaned towards the dropped ones. */
-export const FOCUS_ROW_LABEL = 'Dropped calls more often';
+/**
+ * The line under a session's date when its calls leaned towards the dropped
+ * ones (short: it shares the date column with the drill).
+ */
+export const FOCUS_ROW_LABEL = 'Drops called more';
 
 /** "Dropped calls more often in 2 of 5 sessions": why the catch rate may read lower. */
 export function focusSessionsLabel({ focused, sessions }: { focused: number; sessions: number }) {

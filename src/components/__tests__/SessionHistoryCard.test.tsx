@@ -139,6 +139,38 @@ describe('SessionHistoryCard', () => {
     expect(screen.queryByTestId('history-goals')).toBeNull();
   });
 
+  it('marks the sessions whose calls leaned towards the dropped ones', async () => {
+    const focused = [
+      record(NOW - 1000, { '2.5': 4 }, { '2.5': 2 }, { preset: 'Quads 155', focusDropped: true }),
+      record(NOW - DAY, { '2.5': 4 }, { '2.5': 1 }, { preset: 'Quads 155' }),
+      record(NOW - 2 * DAY, { '5': 4 }, {}, { bpm: 120, focusDropped: true }),
+    ];
+    await render(<Harness initial={focused} />);
+    expect(screen.getByTestId('history-focus')).toHaveTextContent(
+      'Dropped calls more often in 2 of 3 sessions',
+    );
+    expect(screen.getByTestId(`history-focus-${NOW - 1000}`)).toHaveTextContent(
+      'Drops called more',
+    );
+    expect(screen.queryByTestId(`history-focus-${NOW - DAY}`)).toBeNull();
+    expect(
+      screen.getByLabelText(/^Today .*16-count phrase, dropped calls more often$/),
+    ).toBeTruthy();
+    // A call's detail marks them too.
+    await fireEvent.press(screen.getByTestId('history-trend-2.5'));
+    expect(screen.getByTestId(`call-detail-focus-${NOW - 1000}`)).toBeTruthy();
+    expect(screen.queryByTestId(`call-detail-focus-${NOW - DAY}`)).toBeNull();
+    // The count follows the filter.
+    await fireEvent.press(screen.getByTestId('history-filter-preset:Quads 155'));
+    expect(screen.getByTestId('history-focus')).toHaveTextContent(/1 of 2 sessions$/);
+  });
+
+  it('says nothing about it when no session had it on', async () => {
+    await render(<Harness />);
+    expect(screen.queryByTestId('history-focus')).toBeNull();
+    expect(screen.queryByText('Drops called more')).toBeNull();
+  });
+
   it('shares only the sessions the filter shows', async () => {
     const onShare = jest.fn(async (sessions: readonly SessionRecord[]) =>
       sessions.length === 2 ? 'Shared 2 sessions' : null,

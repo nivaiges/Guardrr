@@ -74,7 +74,7 @@ describe('"dropped calls more often" in History', () => {
     expect(focusSessionsLabel({ focused: 1, sessions: 1 })).toBe(
       'Dropped calls more often in 1 of 1 session',
     );
-    expect(FOCUS_ROW_LABEL).toBe('Dropped calls more often');
+    expect(FOCUS_ROW_LABEL).toBe('Drops called more');
   });
 
   it('leaves older histories as they were: no summary line', () => {

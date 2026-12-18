@@ -21,6 +21,8 @@ import {
   drillsLabel,
   filterByTempo,
   filterHistory,
+  FOCUS_ROW_LABEL,
+  focusSessionsLabel,
   goalsReachedLabel,
   historyFilters,
   resolveHistoryFilter,
@@ -87,7 +89,8 @@ function rowLabel(row: SessionRow): string {
   const drops = row.drops ? `, ${row.drops} dropped, ${row.caught} caught` : '';
   const drill = row.preset ? `${row.preset}, ` : '';
   const goal = row.goal ? `, ${sessionGoalSpoken(row.goal)}` : '';
-  return `${row.date}: ${tosses}${drops}, ${row.duration}, ${drill}${row.bpm} BPM, ${row.phraseLength}-count phrase${goal}`;
+  const focus = row.focusDropped ? ', dropped calls more often' : '';
+  return `${row.date}: ${tosses}${drops}, ${row.duration}, ${drill}${row.bpm} BPM, ${row.phraseLength}-count phrase${goal}${focus}`;
 }
 
 const DIRECTION_TEXT: Record<TrendDirection, string> = {
@@ -401,6 +404,11 @@ export function SessionHistoryCard({
               {goalsReachedLabel(summary.goals)}
             </Text>
           ) : null}
+          {summary.focus ? (
+            <Text style={styles.bestStreak} testID="history-focus">
+              {focusSessionsLabel(summary.focus)}
+            </Text>
+          ) : null}
           {summary.hardest.length > 0 ? (
             <Text style={styles.hardest}>
               Dropped most:{' '}
@@ -520,6 +528,15 @@ export function SessionHistoryCard({
                           testID={`history-goal-${row.startedAt}`}
                         >
                           {sessionGoalLabel(row.goal)}
+                        </Text>
+                      ) : null}
+                      {row.focusDropped ? (
+                        <Text
+                          style={styles.detail}
+                          numberOfLines={1}
+                          testID={`history-focus-${row.startedAt}`}
+                        >
+                          {FOCUS_ROW_LABEL}
                         </Text>
                       ) : null}
                     </View>

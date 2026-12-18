@@ -97,6 +97,7 @@ async function storedHistory(): Promise<
     drops?: number;
     phraseLength: number;
     goal?: number;
+    focusDropped?: boolean;
   }[]
 > {
   const json = await AsyncStorage.getItem(HISTORY_STORAGE_KEY);
@@ -280,6 +281,21 @@ describe('App', () => {
     const sessions = await storedHistory();
     expect(sessions).toHaveLength(1);
     expect(sessions[0]).toMatchObject({ tosses: 6, goal: 3 });
+  });
+
+  it('marks a session in History when dropped calls came up more often', async () => {
+    await renderApp({ ...SAVED, focusDropped: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    await playMs(14 * MS_PER_COUNT);
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    const [session] = await storedHistory();
+    expect(session).toMatchObject({ tosses: 1, focusDropped: true });
+    expect(screen.getByTestId('history-focus')).toHaveTextContent(
+      'Dropped calls more often in 1 of 1 session',
+    );
+    // Turning it off after Stop doesn't relabel the session.
+    await fireEvent.press(screen.getByRole('switch', { name: /drop more often/i }));
+    expect(screen.getByTestId(`history-focus-${session.startedAt}`)).toBeTruthy();
   });
 
   it('says a streak goal and plays on, when the phrase leaves room before the next call', async () => {

@@ -232,9 +232,9 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | ![The save form with Keep the goal too on: 10 in a row, then stop](docs/screenshots/64-preset-keep-goal.png) | ![Odd tens selected: "Streak goal: 10 in a row, then stop", with Don't keep goal](docs/screenshots/65-preset-with-goal.png) | ![History: "Streak goal reached in 2 of 3 sessions", rows reading "✓ 10 in a row" and "7 of 10 in a row"](docs/screenshots/66-history-goals.png) |
 
-| Call the ones I drop more often                                                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![Settings → Calls with the switch on: "More often now: 5 (3×), 4 and (1.5×). From your recent drops around 155 BPM."](docs/screenshots/67-call-dropped-more.png) |
+| Call the ones I drop more often                                                                                                                                   | Those sessions in History                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Settings → Calls with the switch on: "More often now: 5 (3×), 4 and (1.5×). From your recent drops around 155 BPM."](docs/screenshots/67-call-dropped-more.png) | ![History: "Dropped calls more often in 2 of 4 sessions", and "Drops called more" under those sessions and in the 5's detail](docs/screenshots/68-history-dropped-more.png) |
 
 ## Tech
 

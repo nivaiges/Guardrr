@@ -295,6 +295,36 @@ function dropsHistory(now) {
   });
 }
 
+/**
+ * Quads 155 sessions where the newer two leaned towards the dropped calls
+ * (more 5s): History marks them, and so does the 5's detail.
+ */
+function focusHistory(now) {
+  const session = (daysAgo, timesCalled, timesDropped, focusDropped) => ({
+    startedAt: now - daysAgo * 86_400_000,
+    durationMs: 25 * 6_200,
+    bpm: 155,
+    phraseLength: 16,
+    preset: 'Quads 155',
+    tosses: Object.values(timesCalled).reduce((a, b) => a + b, 0),
+    drops: Object.values(timesDropped).reduce((a, b) => a + b, 0),
+    timesCalled,
+    timesDropped,
+    ...(focusDropped ? { focusDropped: true } : {}),
+  });
+  const even = { 3: 5, 3.5: 5, 4: 5, 4.5: 5, 5: 5 };
+  const leaning = { 3: 4, 3.5: 4, 4: 4, 4.5: 5, 5: 9 };
+  return JSON.stringify({
+    version: 1,
+    sessions: [
+      session(0.1, leaning, { 5: 2, 4.5: 1 }, true),
+      session(1, leaning, { 5: 3, 4.5: 1 }, true),
+      session(2, even, { 5: 2, 4.5: 1 }),
+      session(4, even, { 5: 2 }),
+    ],
+  });
+}
+
 async function main() {
   const webDir = path.resolve(process.argv[2] || 'dist');
   const outDir = path.resolve(process.argv[3] || 'docs/screenshots');
@@ -888,6 +918,16 @@ async function main() {
     await focus.page.waitForTimeout(200);
     await shot(focus.page, '67-call-dropped-more');
     await focus.context.close();
+
+    // History marks the sessions practiced that way (their catch rate reads lower).
+    const leaned = await open('light', { history: focusHistory(Date.now()) });
+    await leaned.page.getByTestId('go-to-settings').click();
+    await leaned.page.waitForTimeout(600);
+    await leaned.page.getByTestId('history-trend-5').click();
+    await scrollTo(exact(leaned.page, 'History'));
+    await leaned.page.waitForTimeout(200);
+    await shot(exact(leaned.page, 'History').locator('xpath=../..'), '68-history-dropped-more');
+    await leaned.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {

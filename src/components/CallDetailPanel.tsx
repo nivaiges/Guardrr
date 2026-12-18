@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { CallDetail } from '../engine';
+import { FOCUS_ROW_LABEL, type CallDetail } from '../engine';
 import { Theme, themed, useTheme } from '../theme';
 
 export interface CallDetailPanelProps {
@@ -52,6 +52,15 @@ export function CallDetailPanel({ detail, onClose, testID }: CallDetailPanelProp
             <Text style={styles.drill} numberOfLines={1}>
               {row.drill}
             </Text>
+            {row.focusDropped ? (
+              <Text
+                style={styles.drill}
+                numberOfLines={1}
+                testID={`call-detail-focus-${row.startedAt}`}
+              >
+                {FOCUS_ROW_LABEL}
+              </Text>
+            ) : null}
           </View>
           <Text style={styles.caughtOf}>{row.caughtOf}</Text>
           <Text style={[styles.cell, row.drops > 0 && styles.dropped]}>{row.caught}</Text>
