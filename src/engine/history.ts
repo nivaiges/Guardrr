@@ -63,6 +63,12 @@ export interface SessionRecord {
    * sessionGoal), so a Drop marked after Stop can take it back.
    */
   goal?: number;
+  /**
+   * True when "Call the ones I drop more often" was on at Stop: the calls
+   * leaned towards the ones dropped, so the catch rate reads lower than an
+   * even draw would. Absent when it was off (and for older sessions).
+   */
+  focusDropped?: true;
 }
 
 /** One drill of a mixed session (see SessionRecord.parts). */
@@ -95,6 +101,8 @@ export interface SessionContext {
   preset?: string | null;
   /** The streak goal set, in catches in a row; 0, null or absent = none. */
   goal?: number | null;
+  /** "Call the ones I drop more often" was on. */
+  focusDropped?: boolean;
 }
 
 /** A trimmed preset name, or undefined when there is none worth keeping. */
@@ -206,6 +214,7 @@ export function sessionRecord(stats: SessionStats, context: SessionContext): Ses
     ...(parts ? { parts } : {}),
     ...(best > 0 ? { bestStreak: best } : {}),
     ...(isGoal(context.goal) ? { goal: context.goal } : {}),
+    ...(context.focusDropped ? { focusDropped: true as const } : {}),
   };
 }
 
@@ -335,6 +344,7 @@ function parseRecord(raw: unknown): SessionRecord | null {
     ...(parts ? { parts } : {}),
     ...streak,
     ...(isGoal(raw.goal) ? { goal: raw.goal } : {}),
+    ...(raw.focusDropped === true ? { focusDropped: true as const } : {}),
   };
 }
 
@@ -411,6 +421,14 @@ export function sessionGoalSpoken({ target, best, reached }: SessionGoal): strin
     : `streak goal not reached, ${best} of ${target} in a row`;
 }
 
+/** The line under a session's date when its calls leaned towards the dropped ones. */
+export const FOCUS_ROW_LABEL = 'Dropped calls more often';
+
+/** "Dropped calls more often in 2 of 5 sessions": why the catch rate may read lower. */
+export function focusSessionsLabel({ focused, sessions }: { focused: number; sessions: number }) {
+  return `Dropped calls more often in ${focused} of ${sessions} ${sessions === 1 ? 'session' : 'sessions'}`;
+}
+
 /** "Streak goal reached in 3 of 5 sessions"; only the sessions with a goal count. */
 export function goalsReachedLabel({ reached, sessions }: { reached: number; sessions: number }) {
   return `Streak goal reached in ${reached} of ${sessions} ${sessions === 1 ? 'session' : 'sessions'}`;
@@ -432,6 +450,8 @@ export interface SessionRow {
   parts?: readonly SessionPart[];
   /** The streak goal and how it went, or null without one. */
   goal: SessionGoal | null;
+  /** The calls leaned towards the dropped ones (see SessionRecord.focusDropped). */
+  focusDropped: boolean;
 }
 
 /** Drill label, as kept in a record or one of its parts. */
@@ -511,6 +531,11 @@ export interface HistorySummary {
   bestStreak: { streak: number; startedAt: number; date: string } | null;
   /** How many of the sessions that had a streak goal reached it, or null when none had one. */
   goals: { reached: number; sessions: number } | null;
+  /**
+   * How many of the sessions shown had "Call the ones I drop more often" on,
+   * or null when none did (so older histories read as before).
+   */
+  focus: { focused: number; sessions: number } | null;
 }
 
 /**
@@ -562,7 +587,9 @@ export function summarizeHistory(
     if (!best || r.bestStreak >= (best.bestStreak ?? 0)) best = r;
   }
   const goals = history.map(sessionGoal).filter((g): g is SessionGoal => g !== null);
+  const focused = history.filter((r) => r.focusDropped).length;
   return {
+    focus: focused > 0 ? { focused, sessions: history.length } : null,
     goals:
       goals.length > 0
         ? { reached: goals.filter((g) => g.reached).length, sessions: goals.length }
@@ -594,6 +621,7 @@ export function summarizeHistory(
       phraseLength: r.phraseLength,
       preset: r.preset ?? null,
       goal: sessionGoal(r),
+      focusDropped: r.focusDropped === true,
       ...(r.parts ? { parts: r.parts } : {}),
     })),
   };

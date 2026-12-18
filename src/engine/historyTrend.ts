@@ -149,6 +149,8 @@ export interface CallDetailRow {
   caughtOf: string;
   /** "80%" */
   caught: string;
+  /** The session's calls leaned towards the dropped ones (SessionRecord.focusDropped). */
+  focusDropped: boolean;
   /** "Today 6:05 PM, Quads 155, 155 BPM: caught 4 of 5, 80%" */
   accessibilityLabel: string;
 }
@@ -215,7 +217,8 @@ export function callDetail(
       rate,
       caughtOf,
       caught: percent(rate),
-      accessibilityLabel: `${date}, ${drill.replace(/ · /g, ', ')}: caught ${caughtOf}, ${percent(rate)}`,
+      focusDropped: r.focusDropped === true,
+      accessibilityLabel: `${date}, ${drill.replace(/ · /g, ', ')}${r.focusDropped ? ', dropped calls more often' : ''}: caught ${caughtOf}, ${percent(rate)}`,
     });
   }
   if (sessions === 0) return null;
