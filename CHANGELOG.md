@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-18
+
+### Added
+
+- **History marks sessions practiced with "Call the ones I drop more often".** Those sessions read
+  **Drops called more** under their date and in a call's detail, and the totals add "Dropped calls
+  more often in 2 of 4 sessions" (following the filters), so a lower catch rate there isn't taken
+  for a bad day. Screen readers hear "dropped calls more often" on the row.
+- **Share (CSV)**: a **Dropped calls more often** column ("yes" on each row of such a session,
+  parts included), before "Part". Exports without such a session are exactly as before.
+- Engine: `SessionRecord.focusDropped`, `SessionContext.focusDropped`, `SessionRow.focusDropped`,
+  `HistorySummary.focus`, `FOCUS_ROW_LABEL`, `focusSessionsLabel`, `CallDetailRow.focusDropped`,
+  `HISTORY_CSV_FOCUS_HEADER`, `csvUsesFocus`.
+- 12 new unit, component and App tests (1080 total), 1 new smoke check (176), screenshot 68.
+
+### Decisions
+
+- **Saved at Stop, like the streak goal**: turning the switch off after Stop doesn't relabel the
+  session, and a session where it was turned on part-way is marked as a whole (it's one switch,
+  not per drill). Filters and deleting one drill keep the mark.
+- **Marked, not filtered out**: the trends, "Dropped most" and the drop evidence still count these
+  sessions. A drop is a drop; the mark just explains the lower rate. A History filter for them can
+  follow if the trend still confuses.
+- **Short row label** ("Drops called more") because it shares the date column with the drill; the
+  longer "Dropped calls more often" fit in a call's detail but was cut off ("…") in the rows.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Practice with the switch on, Stop, and look at History: does "Drops called more" make the lower
+  catch rate make sense at a glance? Share and check the new column opens cleanly in your sheet app.
+- Sessions saved before today aren't marked (the app didn't keep it yet).
+
 ## 2026-12-17
 
 ### Added

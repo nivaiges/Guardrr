@@ -1430,6 +1430,20 @@ async function main() {
         afterDrop === `More often now: ${expected} (2×). From your recent drops around 155 BPM.`,
       `"${afterDrop}" after dropping "${droppedCall}"`,
     );
+    // That session is marked in History (and stays marked after a reload).
+    const focusRow = (await focusPage.getByTestId('history-focus').count())
+      ? await focusPage.getByTestId('history-focus').textContent()
+      : null;
+    const storedFocus = await focusPage.evaluate(
+      () => JSON.parse(localStorage.getItem('guardrr.history') ?? '{}').sessions?.[0]?.focusDropped,
+    );
+    check(
+      'History marks the session where dropped calls came up more often',
+      focusRow === 'Dropped calls more often in 1 of 1 session' &&
+        storedFocus === true &&
+        (await focusPage.getByText('Drops called more', { exact: true }).count()) === 1,
+      `"${focusRow}", stored ${storedFocus}`,
+    );
     await focusCtx.close();
 
     // 5d'. Show the "and": the "&" lights up beside the count and the countdown goes in halves.

@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets and the voice list (novelty row, search): done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search) and dropped calls more often (note, History mark): done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -206,8 +206,11 @@
       one; a note names the calls (`callFocus.ts`).
 - [ ] Dropped calls more often on device: check that up to 3× feels right (enough practice on the
       weak call without guessing it), and whether it should be kept with a preset, like the goal.
-- [ ] Dropped calls more often: with it on, a session's catch rate reads lower (more of the hard
-      calls); consider marking those sessions in History if it confuses the trend.
+- [x] Dropped calls more often: with it on, a session's catch rate reads lower (more of the hard
+      calls) — History marks those sessions ("Drops called more", "Dropped calls more often in 2
+      of 4 sessions", in a call's detail too) and Share adds a column for them.
+- [ ] Marked sessions on device: check whether a History chip to show or hide them is wanted, or
+      whether the trend should leave them out.
 - [x] History: deleting one drill of a mixed session no longer leaves the whole session's best
       streak on what's left.
 - [x] Stopped note (left the screen, goal reached) on its side or with the Big display: it covered
