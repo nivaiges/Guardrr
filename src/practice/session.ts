@@ -20,6 +20,7 @@ import {
   createRng,
   createScheduler,
   countOffWord,
+  cueWithinSet,
   spokenCountOffWord,
   firstCountIndex,
   randomSeed,
@@ -47,6 +48,17 @@ export interface PracticeSessionOptions {
    * (right as it is spoken); omit, or return undefined, for an even pick.
    */
   callWeights?: () => CallWeight | undefined;
+  /**
+   * Releases this run may still play (a toss set, see tossSet.ts), asked on
+   * every tick so a change of set applies right away; omit, or return null,
+   * to play until stop().
+   */
+  releasesLeft?: () => number | null;
+  /**
+   * Called once when the set is over: on the downbeat after the last toss's
+   * phrase, which doesn't play. The session has stopped itself by then.
+   */
+  onSetDone?: () => void;
   /** Seed for the call sequence; random when omitted. */
   seed?: number;
   /** Scheduler overrides (clock/timers) for tests. */
@@ -121,7 +133,13 @@ export function createPracticeSession(options: PracticeSessionOptions): Practice
 
   function onTick(raw: Parameters<SchedulerOptions['onTick']>[0]): void {
     if (!timeline) return;
-    const cue = timeline.cueAt(raw, cueOptions);
+    const cue = cueWithinSet(timeline.cueAt(raw, cueOptions), options.releasesLeft?.() ?? null);
+    if (cue === 'end') {
+      scheduler?.stop();
+      options.haptics?.stop?.();
+      options.onSetDone?.();
+      return;
+    }
     if (cue.click) options.clicks.play(cue.click);
     if (cue.haptic) playHaptic(cue, cue.haptic);
     if (cue.speak) {

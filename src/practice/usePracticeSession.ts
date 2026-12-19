@@ -12,6 +12,7 @@ import {
   TossSettings,
   recordCue,
   resumeStats,
+  setReleasesLeft,
   toggleDrop,
 } from '../engine';
 import { createHapticPlayer, useKeepAwakeWhile } from '../feedback';
@@ -52,6 +53,13 @@ export interface PracticeSessionState {
   toggleDrop(): void;
 }
 
+export interface TossSetOptions {
+  /** Tosses in the set; 0 = no set. */
+  tosses: number;
+  /** Called once when the set is over; the session has already stopped (running is false). */
+  onDone: () => void;
+}
+
 /**
  * React wrapper around createPracticeSession. Changing `bpm` while running
  * re-tempos smoothly; click options and the voice apply right away; toss
@@ -79,6 +87,12 @@ export function usePracticeSession(
    * call already counts. Omit, or return undefined, for an even pick.
    */
   callWeightsFor?: (session: RunningSession) => CallWeight | undefined,
+  /**
+   * A toss set (see tossSet.ts): the session stops itself after `tosses`
+   * tosses (counted over the whole session, so Resume finishes the set) and
+   * calls `onDone`. 0 or omitted plays until stop(). Read on every tick.
+   */
+  set?: TossSetOptions,
 ): PracticeSessionState {
   const [running, setRunning] = useState(false);
   const [cue, setCue] = useState<PracticeCue | null>(null);
@@ -90,6 +104,9 @@ export function usePracticeSession(
   const showAndsRef = useRef(showAnds);
   const presetNameRef = useRef(presetNameFor);
   const callWeightsRef = useRef(callWeightsFor);
+  const setRef = useRef(set);
+  /** Tosses of the session before the latest run (Resume and "start now" continue it). */
+  const tossesBeforeRun = useRef(0);
   /** The session as last rendered, for picking calls between renders. */
   const soFar = useRef<RunningSession>({ stats, startedAt });
   const [activeSettings, setActiveSettings] = useState(settings);
@@ -131,6 +148,10 @@ export function usePracticeSession(
   useEffect(() => {
     callWeightsRef.current = callWeightsFor;
   }, [callWeightsFor]);
+
+  useEffect(() => {
+    setRef.current = set;
+  }, [set]);
 
   useEffect(() => {
     soFar.current = { stats, startedAt };
@@ -175,6 +196,7 @@ export function usePracticeSession(
   const begin = useCallback(
     (continueSession: boolean) => {
       if (session.current?.running || !clicks.current) return;
+      tossesBeforeRun.current = continueSession ? soFar.current.stats.tosses : 0;
       if (continueSession) {
         setStats((prev) => resumeStats(prev));
         setStartedAt((prev) => prev ?? Date.now());
@@ -195,6 +217,15 @@ export function usePracticeSession(
         voice: createVoice({ rate: voiceRate, voice, callLanguage: cueOptions?.callLanguage }),
         haptics: createHapticPlayer(),
         callWeights: () => callWeightsRef.current?.(soFar.current),
+        releasesLeft: () => setReleasesLeft(setRef.current?.tosses ?? 0, tossesBeforeRun.current),
+        onSetDone: () => {
+          if (session.current !== s) return;
+          session.current = null;
+          setRunning(false);
+          setCue(null);
+          setPendingChange(null);
+          setRef.current?.onDone();
+        },
         onCue: (c) => {
           // recordCue returns the same object for silent ticks, so this only
           // re-renders when something was counted.

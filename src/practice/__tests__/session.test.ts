@@ -399,3 +399,81 @@ describe('createPracticeSession', () => {
     });
   });
 });
+
+describe('toss sets', () => {
+  function setupSet(releasesLeft: () => number | null) {
+    const clicks = { play: jest.fn() };
+    const voice = { say: jest.fn(), stop: jest.fn() };
+    const haptics = { play: jest.fn(), stop: jest.fn() };
+    const cues: PracticeCue[] = [];
+    const onSetDone = jest.fn();
+    const session = createPracticeSession({
+      bpm: 120,
+      settings: DEFAULT_TOSS_SETTINGS,
+      cueOptions: { callHaptics: true },
+      clicks,
+      voice,
+      haptics,
+      seed: 42,
+      releasesLeft,
+      onSetDone,
+      onCue: (c) => cues.push(c),
+      schedulerOverrides: { now: () => Date.now() },
+    });
+    return { session, clicks, voice, haptics, cues, onSetDone };
+  }
+
+  // Full-phrase lead-in at 120 BPM: releases at 8 s and 16 s, calls at 6 s and 14 s.
+  it('stops itself on the downbeat after the last toss of the set', () => {
+    const { session, clicks, voice, cues, onSetDone } = setupSet(() => 2);
+    session.start();
+    jest.advanceTimersByTime(24_000 - 1);
+    expect(onSetDone).not.toHaveBeenCalled();
+    expect(session.running).toBe(true);
+    // The whole last phrase played, up to its final "and".
+    const last = cues[cues.length - 1];
+    expect([last.phrase, last.count, last.subdivision]).toEqual([2, 16, 1]);
+    const played = clicks.play.mock.calls.length;
+    jest.advanceTimersByTime(1);
+    expect(onSetDone).toHaveBeenCalledTimes(1);
+    expect(session.running).toBe(false);
+    // Nothing plays on the downbeat where the third release would be, or after it.
+    jest.advanceTimersByTime(10_000);
+    expect(clicks.play.mock.calls.length).toBe(played);
+    expect(cues.filter((c) => c.release)).toHaveLength(2);
+    expect(onSetDone).toHaveBeenCalledTimes(1);
+    // Two calls spoken: none for a third toss.
+    expect(voice.say).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't buzz the call for a toss past the set", () => {
+    const { session, haptics } = setupSet(() => 1);
+    session.start();
+    jest.advanceTimersByTime(20_000);
+    expect(haptics.play.mock.calls.filter(([k]) => k === 'call')).toHaveLength(1);
+    expect(haptics.stop).toHaveBeenCalled();
+  });
+
+  it('takes a change of set while running', () => {
+    let left: number | null = null;
+    const { session, onSetDone } = setupSet(() => left);
+    session.start();
+    jest.advanceTimersByTime(30_000);
+    expect(session.running).toBe(true);
+    // Three tosses in (the third phrase is playing): a set of 3 ends at its end.
+    left = 3;
+    jest.advanceTimersByTime(2_000 - 1);
+    expect(session.running).toBe(true);
+    jest.advanceTimersByTime(1);
+    expect(onSetDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays until stop without a set', () => {
+    const { session, onSetDone } = setupSet(() => null);
+    session.start();
+    jest.advanceTimersByTime(60_000);
+    expect(session.running).toBe(true);
+    expect(onSetDone).not.toHaveBeenCalled();
+    session.stop();
+  });
+});

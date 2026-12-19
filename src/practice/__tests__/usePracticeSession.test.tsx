@@ -235,4 +235,49 @@ describe('usePracticeSession', () => {
     expect(mockSpoken.at(-1)).toBe('three');
     await act(async () => result.current.stop());
   });
+
+  it('stops itself after a toss set; Resume finishes the set', async () => {
+    const onDone = jest.fn();
+    const { result, rerender } = await renderHook(
+      ({ tosses }: { tosses: number }) =>
+        usePracticeSession(
+          BPM,
+          FIVES,
+          CUE,
+          COUNT_IN,
+          undefined,
+          undefined,
+          false,
+          undefined,
+          undefined,
+          { tosses, onDone },
+        ),
+      { initialProps: { tosses: 2 } },
+    );
+    await act(async () => result.current.start());
+    // Releases on counts 9 and 17; the set ends on count 25, which doesn't play.
+    await playCounts(24);
+    expect(result.current.running).toBe(true);
+    expect(mockSpoken).toEqual(['five', 'five']);
+    await playCounts(25, 24);
+    expect(result.current.running).toBe(false);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(result.current.cue).toBeNull();
+    expect(result.current.stats.tosses).toBe(2);
+    expect(mockKeepAwake.at(-1)).toBe(false);
+    const clicks = mockClicks.length;
+    await playCounts(40, 25);
+    expect(mockClicks).toHaveLength(clicks);
+
+    // A set of 3 now: Resume plays the one toss left, after a fresh count-in.
+    await rerender({ tosses: 3 });
+    await act(async () => result.current.resume());
+    await playCounts(16);
+    expect(result.current.running).toBe(true);
+    expect(result.current.stats.tosses).toBe(3);
+    await playCounts(17, 16);
+    expect(result.current.running).toBe(false);
+    expect(onDone).toHaveBeenCalledTimes(2);
+    expect(mockSpoken).toEqual(['five', 'five', 'five']);
+  });
 });
