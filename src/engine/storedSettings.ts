@@ -38,6 +38,7 @@ import {
 } from './rotations';
 import { DEFAULT_VOICE_RATE, isVoiceRateOption } from './voiceRate';
 import { DEFAULT_STREAK_GOAL, StreakGoal, parseStoredStreakGoal } from './streakGoal';
+import { DEFAULT_TOSS_SET, parseStoredTossSet } from './tossSet';
 import { isStoredVoiceId } from './voices';
 import { MAX_PHRASE_LENGTH, MIN_PHRASE_LENGTH } from './timing';
 
@@ -126,6 +127,8 @@ export interface PracticeSettings {
   streakGoal: StreakGoal;
   /** Call the ones dropped more often, more often (callFocus.ts); off by default. */
   focusDropped: boolean;
+  /** Tosses in a set, after which practice stops on its own (tossSet.ts); 0 = no set. */
+  tossSet: number;
 }
 
 export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
@@ -145,6 +148,7 @@ export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
   holdScreen: DEFAULT_HOLD_SCREEN,
   streakGoal: DEFAULT_STREAK_GOAL,
   focusDropped: false,
+  tossSet: DEFAULT_TOSS_SET,
 };
 
 export function serializeSettings(settings: PracticeSettings): string {
@@ -241,5 +245,6 @@ export function parseStoredSettings(json: string | null | undefined): PracticeSe
     holdScreen: bool(raw.holdScreen, DEFAULT_HOLD_SCREEN),
     streakGoal: parseStoredStreakGoal(raw.streakGoal),
     focusDropped: bool(raw.focusDropped, false),
+    tossSet: parseStoredTossSet(raw.tossSet),
   };
 }

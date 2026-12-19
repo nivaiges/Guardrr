@@ -41,6 +41,7 @@ const custom: PracticeSettings = {
   holdScreen: true,
   streakGoal: { count: 10, stop: true },
   focusDropped: true,
+  tossSet: 20,
 };
 
 describe('stored settings', () => {
@@ -286,6 +287,15 @@ describe('stored settings', () => {
     expect(parseStoredSettings(JSON.stringify({ focusDropped: 1 })).focusDropped).toBe(false);
     // Settings saved before the option existed keep the even pick.
     expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).focusDropped).toBe(false);
+  });
+
+  it('practices until Stop unless a set was chosen', () => {
+    expect(DEFAULT_PRACTICE_SETTINGS.tossSet).toBe(0);
+    expect(parseStoredSettings(JSON.stringify({ tossSet: 30 })).tossSet).toBe(30);
+    expect(parseStoredSettings(JSON.stringify({ tossSet: 25 })).tossSet).toBe(0);
+    expect(parseStoredSettings(JSON.stringify({ tossSet: '20' })).tossSet).toBe(0);
+    // Settings saved before the option existed have no set.
+    expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).tossSet).toBe(0);
   });
 
   it('keeps the normal practice display unless Big was chosen', () => {
