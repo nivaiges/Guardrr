@@ -3,22 +3,36 @@ import { StyleSheet, Text, View } from 'react-native';
 import {
   STREAK_GOAL_OPTIONS,
   StreakGoal,
+  TOSS_SET_OPTIONS,
   streakGoalAccessibilityLabel,
   streakGoalLabel,
+  tossSetAccessibilityLabel,
+  tossSetLabel,
 } from '../engine';
 import { Theme, themed, useTheme } from '../theme';
 import { Segmented, Toggle } from './controls';
 
-/** Settings → Goal: catches in a row to aim for, and whether practice stops there. */
+/**
+ * Settings → Goal: catches in a row to aim for and whether practice stops
+ * there, and a set of so many tosses after which it stops (tossSet.ts).
+ */
 export function StreakGoalSettings({
   goal,
   onChange,
   note,
+  tossSet,
+  onTossSetChange,
+  tossSetNote,
 }: {
   goal: StreakGoal;
   onChange: (goal: StreakGoal) => void;
   /** What will happen at the goal (streakGoalNote). */
   note: string;
+  /** Tosses in a set; 0 = none. The set row is shown only with onTossSetChange. */
+  tossSet?: number;
+  onTossSetChange?: (tosses: number) => void;
+  /** When the set stops practice (tossSetNote). */
+  tossSetNote?: string;
 }) {
   const styles = getStyles(useTheme());
   return (
@@ -45,6 +59,24 @@ export function StreakGoalSettings({
       <Text style={styles.note} testID="streak-goal-note">
         {note}
       </Text>
+      {onTossSetChange ? (
+        <View style={styles.set}>
+          <Segmented
+            label="Tosses in a set"
+            options={TOSS_SET_OPTIONS}
+            value={tossSet ?? 0}
+            onChange={onTossSetChange}
+            optionLabel={tossSetLabel}
+            optionAccessibilityLabel={tossSetAccessibilityLabel}
+            testID="toss-set"
+          />
+          {tossSetNote ? (
+            <Text style={styles.note} testID="toss-set-note">
+              {tossSetNote}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -61,5 +93,6 @@ const getStyles = themed((t: Theme) =>
       marginBottom: 8,
     },
     note: { fontSize: 14, color: t.textMuted, marginTop: 4 },
+    set: { marginTop: 16 },
   }),
 );

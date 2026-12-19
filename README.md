@@ -39,6 +39,12 @@ enough to tap Drop, the voice says "ten in a row" and goes on to 20; with **Stop
 there** practice stops instead, and **Keep going** picks the same session up again. History marks
 each session that had a goal ("✓ 10 in a row", or "7 of 10 in a row") and counts how many got there.
 
+Or practice in **sets** (Settings → Goal → Tosses in a set: 10, 20, 30 or 50). The practice page
+counts through the set ("Toss 7 of 20"); after the last toss you catch and mark time to the end of
+the phrase as always, then the metronome stops where the next release would be, no call for a toss
+past the set, and the voice says "done". The note shows the set ("Set done: 20 tosses, 17 caught")
+and Start begins the next one. The setting says how long a set takes at your tempo.
+
 Every session with at least one toss is saved to **History** (on the phone, up to 200 sessions):
 all-time sessions, tosses, catch rate and practice time, your best catch streak and when, the
 calls you drop most, and a list of
@@ -235,6 +241,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | Call the ones I drop more often                                                                                                                                   | Those sessions in History                                                                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Settings → Calls with the switch on: "More often now: 5 (3×), 4 and (1.5×). From your recent drops around 155 BPM."](docs/screenshots/67-call-dropped-more.png) | ![History: "Dropped calls more often in 2 of 4 sessions", and "Drops called more" under those sessions and in the 5's detail](docs/screenshots/68-history-dropped-more.png) |
+
+| A set of 10 tosses                                                                                                                       | Counting through it                                                                                 | Set done                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Settings → Goal → Tosses in a set: 10, "Stops after the 10th toss's phrase: about 1:05 at 155 BPM."](docs/screenshots/69-toss-set.png) | ![Practice page with "Toss 2 of 10" above Stop and Drop](docs/screenshots/70-toss-set-progress.png) | ![Stopped: "Set done: 10 tosses, 10 caught (1:04), saved in History. Start begins the next set."](docs/screenshots/71-toss-set-done.png) |
 
 ## Tech
 

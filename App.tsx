@@ -78,13 +78,19 @@ import {
   resolveVoice,
   voiceTestPhraseIn,
   sessionRecord,
+  setDoneNote,
+  setDoneSpeechText,
+  setProgress,
+  setProgressLabel,
+  setProgressSpoken,
   settingsLinkLabel,
+  tossSetNote,
   shouldStopForAppState,
   streakGoalNote,
   summarizeStats,
 } from './src/engine';
 import { createHapticPlayer, HapticPlayer, useScreenHoldWhile } from './src/feedback';
-import { usePracticeSession, useStreakGoal } from './src/practice';
+import { TossSetOptions, usePracticeSession, useStreakGoal } from './src/practice';
 import { shareHistory, shareOutcomeMessage } from './src/sharing';
 import { useCustomPresets, usePersistedSettings, useSessionHistory } from './src/storage';
 import { AppearanceContext, Theme, themeForAppearance, themed } from './src/theme';
@@ -195,6 +201,13 @@ function GuardrrApp() {
       focusDropped ? focusWeights(dropEvidence(history, bpm, session)) : undefined,
     [focusDropped, history, bpm],
   );
+  // Toss set: the session stops itself after so many tosses (tossSet.ts).
+  const { tossSet } = saved;
+  const onSetDone = useRef<() => void>(() => {});
+  const setOptions = useMemo<TossSetOptions>(
+    () => ({ tosses: tossSet, onDone: () => onSetDone.current() }),
+    [tossSet],
+  );
   const {
     running,
     cue,
@@ -218,6 +231,7 @@ function GuardrrApp() {
     saved.showAnds,
     presetNameFor,
     callWeightsFor,
+    setOptions,
   );
   // Right after a release Drop marks the toss before it (see DROP_GRACE_COUNTS).
   // "Say calls as": stats and History name calls the way the voice says them.
@@ -275,6 +289,8 @@ function GuardrrApp() {
     summary: StatsSummary;
     /** The catches in a row that stopped it, when it was the goal. */
     goalStreak?: number;
+    /** The toss set was over (nothing to resume: Start begins the next set). */
+    setDone?: boolean;
   } | null>(null);
   // Resume is offered for a while after leaving the screen (RESUME_WINDOW_MS);
   // re-checked each time the app comes back to the screen.
@@ -305,6 +321,17 @@ function GuardrrApp() {
     });
     return () => sub.remove();
   }, [saveSession]);
+  // The set is over: the session has stopped itself; say "done" and show the set.
+  useEffect(() => {
+    onSetDone.current = () => {
+      const summary = summarizeStats(stats);
+      setStoppedWith(playing);
+      setInterrupted({ atMs: Date.now(), summary, setDone: true });
+      setResumable(false);
+      sayAloud(setDoneSpeechText(cueOptions.callLanguage));
+      AccessibilityInfo.announceForAccessibility(practiceStoppedAnnouncement(summary));
+    };
+  });
   // Streak goal: say "ten in a row", and stop there when asked to.
   const { streakGoal } = saved;
   useStreakGoal({
@@ -331,6 +358,26 @@ function GuardrrApp() {
   });
   // Without a session the line shows the goal itself.
   const progress = goalProgress(running ? stats : EMPTY_STATS, streakGoal.count);
+  const inSet = setProgress(running ? stats.tosses : 0, tossSet);
+  // One line for both: "7 of 10 in a row · Toss 12 of 20".
+  const goalLine =
+    progress || inSet
+      ? {
+          text: [
+            progress && goalProgressLabel(progress, running),
+            inSet && setProgressLabel(inSet, running),
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          spoken: [
+            progress && goalProgressSpoken(progress),
+            inSet && setProgressSpoken(inSet, running),
+          ]
+            .filter(Boolean)
+            .join(', '),
+          reached: progress?.reached ?? false,
+        }
+      : null;
   // One short screen-reader announcement per Start/Stop (no-op without one).
   const onStart = () => {
     setStoppedWith(null);
@@ -386,7 +433,7 @@ function GuardrrApp() {
     width,
     height,
     margins,
-    progress ? GOAL_LINE_HEIGHT : 0,
+    goalLine ? GOAL_LINE_HEIGHT : 0,
   );
   // "Hold the screen": no turning mid-practice when the phone gets bumped.
   useScreenHoldWhile(saved.holdScreen, running, width > height);
@@ -420,14 +467,16 @@ function GuardrrApp() {
     interrupted && !running ? (
       <View style={styles.notePill}>
         <Text style={styles.noteText} testID="interrupted-note">
-          {interrupted.goalStreak === undefined
-            ? interruptedNote(interrupted.summary, resumable)
-            : goalStoppedNote(
-                interrupted.goalStreak,
-                catchStreak(stats).current,
-                interrupted.summary,
-                resumable,
-              )}
+          {interrupted.setDone
+            ? setDoneNote(interrupted.summary)
+            : interrupted.goalStreak === undefined
+              ? interruptedNote(interrupted.summary, resumable)
+              : goalStoppedNote(
+                  interrupted.goalStreak,
+                  catchStreak(stats).current,
+                  interrupted.summary,
+                  resumable,
+                )}
         </Text>
         {resumable ? (
           <Pressable
@@ -544,14 +593,14 @@ function GuardrrApp() {
               >
                 {stoppedNote && !noteReplacesDisplay ? (
                   stoppedNote
-                ) : progress ? (
+                ) : goalLine ? (
                   <View
-                    style={[styles.goalPill, progress.reached && styles.goalPillReached]}
+                    style={[styles.goalPill, goalLine.reached && styles.goalPillReached]}
                     accessible
-                    accessibilityLabel={goalProgressSpoken(progress)}
+                    accessibilityLabel={goalLine.spoken}
                   >
                     <Text style={styles.goalText} testID="goal-progress">
-                      {goalProgressLabel(progress, running)}
+                      {goalLine.text}
                     </Text>
                   </View>
                 ) : null}
@@ -678,6 +727,15 @@ function GuardrrApp() {
               goal={streakGoal}
               onChange={(next) => update((s) => ({ ...s, streakGoal: next }))}
               note={streakGoalNote(streakGoal, settings, bpm, voiceRate, cueOptions.callLanguage)}
+              tossSet={tossSet}
+              onTossSetChange={(next) => update((s) => ({ ...s, tossSet: next }))}
+              tossSetNote={tossSetNote(
+                tossSet,
+                settings,
+                bpm,
+                countIn,
+                streakGoal.count > 0 && streakGoal.stop,
+              )}
             />
             <CameraSettings camera={camera} onChange={setCamera} />
             <AppearanceSettings

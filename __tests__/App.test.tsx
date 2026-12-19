@@ -341,6 +341,64 @@ describe('App', () => {
     expect(stored.streakGoal).toEqual({ count: 10, stop: true });
   });
 
+  it('stops by itself after a toss set, says "done" and saves the set', async () => {
+    await renderApp({ ...SAVED, tossSet: 10 });
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set: 10 tosses');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    // Count-in (8), then releases on counts 9, 17, 25, … 81; the set ends on count 89.
+    await playMs(25 * MS_PER_COUNT);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('Toss 3 of 10');
+    expect(screen.getByLabelText('Set: toss 3 of 10')).toBeTruthy();
+    await playMs(62 * MS_PER_COUNT);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('✓ Toss 10 of 10');
+    expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
+    expect(mockSpoken.filter((t) => t === 'five')).toHaveLength(10);
+    await playMs(MS_PER_COUNT);
+    expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+    expect(mockSpoken.at(-1)).toBe('done');
+    // No call for an eleventh toss.
+    expect(mockSpoken.filter((t) => t === 'five')).toHaveLength(10);
+    expect(screen.getByTestId('interrupted-note')).toHaveTextContent(
+      /^Set done: 10 tosses, 10 caught \(0:4\d\), saved in History\. Start begins the next set\.$/,
+    );
+    expect(screen.queryByTestId('resume-practice')).toBeNull();
+    const sessions = await storedHistory();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]).toMatchObject({ tosses: 10 });
+
+    // Start begins the next set: a new session.
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    expect(screen.queryByTestId('interrupted-note')).toBeNull();
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set: 10 tosses');
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+  });
+
+  it('shows the streak goal and the set on one line', async () => {
+    await renderApp({ ...SAVED, tossSet: 10, streakGoal: { count: 3, stop: false } });
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent(
+      'Goal: 3 in a row · Set: 10 tosses',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    await playMs(14 * MS_PER_COUNT);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('1 of 3 in a row · Toss 1 of 10');
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+  });
+
+  it('sets and saves the toss set from the settings page', async () => {
+    await renderApp();
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    expect(screen.getByTestId('toss-set-note')).toHaveTextContent(/^Practice runs until Stop\./);
+    await fireEvent.press(screen.getByRole('radio', { name: '20 tosses, then stop' }));
+    // 8-count count-in plus 20 phrases of 8 at 120 BPM: 168 counts.
+    expect(screen.getByTestId('toss-set-note')).toHaveTextContent(
+      "Stops after the 20th toss's phrase: about 1:24 at 120 BPM.",
+    );
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set: 20 tosses');
+    await playMs(1000);
+    const stored = JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}');
+    expect(stored.tossSet).toBe(20);
+  });
+
   describe('Call the ones I drop more often', () => {
     const THREE_OR_FIVE = { ...SAVED, toss: { ...SAVED.toss, allowedTossCounts: [3, 5] } };
     /** A saved session in which half the 5s were dropped. */

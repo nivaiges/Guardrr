@@ -17,7 +17,8 @@
  * side: the page keeps clear of the island and the home indicator), and a
  * streak goal (the setting, the count towards it, the stop when reached, a
  * preset that keeps it, and History marking the sessions that got there), and
- * "Call the ones I drop more often" naming the calls it brings up.
+ * "Call the ones I drop more often" naming the calls it brings up, and a set
+ * of 10 tosses (the setting, the count through it, the stop at the end).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -928,6 +929,25 @@ async function main() {
     await leaned.page.waitForTimeout(200);
     await shot(exact(leaned.page, 'History').locator('xpath=../..'), '68-history-dropped-more');
     await leaned.context.close();
+
+    // A set of 10 tosses: the setting, the count through it, and the stop at the end.
+    const set = await open('light', { clock: true });
+    await set.page.getByTestId('go-to-settings').click();
+    await set.page.getByRole('radio', { name: '10 tosses, then stop' }).click();
+    await scrollTo(exact(set.page, 'Goal'));
+    await set.page.waitForTimeout(200);
+    await shot(set.page, '69-toss-set');
+    await set.page.getByTestId('go-to-practice').click();
+    await set.page.getByRole('button', { name: 'Start practice' }).click();
+    await exact(set.page, 'Toss 2 of 10').waitFor({ timeout: 30_000 });
+    await set.page.waitForTimeout(100);
+    await shot(set.page, '70-toss-set-progress');
+    // Fast-forward through the rest of the set (about 50 s at 155 BPM).
+    await set.page.clock.runFor(60_000);
+    await set.page.getByTestId('interrupted-note').waitFor({ timeout: 15_000 });
+    await set.page.waitForTimeout(300);
+    await shot(set.page, '71-toss-set-done');
+    await set.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {
