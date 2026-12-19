@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-19
+
+### Added
+
+- **Tosses in a set** (Settings → Goal: Off, 10, 20, 30 or 50). Practice by reps: the practice
+  page counts through the set ("Set: 20 tosses", then "Toss 7 of 20"; on one line with a streak
+  goal: "4 of 10 in a row · Toss 7 of 20"). After the last toss you catch and mark time to the end
+  of the phrase as always; the metronome then stops where the next release would be, and the voice
+  says "done" (in the calls' language: "listo", "terminé", "fertig", …). The note reads "Set done:
+  20 tosses, 17 caught (2:08), saved in History. Start begins the next set."
+- The setting says how long a set takes at your tempo, count-in included: "Stops after the 20th
+  toss's phrase: about 2:06 at 155 BPM."
+- Engine: `tossSet.ts` (`TOSS_SET_OPTIONS`, `cueWithinSet`, `setReleasesLeft`, `setProgress`,
+  `setProgressLabel`, `tossSetNote`, `setDoneNote`, `setDoneSpeechText`, …),
+  `PracticeSettings.tossSet`; `createPracticeSession` takes `releasesLeft` / `onSetDone`;
+  `usePracticeSession` takes the set (`TossSetOptions`).
+- 20 new unit, hook and App tests (1100 total), 3 new smoke checks (179), screenshots 69–71.
+
+### Decisions
+
+- **The set ends on the downbeat after the last phrase**, not at the last catch: the performer
+  still marks time to the end of the phrase, as in every other phrase, and nothing is cut off. The
+  call for a toss past the set is never spoken, buzzed or shown as "Next".
+- **Counted over the session**: if the app leaves the screen part-way, Resume finishes the same set
+  (a set of 20 resumed after 12 plays 8 more). After a finished set there's no Resume: Start begins
+  the next set as a new History entry, so each set can be compared.
+- **It works with the streak goal**: with "Stop when I get there" on too, whichever comes first
+  stops practice (the setting note says so).
+- **Changing the set while practicing applies right away**; a set already passed ends at the next
+  downbeat.
+- **Not part of presets yet, and not marked in History**: a set is how long you practice, not
+  what. Both are on the roadmap if wanted.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Pick a set of 10, Start, and practice it out: does the stop feel natural at the end of the
+  phrase, and is "done" clear right after the last click?
+- Lock the phone part-way, come back, Resume: it should finish the set, not start a new one.
+- Audio and speech can't be heard in this headless environment; timing is covered by fake-timer
+  tests and the web smoke test.
+
 ## 2026-12-18
 
 ### Added

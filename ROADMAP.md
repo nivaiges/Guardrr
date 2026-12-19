@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search) and dropped calls more often (note, History mark): done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets: done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -211,6 +211,13 @@
       of 4 sessions", in a call's detail too) and Share adds a column for them.
 - [ ] Marked sessions on device: check whether a History chip to show or hide them is wanted, or
       whether the trend should leave them out.
+- [x] Toss sets: Settings → Goal → Tosses in a set (10, 20, 30, 50). Practice counts through the
+      set ("Toss 7 of 20"), plays the last toss's phrase to its end, then stops by itself (no call
+      for a toss past the set) and says "done"; the setting says how long a set takes.
+- [ ] Toss sets on device: check that "done" is heard clearly right after the last click, and
+      whether a short break timer before the next set (e.g. "Next set in 1:00") is wanted.
+- [ ] Toss sets: keep the set with a preset (like the streak goal), and mark sets in History
+      ("Set of 20") if performers want to compare full sets.
 - [x] History: deleting one drill of a mixed session no longer leaves the whole session's best
       streak on what's left.
 - [x] Stopped note (left the screen, goal reached) on its side or with the Big display: it covered

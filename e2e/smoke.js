@@ -1393,6 +1393,56 @@ async function main() {
     );
     await goalCtx.close();
 
+    // 5d'''''. A set of 10 tosses: counted through, then practice stops by
+    // itself and says "done", with no call for an eleventh toss. The page clock
+    // fast-forwards through the set.
+    const setCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await setCtx.addInitScript(instrument);
+    const setPage = await setCtx.newPage();
+    setPage.on('pageerror', (e) => errors.push(`pageerror (set): ${e.message}`));
+    await setPage.clock.install();
+    await setPage.goto(base);
+    await setPage.getByTestId('go-to-settings').click();
+    await setPage
+      .getByRole('radiogroup', { name: 'Counts per phrase' })
+      .getByRole('radio', { name: '8 counts', exact: true })
+      .click();
+    await setPage.getByRole('radio', { name: '10 tosses, then stop' }).click();
+    const setNote = await setPage.getByTestId('toss-set-note').textContent();
+    check(
+      'a toss set says how long it takes',
+      /^Stops after the 10th toss's phrase: about \d+:\d\d at \d+ BPM\.$/.test(setNote ?? ''),
+      `"${setNote}"`,
+    );
+    await setPage.getByTestId('go-to-practice').click();
+    await setPage.getByRole('button', { name: 'Start practice' }).click();
+    const setCounting = await setPage
+      .getByText('Toss 1 of 10', { exact: true })
+      .waitFor({ timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false);
+    check('the practice page counts through the set', setCounting);
+    await setPage.clock.runFor(60_000);
+    await setPage
+      .getByTestId('interrupted-note')
+      .waitFor({ timeout: 15_000 })
+      .catch(() => {});
+    const setDone = (await setPage.getByTestId('interrupted-note').count())
+      ? await setPage.getByTestId('interrupted-note').textContent()
+      : null;
+    const setSpeech = await setPage.evaluate(() => window.__speech.map((s) => s.text));
+    const setCalls = setSpeech.filter((t) => NUMBER_WORDS.test(t));
+    check(
+      'practice stops by itself after the set, says "done", and calls no eleventh toss',
+      /^Set done: 10 tosses, 10 caught/.test(setDone ?? '') &&
+        setSpeech.at(-1) === 'done' &&
+        setCalls.length === 10 &&
+        (await setPage.getByRole('button', { name: 'Start practice' }).isVisible()) &&
+        (await setPage.getByTestId('resume-practice').count()) === 0,
+      JSON.stringify({ setDone, last: setSpeech.at(-1), calls: setCalls.length }),
+    );
+    await setCtx.close();
+
     // 5d'''. "Call the ones I drop more often": a drop marked while practicing
     // brings that call up more often; saved with the settings.
     const focusCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
