@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets: done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark too): done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -216,8 +216,14 @@
       for a toss past the set) and says "done"; the setting says how long a set takes.
 - [ ] Toss sets on device: check that "done" is heard clearly right after the last click, and
       whether a short break timer before the next set (e.g. "Next set in 1:00") is wanted.
-- [ ] Toss sets: keep the set with a preset (like the streak goal), and mark sets in History
-      ("Set of 20") if performers want to compare full sets.
+- [x] Toss sets in History: a session practiced as a set reads "✓ Set of 20" (or "Set: 12 of
+      20" when stopped early), the totals say "Set finished in 2 of 3 sessions", and Share adds
+      **Set** / **Set finished** columns.
+- [ ] Toss sets: keep the set with a preset (like the streak goal), if performers run different
+      set lengths per drill.
+- [ ] Sets in History on device: check whether a filter for full sets only is wanted (to compare
+      catch rates set against set), and whether an early-stopped set should read differently
+      when the app left the screen rather than Stop being pressed.
 - [x] History: deleting one drill of a mixed session no longer leaves the whole session's best
       streak on what's left.
 - [x] Stopped note (left the screen, goal reached) on its side or with the Big display: it covered

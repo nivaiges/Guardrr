@@ -246,6 +246,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Settings → Goal → Tosses in a set: 10, "Stops after the 10th toss's phrase: about 1:05 at 155 BPM."](docs/screenshots/69-toss-set.png) | ![Practice page with "Toss 2 of 10" above Stop and Drop](docs/screenshots/70-toss-set-progress.png) | ![Stopped: "Set done: 10 tosses, 10 caught (1:04), saved in History. Start begins the next set."](docs/screenshots/71-toss-set-done.png) |
 
+| Sets in History                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![History: "Set finished in 2 of 3 sessions", rows reading "✓ Set of 20", "Set: 12 of 20" and "✓ Set of 30"](docs/screenshots/72-history-sets.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript

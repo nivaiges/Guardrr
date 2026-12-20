@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-20
+
+### Added
+
+- **History shows toss sets.** A session practiced with Settings → Goal → Tosses in a set reads
+  **✓ Set of 20** under its date when the set was finished, or **Set: 12 of 20** when it was
+  stopped early. The totals add "Set finished in 2 of 3 sessions" (following the filters), and
+  screen readers hear "set of 20 finished" / "set of 20 stopped after 12" on the row.
+- **Share (CSV)**: **Set** (its length) and **Set finished** (yes / no) columns, after "Dropped
+  calls more often" and before "Part". Exports without a set read exactly as before.
+- Engine: `SessionRecord.set`, `SessionContext.set`, `SessionRow.set`, `HistorySummary.sets`,
+  `sessionSet`, `sessionSetLabel`, `sessionSetSpoken`, `setsFinishedLabel`,
+  `HISTORY_CSV_SET_HEADER`, `csvUsesSets`.
+- 12 new unit, component and App tests (1112 total), 1 new smoke check (180), screenshot 72.
+
+### Decisions
+
+- **Saved at Stop, like the streak goal**: the set chosen when practice stopped labels the
+  session; changing it afterwards doesn't relabel it. Whether it was finished follows from the
+  tosses (a set made shorter mid-practice and passed still counts as finished).
+- **A set covers the whole session**, so narrowing History to one drill of a mixed session, or
+  deleting a drill, drops the set from what's left (as with the best streak and goal). In the
+  CSV every part row repeats the session's set.
+- **Shown in History but not kept with presets yet**: comparing full sets was the first ask;
+  per-preset set lengths stay on the roadmap until someone runs different sets per drill.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Practice a set of 10 to the end, then one you stop part-way: History should read "✓ Set of 10"
+  and "Set: n of 10". Share and check the two new columns in your sheet app.
+- Sessions saved before today have no set (the app didn't keep it yet).
+
 ## 2026-12-19
 
 ### Added

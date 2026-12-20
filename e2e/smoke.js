@@ -1441,6 +1441,21 @@ async function main() {
         (await setPage.getByTestId('resume-practice').count()) === 0,
       JSON.stringify({ setDone, last: setSpeech.at(-1), calls: setCalls.length }),
     );
+    // History keeps the set, finished.
+    await setPage.getByTestId('go-to-settings').click();
+    const setsLine = (await setPage.getByTestId('history-sets').count())
+      ? await setPage.getByTestId('history-sets').textContent()
+      : null;
+    const storedSet = await setPage.evaluate(
+      () => JSON.parse(localStorage.getItem('guardrr.history') ?? '{}').sessions?.[0]?.set,
+    );
+    check(
+      'History marks the finished set',
+      setsLine === 'Set finished in 1 of 1 session' &&
+        storedSet === 10 &&
+        (await setPage.getByText('✓ Set of 10', { exact: true }).count()) === 1,
+      `"${setsLine}", stored ${storedSet}`,
+    );
     await setCtx.close();
 
     // 5d'''. "Call the ones I drop more often": a drop marked while practicing

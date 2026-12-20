@@ -326,6 +326,31 @@ function focusHistory(now) {
   });
 }
 
+/** Sets of 20 and 30 at Quads 155: two finished, one stopped early. */
+function setsHistory(now) {
+  const session = (daysAgo, set, timesCalled, timesDropped) => ({
+    startedAt: now - daysAgo * 86_400_000,
+    durationMs: Object.values(timesCalled).reduce((a, b) => a + b, 0) * 6_200,
+    bpm: 155,
+    phraseLength: 16,
+    preset: 'Quads 155',
+    tosses: Object.values(timesCalled).reduce((a, b) => a + b, 0),
+    drops: Object.values(timesDropped).reduce((a, b) => a + b, 0),
+    timesCalled,
+    timesDropped,
+    ...(set ? { set } : {}),
+  });
+  return JSON.stringify({
+    version: 1,
+    sessions: [
+      session(0.1, 20, { 3: 4, 3.5: 4, 4: 4, 4.5: 4, 5: 4 }, { 5: 1 }),
+      session(0.2, 20, { 3: 3, 3.5: 2, 4: 3, 4.5: 2, 5: 2 }, { 4.5: 1 }),
+      session(1, 30, { 3: 6, 3.5: 6, 4: 6, 4.5: 6, 5: 6 }, { 5: 3, 4.5: 1 }),
+      session(2, 0, { 3: 3, 4: 3, 5: 3 }, { 5: 1 }),
+    ],
+  });
+}
+
 async function main() {
   const webDir = path.resolve(process.argv[2] || 'dist');
   const outDir = path.resolve(process.argv[3] || 'docs/screenshots');
@@ -948,6 +973,15 @@ async function main() {
     await set.page.waitForTimeout(300);
     await shot(set.page, '71-toss-set-done');
     await set.context.close();
+
+    // History: which sets were finished, and how far an early stop got.
+    const sets = await open('light', { history: setsHistory(Date.now()) });
+    await sets.page.getByTestId('go-to-settings').click();
+    await sets.page.waitForTimeout(600);
+    await scrollTo(exact(sets.page, 'History'));
+    await sets.page.waitForTimeout(200);
+    await shot(exact(sets.page, 'History').locator('xpath=../..'), '72-history-sets');
+    await sets.context.close();
   } catch (e) {
     errors.push(e instanceof Error ? e.message : String(e));
   } finally {
