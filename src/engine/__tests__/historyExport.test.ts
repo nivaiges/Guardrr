@@ -1,6 +1,7 @@
-import { SessionRecord } from '../history';
+import { SessionPart, SessionRecord } from '../history';
 import {
   HISTORY_CSV_FOCUS_HEADER,
+  HISTORY_CSV_SET_HEADER,
   HISTORY_CSV_HEADER,
   HISTORY_CSV_NAME_HEADER,
   HISTORY_CSV_PART_HEADER,
@@ -9,6 +10,7 @@ import {
   csvDateTime,
   csvNameLabel,
   csvUsesFocus,
+  csvUsesSets,
   csvUsesNames,
   csvUsesParts,
   historyCsv,
@@ -356,5 +358,56 @@ describe('the "Dropped calls more often" column', () => {
     const rows = sessionCsvRows(mixed, ROTATIONS);
     expect(rows[0].endsWith(',Triple: 2,,yes,1 of 2')).toBe(true);
     expect(rows[1].endsWith(',yes,2 of 2')).toBe(true);
+  });
+});
+
+describe('the toss set columns', () => {
+  const finished = record({ set: 8 });
+
+  it('are added only when a session in the export was a set', () => {
+    expect(csvUsesSets([record()])).toBe(false);
+    expect(csvUsesSets([record(), finished])).toBe(true);
+    expect(historyCsv([record()]).split('\r\n')[0]).not.toContain('Set');
+    expect(historyCsvHeader({}, false, false, true)).toEqual([
+      ...HISTORY_CSV_HEADER,
+      'Set',
+      'Set finished',
+    ]);
+  });
+
+  it('give the set and whether it was finished, empty for sessions without one', () => {
+    const lines = historyCsv([
+      record({ startedAt: AT - 2 * 86_400_000 }),
+      record({ startedAt: AT - 86_400_000, set: 20 }),
+      finished,
+    ]).split('\r\n');
+    expect(lines[0].endsWith(',Drops by call,Set,Set finished')).toBe(true);
+    expect(lines[1].endsWith(',4: 2,8,yes')).toBe(true);
+    expect(lines[2].endsWith(',4: 2,20,no')).toBe(true);
+    expect(lines[3].endsWith(',4: 2,,')).toBe(true);
+    for (const line of lines.slice(0, 4))
+      expect(line.split(',')).toHaveLength(HISTORY_CSV_HEADER.length + 2);
+  });
+
+  it('go after "Dropped calls more often" and before Part, on every part of a mixed session', () => {
+    expect(historyCsvHeader(ROTATIONS, true, true, true).slice(-6)).toEqual([
+      ...HISTORY_CSV_NAME_HEADER,
+      'Dropped calls more often',
+      ...HISTORY_CSV_SET_HEADER,
+      'Part',
+    ]);
+    const part = (bpm: number, tosses: number): SessionPart => ({
+      bpm,
+      phraseLength: 16,
+      durationMs: 60_000,
+      tosses,
+      drops: 0,
+      timesCalled: { '3': tosses },
+      timesDropped: {},
+    });
+    const mixed = record({ set: 10, tosses: 10, drops: 0, parts: [part(140, 4), part(155, 6)] });
+    const rows = sessionCsvRows(mixed);
+    expect(rows[0].endsWith(',10,yes,1 of 2')).toBe(true);
+    expect(rows[1].endsWith(',10,yes,2 of 2')).toBe(true);
   });
 });

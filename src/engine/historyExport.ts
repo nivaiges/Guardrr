@@ -24,10 +24,16 @@
  * often", a **Dropped calls more often** column says which ("yes" on each of
  * its rows), since those sessions' catch rates read lower. It goes before
  * "Part", and exports without such a session don't have it.
+ *
+ * When a session in the export was practiced as a toss set (Settings → Goal
+ * → Tosses in a set), **Set** (its length, "20") and **Set finished** ("yes"
+ * or "no") columns follow, repeated on each part of a mixed session like the
+ * column above (the set ran across every drill). Exports without a set don't
+ * have them.
  */
 
 import { isValidCall } from './calls';
-import { SessionPart, SessionRecord } from './history';
+import { SessionPart, SessionRecord, sessionSet } from './history';
 import { CallNameOptions, rotationNameForCall } from './practice';
 
 export const HISTORY_CSV_HEADER = [
@@ -50,6 +56,9 @@ export const HISTORY_CSV_NAME_HEADER = ['Calls by name', 'Drops by name'] as con
 /** The column marking sessions whose calls leaned towards the dropped ones. */
 export const HISTORY_CSV_FOCUS_HEADER = 'Dropped calls more often';
 
+/** The columns for sessions practiced as a toss set: its length, and whether it was finished. */
+export const HISTORY_CSV_SET_HEADER = ['Set', 'Set finished'] as const;
+
 /** The last column when the export has a mixed session: "1 of 2". */
 export const HISTORY_CSV_PART_HEADER = 'Part';
 
@@ -63,6 +72,11 @@ export function csvUsesFocus(history: readonly SessionRecord[]): boolean {
   return history.some((r) => r.focusDropped === true);
 }
 
+/** True when some session in `history` was practiced as a toss set. */
+export function csvUsesSets(history: readonly SessionRecord[]): boolean {
+  return history.some((r) => sessionSet(r) !== null);
+}
+
 /** True when the export should carry the name columns. */
 export function csvUsesNames(names: CallNameOptions = {}): boolean {
   return names.callNaming === 'rotations' && names.rotationMap !== undefined;
@@ -70,17 +84,20 @@ export function csvUsesNames(names: CallNameOptions = {}): boolean {
 
 /**
  * The header row's cells for these naming options, with the "Dropped calls
- * more often" column with `focus` and a "Part" column with `parts`.
+ * more often" column with `focus`, the set columns with `sets` and a "Part"
+ * column with `parts`.
  */
 export function historyCsvHeader(
   names: CallNameOptions = {},
   parts = false,
   focus = false,
+  sets = false,
 ): string[] {
   return [
     ...HISTORY_CSV_HEADER,
     ...(csvUsesNames(names) ? HISTORY_CSV_NAME_HEADER : []),
     ...(focus ? [HISTORY_CSV_FOCUS_HEADER] : []),
+    ...(sets ? HISTORY_CSV_SET_HEADER : []),
     ...(parts ? [HISTORY_CSV_PART_HEADER] : []),
   ];
 }
@@ -180,16 +197,23 @@ export function sessionCsvRow(r: SessionRecord, names: CallNameOptions = {}): st
  * The rows for one session: one per part for a mixed session (in the order
  * played, "1 of 3"…), else one row. With `focusColumn`, every row has the
  * "Dropped calls more often" cell ("yes" or empty; the whole session was
- * practiced that way). With `partColumn`, every row ends with the "Part" cell
- * (empty for a session played as one drill).
+ * practiced that way). With `setColumns`, every row has the session's set
+ * length and "yes" / "no" for finished (both empty without a set). With
+ * `partColumn`, every row ends with the "Part" cell (empty for a session
+ * played as one drill).
  */
 export function sessionCsvRows(
   r: SessionRecord,
   names: CallNameOptions = {},
   partColumn = csvUsesParts([r]),
   focusColumn = csvUsesFocus([r]),
+  setColumns = csvUsesSets([r]),
 ): string[] {
-  const focus = focusColumn ? [r.focusDropped ? 'yes' : ''] : [];
+  const set = sessionSet(r);
+  const focus = [
+    ...(focusColumn ? [r.focusDropped ? 'yes' : ''] : []),
+    ...(setColumns ? (set ? [set.target, set.done ? 'yes' : 'no'] : ['', '']) : []),
+  ];
   const parts = r.parts && r.parts.length > 1 ? r.parts : null;
   if (!parts) {
     const cells = [...rowCells(r.startedAt, r, names), ...focus];
@@ -205,17 +229,18 @@ export function sessionCsvRows(
  * The whole history as CSV (header + a row per session, or per part of a
  * mixed one, newest session first, CRLF lines), with the name columns when
  * calls are named by rotation, the "Dropped calls more often" column when a
- * session leaned towards them and the "Part" column when a session is mixed.
+ * session leaned towards them, the set columns when a session was a toss set
+ * and the "Part" column when a session is mixed.
  */
 export function historyCsv(history: readonly SessionRecord[], names: CallNameOptions = {}): string {
   const parts = csvUsesParts(history);
   const focus = csvUsesFocus(history);
+  const sets = csvUsesSets(history);
   const rows = [...history]
     .sort((a, b) => b.startedAt - a.startedAt)
-    .flatMap((r) => sessionCsvRows(r, names, parts, focus));
-  return (
-    [historyCsvHeader(names, parts, focus).map(csvCell).join(','), ...rows].join('\r\n') + '\r\n'
-  );
+    .flatMap((r) => sessionCsvRows(r, names, parts, focus, sets));
+  const header = historyCsvHeader(names, parts, focus, sets);
+  return [header.map(csvCell).join(','), ...rows].join('\r\n') + '\r\n';
 }
 
 /**
