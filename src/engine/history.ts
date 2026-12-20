@@ -69,6 +69,12 @@ export interface SessionRecord {
    * even draw would. Absent when it was off (and for older sessions).
    */
   focusDropped?: true;
+  /**
+   * The toss set (Settings → Goal → Tosses in a set) chosen when the session
+   * was saved, in tosses. Absent without one. Whether the set was finished
+   * follows from `tosses` (see sessionSet).
+   */
+  set?: number;
 }
 
 /** One drill of a mixed session (see SessionRecord.parts). */
@@ -103,6 +109,8 @@ export interface SessionContext {
   goal?: number | null;
   /** "Call the ones I drop more often" was on. */
   focusDropped?: boolean;
+  /** The toss set chosen, in tosses; 0, null or absent = none. */
+  set?: number | null;
 }
 
 /** A trimmed preset name, or undefined when there is none worth keeping. */
@@ -116,6 +124,13 @@ function presetName(raw: unknown): string | undefined {
 /** A streak goal worth keeping: a whole number of catches. */
 const isGoal = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= MAX_RECORD_GOAL;
+
+/** Larger stored sets are taken for corrupt (the app offers up to 50). */
+const MAX_RECORD_SET = 1000;
+
+/** A toss set worth keeping: a whole number of tosses. */
+const isSet = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= MAX_RECORD_SET;
 
 const withPreset = (raw: unknown): { preset?: string } => {
   const preset = presetName(raw);
@@ -215,6 +230,7 @@ export function sessionRecord(stats: SessionStats, context: SessionContext): Ses
     ...(best > 0 ? { bestStreak: best } : {}),
     ...(isGoal(context.goal) ? { goal: context.goal } : {}),
     ...(context.focusDropped ? { focusDropped: true as const } : {}),
+    ...(isSet(context.set) ? { set: context.set } : {}),
   };
 }
 
@@ -345,6 +361,7 @@ function parseRecord(raw: unknown): SessionRecord | null {
     ...streak,
     ...(isGoal(raw.goal) ? { goal: raw.goal } : {}),
     ...(raw.focusDropped === true ? { focusDropped: true as const } : {}),
+    ...(isSet(raw.set) ? { set: raw.set } : {}),
   };
 }
 
@@ -432,6 +449,37 @@ export function focusSessionsLabel({ focused, sessions }: { focused: number; ses
   return `Dropped calls more often in ${focused} of ${sessions} ${sessions === 1 ? 'session' : 'sessions'}`;
 }
 
+/** A session's toss set and how far it got. */
+export interface SessionSet {
+  /** Tosses in the set. */
+  target: number;
+  /** Tosses made, never more than the set. */
+  tosses: number;
+  done: boolean;
+}
+
+/** How far a session got through its toss set, or null when it had none. */
+export function sessionSet(record: Pick<SessionRecord, 'set' | 'tosses'>): SessionSet | null {
+  if (!record.set) return null;
+  const tosses = Math.min(record.tosses, record.set);
+  return { target: record.set, tosses, done: tosses === record.set };
+}
+
+/** The line in a History row: "✓ Set of 20", or "Set: 12 of 20" for a set stopped early. */
+export function sessionSetLabel({ target, tosses, done }: SessionSet): string {
+  return done ? `✓ Set of ${target}` : `Set: ${tosses} of ${target}`;
+}
+
+/** The same for screen readers. */
+export function sessionSetSpoken({ target, tosses, done }: SessionSet): string {
+  return done ? `set of ${target} finished` : `set of ${target} stopped after ${tosses}`;
+}
+
+/** "Set finished in 3 of 4 sessions"; only the sessions with a set count. */
+export function setsFinishedLabel({ done, sessions }: { done: number; sessions: number }) {
+  return `Set finished in ${done} of ${sessions} ${sessions === 1 ? 'session' : 'sessions'}`;
+}
+
 /** "Streak goal reached in 3 of 5 sessions"; only the sessions with a goal count. */
 export function goalsReachedLabel({ reached, sessions }: { reached: number; sessions: number }) {
   return `Streak goal reached in ${reached} of ${sessions} ${sessions === 1 ? 'session' : 'sessions'}`;
@@ -455,6 +503,8 @@ export interface SessionRow {
   goal: SessionGoal | null;
   /** The calls leaned towards the dropped ones (see SessionRecord.focusDropped). */
   focusDropped: boolean;
+  /** The toss set and how far it got, or null without one. */
+  set: SessionSet | null;
 }
 
 /** Drill label, as kept in a record or one of its parts. */
@@ -539,6 +589,8 @@ export interface HistorySummary {
    * or null when none did (so older histories read as before).
    */
   focus: { focused: number; sessions: number } | null;
+  /** How many of the sessions that had a toss set finished it, or null when none had one. */
+  sets: { done: number; sessions: number } | null;
 }
 
 /**
@@ -591,7 +643,10 @@ export function summarizeHistory(
   }
   const goals = history.map(sessionGoal).filter((g): g is SessionGoal => g !== null);
   const focused = history.filter((r) => r.focusDropped).length;
+  const sets = history.map(sessionSet).filter((x): x is SessionSet => x !== null);
   return {
+    sets:
+      sets.length > 0 ? { done: sets.filter((x) => x.done).length, sessions: sets.length } : null,
     focus: focused > 0 ? { focused, sessions: history.length } : null,
     goals:
       goals.length > 0
@@ -625,6 +680,7 @@ export function summarizeHistory(
       preset: r.preset ?? null,
       goal: sessionGoal(r),
       focusDropped: r.focusDropped === true,
+      set: sessionSet(r),
       ...(r.parts ? { parts: r.parts } : {}),
     })),
   };
@@ -709,8 +765,15 @@ export function withoutDrills(
   if (left.length === 0) return null;
   const stop = left.find((p) => isDrill(p, record)) ?? left[left.length - 1];
   // The session's best streak may have run through the drills taken out, and
-  // so may the goal have been reached there.
-  const { preset: _preset, parts: _parts, bestStreak: _streak, goal: _goal, ...rest } = record;
+  // so may the goal have been reached there; the set counted every drill's tosses.
+  const {
+    preset: _preset,
+    parts: _parts,
+    bestStreak: _streak,
+    goal: _goal,
+    set: _set,
+    ...rest
+  } = record;
   return {
     ...rest,
     bpm: stop.bpm,
