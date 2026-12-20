@@ -139,6 +139,28 @@ describe('SessionHistoryCard', () => {
     expect(screen.queryByTestId('history-goals')).toBeNull();
   });
 
+  it('shows how far each session got through its toss set', async () => {
+    const sets = [
+      record(NOW - 1000, { '4': 20 }, {}, { preset: 'Quads 155', set: 20 }),
+      record(NOW - DAY, { '5': 12 }, { '5': 1 }, { bpm: 120, set: 30 }),
+      record(NOW - 2 * DAY, { '5': 4 }, {}, { bpm: 120 }),
+    ];
+    await render(<Harness initial={sets} />);
+    expect(screen.getByTestId('history-sets')).toHaveTextContent('Set finished in 1 of 2 sessions');
+    expect(screen.getByTestId(`history-set-${NOW - 1000}`)).toHaveTextContent('✓ Set of 20');
+    expect(screen.getByTestId(`history-set-${NOW - DAY}`)).toHaveTextContent('Set: 12 of 30');
+    expect(screen.queryByTestId(`history-set-${NOW - 2 * DAY}`)).toBeNull();
+    expect(screen.getByLabelText(/^Today .*, set of 20 finished$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Yesterday .*, set of 30 stopped after 12$/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('history-filter-preset:Quads 155'));
+    expect(screen.getByTestId('history-sets')).toHaveTextContent(/1 of 1 session$/);
+  });
+
+  it('says nothing about sets when no session had one', async () => {
+    await render(<Harness />);
+    expect(screen.queryByTestId('history-sets')).toBeNull();
+  });
+
   it('marks the sessions whose calls leaned towards the dropped ones', async () => {
     const focused = [
       record(NOW - 1000, { '2.5': 4 }, { '2.5': 2 }, { preset: 'Quads 155', focusDropped: true }),

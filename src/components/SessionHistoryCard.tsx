@@ -30,6 +30,9 @@ import {
   sessionDrills,
   sessionGoalLabel,
   sessionGoalSpoken,
+  sessionSetLabel,
+  sessionSetSpoken,
+  setsFinishedLabel,
   sessionRowDetail,
   summarizeHistory,
   tempoFilters,
@@ -89,8 +92,9 @@ function rowLabel(row: SessionRow): string {
   const drops = row.drops ? `, ${row.drops} dropped, ${row.caught} caught` : '';
   const drill = row.preset ? `${row.preset}, ` : '';
   const goal = row.goal ? `, ${sessionGoalSpoken(row.goal)}` : '';
+  const set = row.set ? `, ${sessionSetSpoken(row.set)}` : '';
   const focus = row.focusDropped ? ', dropped calls more often' : '';
-  return `${row.date}: ${tosses}${drops}, ${row.duration}, ${drill}${row.bpm} BPM, ${row.phraseLength}-count phrase${goal}${focus}`;
+  return `${row.date}: ${tosses}${drops}, ${row.duration}, ${drill}${row.bpm} BPM, ${row.phraseLength}-count phrase${goal}${set}${focus}`;
 }
 
 const DIRECTION_TEXT: Record<TrendDirection, string> = {
@@ -404,6 +408,11 @@ export function SessionHistoryCard({
               {goalsReachedLabel(summary.goals)}
             </Text>
           ) : null}
+          {summary.sets ? (
+            <Text style={styles.bestStreak} testID="history-sets">
+              {setsFinishedLabel(summary.sets)}
+            </Text>
+          ) : null}
           {summary.focus ? (
             <Text style={styles.bestStreak} testID="history-focus">
               {focusSessionsLabel(summary.focus)}
@@ -528,6 +537,15 @@ export function SessionHistoryCard({
                           testID={`history-goal-${row.startedAt}`}
                         >
                           {sessionGoalLabel(row.goal)}
+                        </Text>
+                      ) : null}
+                      {row.set ? (
+                        <Text
+                          style={[styles.detail, row.set.done && styles.goalReached]}
+                          numberOfLines={1}
+                          testID={`history-set-${row.startedAt}`}
+                        >
+                          {sessionSetLabel(row.set)}
                         </Text>
                       ) : null}
                       {row.focusDropped ? (

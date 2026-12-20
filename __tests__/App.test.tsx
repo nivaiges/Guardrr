@@ -364,7 +364,13 @@ describe('App', () => {
     expect(screen.queryByTestId('resume-practice')).toBeNull();
     const sessions = await storedHistory();
     expect(sessions).toHaveLength(1);
-    expect(sessions[0]).toMatchObject({ tosses: 10 });
+    expect(sessions[0]).toMatchObject({ tosses: 10, set: 10 });
+    // History says the set was finished.
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    expect(screen.getByTestId('history-sets')).toHaveTextContent('Set finished in 1 of 1 session');
+    expect(screen.getByTestId(`history-set-${sessions[0].startedAt}`)).toHaveTextContent(
+      '✓ Set of 10',
+    );
 
     // Start begins the next set: a new session.
     await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
