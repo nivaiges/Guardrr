@@ -417,7 +417,7 @@ export function presetUpdateButton(
     case 'sounds':
       return { text: `Save sounds to “${name}”`, label: `Save the sounds to preset ${name}` };
     case 'goal':
-      return { text: `Save goal to “${name}”`, label: `Save the streak goal to preset ${name}` };
+      return { text: `Save goal to “${name}”`, label: `Save the goal to preset ${name}` };
     default:
       return { text: `Update “${name}”`, label: `Update preset ${name} with these settings` };
   }

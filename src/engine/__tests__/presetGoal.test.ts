@@ -118,7 +118,7 @@ describe('custom presets that keep their goal', () => {
     expect(offer).toMatchObject({ kind: 'goal', preset: { id: presets[0].id } });
     expect(presetUpdateButton(offer!, five.bpm)).toEqual({
       text: 'Save goal to “Tens”',
-      label: 'Save the streak goal to preset Tens',
+      label: 'Save the goal to preset Tens',
     });
     expect(presetUpdateOffer({ ...five, bpm: 140 }, presets, null)?.kind).toBe('tempo');
     expect(presetUpdateOffer(five, save(false).presets, null)).toBeNull();

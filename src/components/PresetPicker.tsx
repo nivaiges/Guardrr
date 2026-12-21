@@ -46,8 +46,11 @@ export interface PresetPickerProps {
   onRename: (id: string, name: string) => ChangePresetResult;
   /** Overwrite a custom preset with the current tempo and toss settings. */
   onUpdate: (id: string) => ChangePresetResult;
-  /** Keep this streak goal with a custom preset already saved, or stop keeping one (null). */
-  onKeepGoal?: (id: string, goal: StreakGoal | null) => ChangePresetResult;
+  /**
+   * Keep this streak goal and toss set (0 = none) with a custom preset already
+   * saved, or stop keeping them (null).
+   */
+  onKeepGoal?: (id: string, goal: StreakGoal | null, set?: number) => ChangePresetResult;
   /** Swap a custom preset with its neighbour in the chip row. */
   onMove?: (id: string, direction: PresetMove) => void;
   /**
@@ -88,10 +91,11 @@ export function PresetPicker({
   const [error, setError] = useState<string | null>(null);
   // "Keep the sounds too" in the save form; off each time the form opens.
   const [keepSounds, setKeepSounds] = useState(false);
-  // "Keep the goal too", offered once a streak goal is in use.
+  // "Keep the goal too" (the streak goal and the toss set), offered once either is in use.
   const [keepGoal, setKeepGoal] = useState(false);
   const goal = settings.streakGoal;
-  const goalOffered = canKeepGoal(goal, customPresets);
+  const tossSet = settings.tossSet;
+  const goalOffered = canKeepGoal(goal, customPresets, tossSet);
   const [deleted, setDeleted] = useState<DeletedPreset | null>(null);
   // The custom preset applied (or saved) last, so tweaks can be written back to it.
   const [lastCustomId, setLastCustomId] = useState<string | null>(null);
@@ -161,11 +165,11 @@ export function PresetPicker({
     AccessibilityInfo.announceForAccessibility(`Deleted preset ${preset.name}. Undo is available.`);
   };
   const changeGoal = (preset: PracticePreset, next: StreakGoal | null) => {
-    if (!onKeepGoal?.(preset.id, next).changed) return;
+    if (!onKeepGoal?.(preset.id, next, tossSet).changed) return;
     AccessibilityInfo.announceForAccessibility(
       next
-        ? `${preset.name} keeps its streak goal: ${describePresetGoal(next)}`
-        : `${preset.name} no longer keeps a streak goal`,
+        ? `${preset.name} keeps its goal: ${describePresetGoal(next, tossSet)}`
+        : `${preset.name} no longer keeps a goal`,
     );
   };
   const move = (preset: PracticePreset, direction: PresetMove) => {
@@ -232,7 +236,7 @@ export function PresetPicker({
       ) : null}
       {current?.goal ? (
         <Text style={styles.description} testID="preset-goal">
-          Streak goal: {describePresetGoal(current.goal)}
+          Goal: {describePresetGoal(current.goal, current.set)}
         </Text>
       ) : null}
 
@@ -271,13 +275,13 @@ export function PresetPicker({
               accessibilityRole="button"
               accessibilityLabel={
                 current.goal
-                  ? `Don’t keep a streak goal with preset ${current.name}`
-                  : `${keepGoalLinkText(goal)}, with preset ${current.name}`
+                  ? `Don’t keep a goal with preset ${current.name}`
+                  : `${keepGoalLinkText(goal, tossSet)}, with preset ${current.name}`
               }
               hitSlop={8}
             >
               <Text style={styles.linkText}>
-                {current.goal ? 'Don’t keep goal' : keepGoalLinkText(goal)}
+                {current.goal ? 'Don’t keep goal' : keepGoalLinkText(goal, tossSet)}
               </Text>
             </Pressable>
           ) : null}
@@ -363,8 +367,8 @@ export function PresetPicker({
               <Toggle label={KEEP_GOAL_LABEL} value={keepGoal} onChange={setKeepGoal} />
               <Text style={styles.keepSoundsNote}>
                 {keepGoal
-                  ? keepGoalNote(goal)
-                  : 'Off: applying the preset leaves your streak goal as it is.'}
+                  ? keepGoalNote(goal, tossSet)
+                  : 'Off: applying the preset leaves your streak goal and set as they are.'}
               </Text>
             </View>
           ) : null}

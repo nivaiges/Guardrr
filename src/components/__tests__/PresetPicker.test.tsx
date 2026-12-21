@@ -72,8 +72,8 @@ function Harness({
           setCustom(result.presets);
           return result;
         }}
-        onKeepGoal={(id, goal) => {
-          const result = setPresetGoal(custom, id, goal);
+        onKeepGoal={(id, goal, set) => {
+          const result = setPresetGoal(custom, id, goal, set);
           setCustom(result.presets);
           return result;
         }}
@@ -100,6 +100,10 @@ function Harness({
         onPress={() => setSettings((s) => ({ ...s, streakGoal: { count: 0, stop: false } }))}
       />
       <Text testID="goal">{`goal ${settings.streakGoal.count}`}</Text>
+      {/* Stand-in for Settings → Goal → Tosses in a set: 20, or Off. */}
+      <Pressable testID="set-20" onPress={() => setSettings((s) => ({ ...s, tossSet: 20 }))} />
+      <Pressable testID="set-off" onPress={() => setSettings((s) => ({ ...s, tossSet: 0 }))} />
+      <Text testID="set">{`set ${settings.tossSet}`}</Text>
       {/* Stand-in for Settings → Calls → Say calls as / the rotation map. */}
       <NamingProbe
         settings={settings}
@@ -402,14 +406,12 @@ describe('<PresetPicker>', () => {
       expect(screen.getByText(/^10 in a row, then stop; no set\. Applying/)).toBeOnTheScreen();
       await fireEvent.changeText(screen.getByTestId('preset-name'), 'Tens');
       await fireEvent.press(screen.getByTestId('preset-save-confirm'));
-      expect(screen.getByTestId('preset-goal')).toHaveTextContent(
-        'Streak goal: 10 in a row, then stop',
-      );
+      expect(screen.getByTestId('preset-goal')).toHaveTextContent('Goal: 10 in a row, then stop');
 
       // Goal off: offered as an update, not saved by itself.
       await fireEvent.press(screen.getByTestId('goal-off'));
       expect(
-        screen.getByRole('button', { name: 'Save the streak goal to preset Tens' }),
+        screen.getByRole('button', { name: 'Save the goal to preset Tens' }),
       ).toBeOnTheScreen();
       await fireEvent.press(chip('Quick 8'));
       expect(screen.getByTestId('goal')).toHaveTextContent('goal 0');
@@ -429,10 +431,48 @@ describe('<PresetPicker>', () => {
       expect(screen.getByTestId('preset-goal')).toBeOnTheScreen();
       expect(screen.getByText(/keeps its goal/)).toBeOnTheScreen();
       await fireEvent.press(
-        screen.getByRole('button', { name: 'Don’t keep a streak goal with preset Plain' }),
+        screen.getByRole('button', { name: 'Don’t keep a goal with preset Plain' }),
       );
       expect(screen.queryByTestId('preset-goal')).toBeNull();
       expect(screen.getByTestId('goal')).toHaveTextContent('goal 10');
+    });
+
+    it('keeps a toss set with the goal, even without a streak goal', async () => {
+      await render(<Harness />);
+      await fireEvent.press(screen.getByTestId('set-20'));
+      await fireEvent.press(screen.getByTestId('preset-save'));
+      await fireEvent(keepGoal(), 'valueChange', true);
+      expect(
+        screen.getByText('No streak goal; set of 20. Applying the preset sets both.'),
+      ).toBeOnTheScreen();
+      await fireEvent.changeText(screen.getByTestId('preset-name'), 'Twenties');
+      await fireEvent.press(screen.getByTestId('preset-save-confirm'));
+      expect(screen.getByTestId('preset-goal')).toHaveTextContent('Goal: set of 20');
+
+      // A set of its own: offered as an update; applying the preset brings 20 back.
+      await fireEvent.press(screen.getByTestId('set-off'));
+      expect(
+        screen.getByRole('button', { name: 'Save the goal to preset Twenties' }),
+      ).toBeOnTheScreen();
+      await fireEvent.press(chip('Quick 8'));
+      expect(screen.getByTestId('set')).toHaveTextContent('set 0');
+      await fireEvent.press(chip('Twenties, your preset'));
+      expect(screen.getByTestId('set')).toHaveTextContent('set 20');
+    });
+
+    it('adds the goal and set to a preset saved earlier', async () => {
+      await render(<Harness />);
+      await saveAs('Plain');
+      await fireEvent.press(screen.getByTestId('goal-10'));
+      await fireEvent.press(screen.getByTestId('set-20'));
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: 'Keep goal: 10 in a row, set of 20, with preset Plain',
+        }),
+      );
+      expect(screen.getByTestId('preset-goal')).toHaveTextContent(
+        'Goal: 10 in a row, then stop · set of 20',
+      );
     });
   });
 });

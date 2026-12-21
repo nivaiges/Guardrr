@@ -1370,7 +1370,7 @@ async function main() {
     const goalOffer = await goalPage.getByTestId('preset-update').textContent();
     check(
       'a preset keeps its streak goal and offers to save another',
-      keptGoal === 'Streak goal: 3 in a row, then stop' && goalOffer === 'Save goal to “Threes”',
+      keptGoal === 'Goal: 3 in a row, then stop' && goalOffer === 'Save goal to “Threes”',
       JSON.stringify({ keptGoal, goalOffer }),
     );
     await goalRadio('Quick 8').click();
