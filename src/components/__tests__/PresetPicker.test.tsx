@@ -399,7 +399,7 @@ describe('<PresetPicker>', () => {
       await fireEvent.press(screen.getByTestId('preset-save'));
       expect(keepGoal()).not.toBeChecked();
       await fireEvent(keepGoal(), 'valueChange', true);
-      expect(screen.getByText(/^10 in a row, then stop\. Applying/)).toBeOnTheScreen();
+      expect(screen.getByText(/^10 in a row, then stop; no set\. Applying/)).toBeOnTheScreen();
       await fireEvent.changeText(screen.getByTestId('preset-name'), 'Tens');
       await fireEvent.press(screen.getByTestId('preset-save-confirm'));
       expect(screen.getByTestId('preset-goal')).toHaveTextContent(

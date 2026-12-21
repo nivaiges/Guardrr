@@ -16,6 +16,8 @@ import {
   keepGoalLinkText,
   keepGoalNote,
   parseStoredPresetGoal,
+  parseStoredPresetSet,
+  presetSetDiffers,
   samePresetGoal,
 } from '../presetGoal';
 import { PRACTICE_PRESETS, applyPreset } from '../presets';
@@ -48,9 +50,11 @@ describe('preset goal', () => {
     expect(describePresetGoal(NO_GOAL)).toBe('none');
     expect(KEEP_GOAL_LABEL).toMatch(/goal/);
     expect(keepGoalNote(TEN_STOP)).toBe(
-      '10 in a row, then stop. Applying the preset sets this goal.',
+      '10 in a row, then stop; no set. Applying the preset sets both.',
     );
-    expect(keepGoalNote(NO_GOAL)).toMatch(/turns the streak goal off/);
+    expect(keepGoalNote(NO_GOAL)).toBe(
+      'No streak goal, no set. Applying the preset turns both off.',
+    );
     expect(keepGoalLinkText(TEN_STOP)).toBe('Keep goal: 10 in a row');
     expect(keepGoalLinkText(NO_GOAL)).toBe('Keep “no goal”');
   });
@@ -156,5 +160,93 @@ describe('custom presets that keep their goal', () => {
     const plain = save(false).presets;
     expect(serializeCustomPresets(plain)).not.toMatch(/goal/);
     expect(parseStoredCustomPresets(serializeCustomPresets(plain))).toEqual(plain);
+  });
+});
+
+describe('the toss set kept with the goal', () => {
+  const setOf20: PracticeSettings = { ...drill, tossSet: 20 };
+  const save = (settings: PracticeSettings, goal = true) =>
+    saveCustomPreset([], settings, 'Twenties', 1000, { goal });
+
+  it('says the set with the goal', () => {
+    expect(describePresetGoal(TEN_STOP, 20)).toBe('10 in a row, then stop · set of 20');
+    expect(describePresetGoal(NO_GOAL, 20)).toBe('set of 20');
+    expect(describePresetGoal(NO_GOAL, 0)).toBe('none');
+    expect(keepGoalNote(TEN_STOP, 20)).toBe(
+      '10 in a row, then stop; set of 20. Applying the preset sets both.',
+    );
+    expect(keepGoalNote(NO_GOAL, 30)).toBe(
+      'No streak goal; set of 30. Applying the preset sets both.',
+    );
+    expect(keepGoalLinkText(TEN_STOP, 20)).toBe('Keep goal: 10 in a row, set of 20');
+    expect(keepGoalLinkText(NO_GOAL, 20)).toBe('Keep goal: set of 20');
+  });
+
+  it('is offered once a set is on, even without a streak goal', () => {
+    expect(canKeepGoal(NO_GOAL, [], 0)).toBe(false);
+    expect(canKeepGoal(NO_GOAL, [], 10)).toBe(true);
+  });
+
+  it('is saved with the goal (0 for none) and never without it', () => {
+    expect(save(setOf20).saved!.set).toBe(20);
+    expect(save(drill).saved!.set).toBe(0);
+    expect(save(setOf20, false).saved).not.toHaveProperty('set');
+  });
+
+  it('sets the set when applied; presets without one leave it alone', () => {
+    const elsewhere: PracticeSettings = { ...drill, tossSet: 50 };
+    expect(applyPreset(elsewhere, save(setOf20).saved!).tossSet).toBe(20);
+    expect(applyPreset(elsewhere, save(drill).saved!).tossSet).toBe(0);
+    expect(applyPreset(elsewhere, save(setOf20, false).saved!).tossSet).toBe(50);
+    // A preset kept with its goal before sets came along has no set.
+    const { set: _set, ...older } = save(setOf20).saved!;
+    expect(applyPreset(elsewhere, older).tossSet).toBe(50);
+    expect(applyPreset(elsewhere, PRACTICE_PRESETS[0]).tossSet).toBe(50);
+  });
+
+  it('offers "Save goal to …" when the set changes, but not for an older preset', () => {
+    const { presets } = save(setOf20);
+    expect(presetUpdateOffer(setOf20, presets, null)).toBeNull();
+    const thirty = { ...setOf20, tossSet: 30 };
+    expect(presetUpdateOffer(thirty, presets, null)?.kind).toBe('goal');
+    const { set: _set, ...older } = presets[0];
+    expect(presetGoalDiffers(thirty, older)).toBe(false);
+    expect(presetSetDiffers(undefined, 30)).toBe(false);
+    expect(presetSetDiffers(20, 20)).toBe(false);
+    expect(presetSetDiffers(0, 20)).toBe(true);
+  });
+
+  it('is updated with the goal, and added to an older preset on update', () => {
+    const thirty = { ...setOf20, tossSet: 30 };
+    const { presets } = save(setOf20);
+    expect(updateCustomPreset(presets, presets[0].id, thirty).changed!.set).toBe(30);
+    const { set: _set, ...older } = presets[0];
+    expect(updateCustomPreset([older], older.id, thirty).changed!.set).toBe(30);
+    const plain = save(setOf20, false).presets;
+    expect(updateCustomPreset(plain, plain[0].id, thirty).changed).not.toHaveProperty('set');
+  });
+
+  it('is kept and dropped with the goal on a preset already saved', () => {
+    const plain = save(setOf20, false).presets;
+    const added = setPresetGoal(plain, plain[0].id, TEN_STOP, 20).changed!;
+    expect(added).toMatchObject({ goal: TEN_STOP, set: 20 });
+    const dropped = setPresetGoal([added], added.id, null, 20).changed!;
+    expect(dropped).not.toHaveProperty('goal');
+    expect(dropped).not.toHaveProperty('set');
+  });
+
+  it('round-trips through storage; a broken or goal-less set is dropped', () => {
+    const { presets } = save(setOf20);
+    expect(serializeCustomPresets(presets)).toMatch(/"set":20/);
+    expect(parseStoredCustomPresets(serializeCustomPresets(presets))).toEqual(presets);
+    const raw = JSON.parse(serializeCustomPresets(presets));
+    raw.presets[0].set = 15;
+    expect(parseStoredCustomPresets(JSON.stringify(raw))[0]).not.toHaveProperty('set');
+    delete raw.presets[0].goal;
+    raw.presets[0].set = 20;
+    expect(parseStoredCustomPresets(JSON.stringify(raw))[0]).not.toHaveProperty('set');
+    for (const junk of [null, '20', 15, -1, 20.5])
+      expect(parseStoredPresetSet(junk)).toBeUndefined();
+    expect(parseStoredPresetSet(0)).toBe(0);
   });
 });

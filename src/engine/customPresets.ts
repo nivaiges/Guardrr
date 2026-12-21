@@ -17,7 +17,13 @@ import { TossSettings, validateTossSettings } from './announce';
 import { callLabel, isValidCall } from './calls';
 import { callSetSummary, callShortcutOf, clampBpm, isCallRange } from './editSettings';
 import { PRACTICE_PRESETS, PracticePreset, tossMatchesPreset } from './presets';
-import { PRESET_GOAL_DESCRIPTION, parseStoredPresetGoal, samePresetGoal } from './presetGoal';
+import {
+  PRESET_GOAL_DESCRIPTION,
+  parseStoredPresetGoal,
+  parseStoredPresetSet,
+  presetSetDiffers,
+  samePresetGoal,
+} from './presetGoal';
 import {
   PRESET_SOUNDS_DESCRIPTION,
   PresetSounds,
@@ -103,9 +109,16 @@ export function presetSoundsDiffer(settings: PracticeSettings, preset: PracticeP
   return !!preset.sounds && !samePresetSounds(preset.sounds, presetSoundsOf(settings.cue));
 }
 
-/** True when the preset keeps its streak goal and the current goal is another one. */
+/**
+ * True when the preset keeps its goal and the current streak goal, or the
+ * set it keeps with it, is another one.
+ */
 export function presetGoalDiffers(settings: PracticeSettings, preset: PracticePreset): boolean {
-  return !!preset.goal && !samePresetGoal(preset.goal, settings.streakGoal);
+  if (!preset.goal) return false;
+  return (
+    !samePresetGoal(preset.goal, settings.streakGoal) ||
+    presetSetDiffers(preset.set, settings.tossSet)
+  );
 }
 
 /**
@@ -200,7 +213,7 @@ export interface SavePresetResult {
 export interface PresetKeeps {
   /** The clicks and the count-off (see presetSounds.ts). */
   sounds?: boolean;
-  /** The streak goal (see presetGoal.ts). */
+  /** The streak goal and the toss set (see presetGoal.ts). */
   goal?: boolean;
 }
 
@@ -235,6 +248,7 @@ export function saveCustomPreset(
   const rotationMap = rotationMapToSave(settings);
   const sounds = keep.sounds ? presetSoundsOf(settings.cue) : undefined;
   const goal = keep.goal ? { ...settings.streakGoal } : undefined;
+  const set = goal ? settings.tossSet : undefined;
   const saved: PracticePreset = {
     id: `${ID_PREFIX}${stamp}`,
     name: normalizePresetName(name),
@@ -244,6 +258,7 @@ export function saveCustomPreset(
     ...(rotationMap ? { rotationMap } : {}),
     ...(sounds ? { sounds } : {}),
     ...(goal ? { goal } : {}),
+    ...(set !== undefined ? { set } : {}),
   };
   return { presets: [...custom, saved], saved, problem: null };
 }
@@ -286,7 +301,7 @@ export function renameCustomPreset(
  * name, id and place), and the rotation map when calls are said by name. A
  * preset updated while calls are said as counts keeps the names it had. A
  * preset that keeps its sounds takes the current clicks and count-off, and
- * one that keeps its goal takes the current goal.
+ * one that keeps its goal takes the current goal and set.
  * Refused when the settings already match a different
  * preset, so the list never holds two copies of one setup.
  */
@@ -311,6 +326,7 @@ export function updateCustomPreset(
   const goal = custom[index].goal ? { ...settings.streakGoal } : undefined;
   const changed: PracticePreset = {
     ...custom[index],
+    ...(goal ? { set: settings.tossSet } : {}),
     description: describeCustomPreset(toss, rotationMap, sounds, goal),
     bpm: clampBpm(settings.bpm),
     toss,
@@ -322,21 +338,24 @@ export function updateCustomPreset(
 }
 
 /**
- * Keep a streak goal with a custom preset already saved, or stop keeping one
- * (`goal` null). Nothing else about the preset changes.
+ * Keep a streak goal (and a toss set, 0 for none) with a custom preset
+ * already saved, or stop keeping one (`goal` null, which drops the set too).
+ * Nothing else about the preset changes.
  */
 export function setPresetGoal(
   custom: readonly PracticePreset[],
   id: string,
   goal: StreakGoal | null,
+  set?: number,
 ): ChangePresetResult {
   const index = custom.findIndex((p) => p.id === id);
   if (index < 0) return { presets: [...custom], changed: null, problem: 'missing' };
-  const { goal: _goal, ...rest } = custom[index];
+  const { goal: _goal, set: _set, ...rest } = custom[index];
   const changed: PracticePreset = {
     ...rest,
     description: describeCustomPreset(rest.toss, rest.rotationMap, rest.sounds, goal ?? undefined),
     ...(goal ? { goal: { ...goal } } : {}),
+    ...(goal && set !== undefined ? { set } : {}),
   };
   return { presets: custom.map((p, i) => (i === index ? changed : p)), changed, problem: null };
 }
@@ -476,7 +495,7 @@ export function moveCustomPreset(
 export function serializeCustomPresets(custom: readonly PracticePreset[]): string {
   return JSON.stringify({
     version: CUSTOM_PRESETS_VERSION,
-    presets: custom.map(({ id, name, bpm, toss, rotationMap, sounds, goal }) => ({
+    presets: custom.map(({ id, name, bpm, toss, rotationMap, sounds, goal, set }) => ({
       id,
       name,
       bpm,
@@ -484,6 +503,7 @@ export function serializeCustomPresets(custom: readonly PracticePreset[]): strin
       ...(rotationMap ? { rotationMap } : {}),
       ...(sounds ? { sounds } : {}),
       ...(goal ? { goal } : {}),
+      ...(goal && set !== undefined ? { set } : {}),
     })),
   });
 }
@@ -538,6 +558,7 @@ function parsePreset(raw: unknown): PracticePreset | null {
   // Broken sounds or a broken goal only lose themselves, too.
   const sounds = parseStoredPresetSounds(raw.sounds);
   const goal = parseStoredPresetGoal(raw.goal);
+  const set = goal ? parseStoredPresetSet(raw.set) : undefined;
   return {
     id,
     name: normalizePresetName(name),
@@ -547,6 +568,7 @@ function parsePreset(raw: unknown): PracticePreset | null {
     ...(rotationMap ? { rotationMap } : {}),
     ...(sounds ? { sounds } : {}),
     ...(goal ? { goal } : {}),
+    ...(set !== undefined ? { set } : {}),
   };
 }
 

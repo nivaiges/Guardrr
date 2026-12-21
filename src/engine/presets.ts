@@ -44,6 +44,11 @@ export interface PracticePreset {
    * of 0 turns the goal off. Absent: applying leaves the goal alone.
    */
   goal?: StreakGoal;
+  /**
+   * Tosses in a set kept with the goal (0 = no set; see presetGoal.ts).
+   * Absent (no goal kept, or saved before sets): applying leaves the set alone.
+   */
+  set?: number;
 }
 
 export const PRACTICE_PRESETS: readonly PracticePreset[] = [
@@ -124,7 +129,8 @@ export function presetById(id: string): PracticePreset | undefined {
  * Settings with the preset applied; sound options and the streak goal are
  * kept. A preset with a rotation map also turns on "Say calls as: Rotations"
  * with that map, a preset that keeps its sounds sets the clicks and the
- * count-off, and one that keeps its goal sets the streak goal.
+ * count-off, and one that keeps its goal sets the streak goal (and the toss
+ * set, when it keeps one).
  */
 export function applyPreset(settings: PracticeSettings, preset: PracticePreset): PracticeSettings {
   let cue = settings.cue;
@@ -137,6 +143,7 @@ export function applyPreset(settings: PracticeSettings, preset: PracticePreset):
     toss: { ...preset.toss, allowedTossCounts: [...preset.toss.allowedTossCounts] },
     cue,
     ...(preset.goal ? { streakGoal: { ...preset.goal } } : {}),
+    ...(preset.goal && preset.set !== undefined ? { tossSet: preset.set } : {}),
   };
 }
 
