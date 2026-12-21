@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark too): done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too): done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -219,8 +219,11 @@
 - [x] Toss sets in History: a session practiced as a set reads "✓ Set of 20" (or "Set: 12 of
       20" when stopped early), the totals say "Set finished in 2 of 3 sessions", and Share adds
       **Set** / **Set finished** columns.
-- [ ] Toss sets: keep the set with a preset (like the streak goal), if performers run different
-      set lengths per drill.
+- [x] Toss sets: keep the set with a preset (like the streak goal) — **Keep the goal too** keeps
+      the whole Goal section (streak goal and set, "Goal: 10 in a row, then stop · set of 20");
+      offered once a set is on, "Save goal to …" when the set moves.
+- [ ] Sets with presets on device: check whether one switch for both is right, or whether
+      performers want the set kept without the streak goal (and the other way round).
 - [ ] Sets in History on device: check whether a filter for full sets only is wanted (to compare
       catch rates set against set), and whether an early-stopped set should read differently
       when the app left the screen rather than Stop being pressed.

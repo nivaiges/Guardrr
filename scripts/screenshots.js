@@ -656,7 +656,7 @@ async function main() {
     await shot(goal.page, '63-streak-goal-landscape');
     await goal.context.close();
 
-    // A preset of your own that keeps the goal, and History marking who got there.
+    // A preset of your own that keeps the goal (and a set of 20), and History marking who got there.
     const kept = await open('light', { history: goalHistory(Date.now()) });
     await kept.page.getByTestId('go-to-settings').click();
     await kept.page.waitForTimeout(600);
@@ -665,6 +665,7 @@ async function main() {
     await shot(exact(kept.page, 'History').locator('xpath=../..'), '66-history-goals');
     await kept.page.getByRole('radio', { name: '10 caught in a row' }).click();
     await kept.page.getByRole('switch', { name: 'Stop when I get there' }).click();
+    await kept.page.getByRole('radio', { name: '20 tosses, then stop' }).click();
     await kept.page.getByTestId('call-shortcut-odd').click();
     await kept.page.getByTestId('preset-save').click();
     await kept.page.getByTestId('preset-name').fill('Odd tens');

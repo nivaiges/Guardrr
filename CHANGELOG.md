@@ -1,5 +1,44 @@
 # Changelog
 
+## 2026-12-21
+
+### Added
+
+- **A preset of your own keeps its toss set.** Settings → Presets → Save as preset… →
+  **Keep the goal too** now keeps the whole Settings → Goal section: the streak goal _and_ the
+  tosses in a set. The note says what applying the preset will do ("10 in a row, then stop; set
+  of 20. Applying the preset sets both."), and the line under the preset reads "Goal: 10 in a
+  row, then stop · set of 20". A set of 20 for the quads and a set of 10 for the warm-up are now
+  one tap each.
+- The switch is offered as soon as a set is on, even without a streak goal ("No streak goal; set
+  of 20"). On a preset saved earlier, the link keeps both: "Keep goal: 10 in a row, set of 20".
+- Choosing another set while a preset that keeps its goal is selected offers **Save goal to
+  "…"**, like a changed streak goal; Update writes the current set too.
+- Engine: `PracticePreset.set`, `presetSetDiffers`, `parseStoredPresetSet`;
+  `describePresetGoal`, `keepGoalNote`, `keepGoalLinkText` and `canKeepGoal` take the set;
+  `setPresetGoal` and `useCustomPresets().keepGoal` take it as a last argument.
+- 10 new unit and component tests (1122 total), 1 new smoke check (181); screenshots 64 and 65
+  show a set of 20 kept with the goal.
+
+### Decisions
+
+- **One switch for the Goal section** rather than a third "Keep the set too": the streak goal and
+  the set sit together under Settings → Goal and both say how long a drill runs, so the save form
+  stays short. If performers want one without the other, it's on the roadmap.
+- **"No set" is kept too** (as 0), like "no goal": a warm-up preset kept with its goal turns a set
+  off. Presets kept with a goal before today have no set and leave yours alone when applied, until
+  they're updated or the goal is kept again.
+- The line under the preset now starts **"Goal:"** instead of "Streak goal:", and screen readers
+  hear "Save the goal to preset …" / "Don't keep a goal with preset …", since it covers both.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Pick a set of 20, save a preset with **Keep the goal too**, pick another preset, then yours:
+  the set should come back to 20. Try a preset kept with "no set" to turn a set off.
+- A preset you kept with a goal before today should leave your set alone until you tap
+  "Save goal to …" or Update.
+
 ## 2026-12-20
 
 ### Added

@@ -1385,6 +1385,22 @@ async function main() {
         (await goalRadio('3 caught in a row').getAttribute('aria-checked')) === 'true' &&
         (await goalPage.getByRole('switch', { name: 'Stop when I get there' }).isChecked()),
     );
+    // The toss set is kept with the goal: save a set of 20 to the preset, turn
+    // the set off, and applying the preset brings it back.
+    const setRadio = (name) => goalRadio(name).getAttribute('aria-checked');
+    await goalRadio('20 tosses, then stop').click();
+    const setOffer = await goalPage.getByTestId('preset-update').textContent();
+    await goalPage.getByTestId('preset-update').click();
+    const keptSet = await goalPage.getByTestId('preset-goal').textContent();
+    await goalRadio('No set, practice until Stop').click();
+    await goalRadio('Threes, your preset').click();
+    check(
+      'a preset keeps its toss set with the goal and sets it when applied',
+      setOffer === 'Save goal to “Threes”' &&
+        keptSet === 'Goal: 3 in a row, then stop · set of 20' &&
+        (await setRadio('20 tosses, then stop')) === 'true',
+      JSON.stringify({ setOffer, keptSet }),
+    );
     await goalPage.getByTestId('preset-keep-goal').click();
     check(
       'a preset can stop keeping its goal',
