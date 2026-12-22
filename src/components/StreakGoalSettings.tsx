@@ -1,9 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
+  SET_REST_OPTIONS,
   STREAK_GOAL_OPTIONS,
   StreakGoal,
   TOSS_SET_OPTIONS,
+  setRestAccessibilityLabel,
+  setRestLabel,
+  setRestNote,
   streakGoalAccessibilityLabel,
   streakGoalLabel,
   tossSetAccessibilityLabel,
@@ -14,7 +18,8 @@ import { Segmented, Toggle } from './controls';
 
 /**
  * Settings → Goal: catches in a row to aim for and whether practice stops
- * there, and a set of so many tosses after which it stops (tossSet.ts).
+ * there, and a set of so many tosses after which it stops (tossSet.ts), with
+ * an optional rest before the next set starts by itself (setRest.ts).
  */
 export function StreakGoalSettings({
   goal,
@@ -23,6 +28,8 @@ export function StreakGoalSettings({
   tossSet,
   onTossSetChange,
   tossSetNote,
+  setRest,
+  onSetRestChange,
 }: {
   goal: StreakGoal;
   onChange: (goal: StreakGoal) => void;
@@ -33,6 +40,9 @@ export function StreakGoalSettings({
   onTossSetChange?: (tosses: number) => void;
   /** When the set stops practice (tossSetNote). */
   tossSetNote?: string;
+  /** Seconds of rest between sets; the row is shown with onSetRestChange once a set is on. */
+  setRest?: number;
+  onSetRestChange?: (seconds: number) => void;
 }) {
   const styles = getStyles(useTheme());
   return (
@@ -74,6 +84,22 @@ export function StreakGoalSettings({
             <Text style={styles.note} testID="toss-set-note">
               {tossSetNote}
             </Text>
+          ) : null}
+          {onSetRestChange && (tossSet ?? 0) > 0 ? (
+            <View style={styles.set}>
+              <Segmented
+                label="Rest between sets"
+                options={SET_REST_OPTIONS}
+                value={setRest ?? 0}
+                onChange={onSetRestChange}
+                optionLabel={setRestLabel}
+                optionAccessibilityLabel={setRestAccessibilityLabel}
+                testID="set-rest"
+              />
+              <Text style={styles.note} testID="set-rest-note">
+                {setRestNote(setRest ?? 0)}
+              </Text>
+            </View>
           ) : null}
         </View>
       ) : null}

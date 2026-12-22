@@ -737,6 +737,8 @@ function GuardrrApp() {
                 countIn,
                 streakGoal.count > 0 && streakGoal.stop,
               )}
+              setRest={saved.setRest}
+              onSetRestChange={(next) => update((s) => ({ ...s, setRest: next }))}
             />
             <CameraSettings camera={camera} onChange={setCamera} />
             <AppearanceSettings

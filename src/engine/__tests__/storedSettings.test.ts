@@ -42,6 +42,7 @@ const custom: PracticeSettings = {
   streakGoal: { count: 10, stop: true },
   focusDropped: true,
   tossSet: 20,
+  setRest: 60,
 };
 
 describe('stored settings', () => {
@@ -296,6 +297,15 @@ describe('stored settings', () => {
     expect(parseStoredSettings(JSON.stringify({ tossSet: '20' })).tossSet).toBe(0);
     // Settings saved before the option existed have no set.
     expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).tossSet).toBe(0);
+  });
+
+  it('waits for Start between sets unless a rest was chosen', () => {
+    expect(DEFAULT_PRACTICE_SETTINGS.setRest).toBe(0);
+    expect(parseStoredSettings(JSON.stringify({ setRest: 90 })).setRest).toBe(90);
+    expect(parseStoredSettings(JSON.stringify({ setRest: 45 })).setRest).toBe(0);
+    expect(parseStoredSettings(JSON.stringify({ setRest: '60' })).setRest).toBe(0);
+    // Settings saved before the option existed have no rest timer.
+    expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).setRest).toBe(0);
   });
 
   it('keeps the normal practice display unless Big was chosen', () => {

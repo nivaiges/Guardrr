@@ -405,6 +405,28 @@ describe('App', () => {
     expect(stored.tossSet).toBe(20);
   });
 
+  it('offers a rest between sets once a set is on, and saves it', async () => {
+    await renderApp();
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    expect(screen.queryByTestId('set-rest')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: '20 tosses, then stop' }));
+    expect(screen.getByTestId('set-rest-note')).toHaveTextContent(
+      'After a set, Start begins the next one.',
+    );
+    await fireEvent.press(
+      screen.getByRole('radio', { name: '1 minute rest, then the next set starts by itself' }),
+    );
+    expect(screen.getByTestId('set-rest-note')).toHaveTextContent(
+      /^After a set, a 1:00 break, then the next set starts by itself/,
+    );
+    await playMs(1000);
+    const stored = JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}');
+    expect(stored.setRest).toBe(60);
+    // No set, no rest row (the rest stays saved for the next set).
+    await fireEvent.press(screen.getByRole('radio', { name: 'No set, practice until Stop' }));
+    expect(screen.queryByTestId('set-rest')).toBeNull();
+  });
+
   describe('Call the ones I drop more often', () => {
     const THREE_OR_FIVE = { ...SAVED, toss: { ...SAVED.toss, allowedTossCounts: [3, 5] } };
     /** A saved session in which half the 5s were dropped. */

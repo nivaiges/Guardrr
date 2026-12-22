@@ -38,6 +38,7 @@ import {
 } from './rotations';
 import { DEFAULT_VOICE_RATE, isVoiceRateOption } from './voiceRate';
 import { DEFAULT_STREAK_GOAL, StreakGoal, parseStoredStreakGoal } from './streakGoal';
+import { DEFAULT_SET_REST, parseStoredSetRest } from './setRest';
 import { DEFAULT_TOSS_SET, parseStoredTossSet } from './tossSet';
 import { isStoredVoiceId } from './voices';
 import { MAX_PHRASE_LENGTH, MIN_PHRASE_LENGTH } from './timing';
@@ -129,6 +130,8 @@ export interface PracticeSettings {
   focusDropped: boolean;
   /** Tosses in a set, after which practice stops on its own (tossSet.ts); 0 = no set. */
   tossSet: number;
+  /** Seconds of rest after a set before the next one starts by itself (setRest.ts); 0 = none. */
+  setRest: number;
 }
 
 export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
@@ -149,6 +152,7 @@ export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
   streakGoal: DEFAULT_STREAK_GOAL,
   focusDropped: false,
   tossSet: DEFAULT_TOSS_SET,
+  setRest: DEFAULT_SET_REST,
 };
 
 export function serializeSettings(settings: PracticeSettings): string {
@@ -246,5 +250,6 @@ export function parseStoredSettings(json: string | null | undefined): PracticeSe
     streakGoal: parseStoredStreakGoal(raw.streakGoal),
     focusDropped: bool(raw.focusDropped, false),
     tossSet: parseStoredTossSet(raw.tossSet),
+    setRest: parseStoredSetRest(raw.setRest),
   };
 }
