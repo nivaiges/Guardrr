@@ -379,6 +379,104 @@ describe('App', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
   });
 
+  describe('rest between sets', () => {
+    /**
+     * Count-in (8) plus 10 phrases of 8, then the count where the set ends
+     * (on its own act, so the App has rendered the last toss first).
+     */
+    async function playSetOf10() {
+      await playMs(87 * MS_PER_COUNT);
+      await playMs(MS_PER_COUNT);
+    }
+
+    it('counts the break down, says "next set", then starts the next set', async () => {
+      await renderApp({ ...SAVED, tossSet: 10, setRest: 30 });
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      await playSetOf10();
+      expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+      expect(mockSpoken.at(-1)).toBe('done');
+      expect(screen.getByTestId('interrupted-note')).toHaveTextContent(
+        /^Set done: 10 tosses, 10 caught \(0:4\d\), saved in History\. Next set in 0:30\.$/,
+      );
+      await playMs(12_000);
+      expect(screen.getByTestId('interrupted-note')).toHaveTextContent(/Next set in 0:1[78]\.$/);
+      expect(mockSpoken.at(-1)).toBe('done');
+      // Ten seconds before: "next set", once.
+      await playMs(8_000);
+      expect(mockSpoken.at(-1)).toBe('next set');
+      await playMs(5_000);
+      expect(mockSpoken.filter((t) => t === 'next set')).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+      // The break runs out: the next set starts by itself, as a new session.
+      await playMs(5_500);
+      expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
+      expect(screen.queryByTestId('interrupted-note')).toBeNull();
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set: 10 tosses');
+      await playMs(14 * MS_PER_COUNT);
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Toss 1 of 10');
+      await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+      expect(await storedHistory()).toHaveLength(2);
+    });
+
+    it('stays stopped when asked, and Start begins the next set early', async () => {
+      await renderApp({ ...SAVED, tossSet: 10, setRest: 60 });
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      await playSetOf10();
+      expect(screen.getByTestId('interrupted-note')).toHaveTextContent(/Next set in 1:00\.$/);
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Stay stopped. Next set in 1 minute' }),
+      );
+      expect(screen.getByTestId('interrupted-note')).toHaveTextContent(
+        /Start begins the next set\.$/,
+      );
+      expect(screen.queryByTestId('stay-stopped')).toBeNull();
+      await playMs(70_000);
+      expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+      expect(mockSpoken).not.toContain('next set');
+
+      // Another set, this time started early from the break.
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      await playSetOf10();
+      expect(screen.getByTestId('stay-stopped')).toBeTruthy();
+      await playMs(5_000);
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      expect(screen.queryByTestId('interrupted-note')).toBeNull();
+      // The old countdown doesn't start anything later.
+      await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+      await playMs(70_000);
+      expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+      expect(mockSpoken).not.toContain('next set');
+    });
+
+    it('drops the countdown when the app leaves the screen', async () => {
+      await renderApp({ ...SAVED, tossSet: 10, setRest: 30 });
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      await playSetOf10();
+      expect(screen.getByTestId('stay-stopped')).toBeTruthy();
+      await act(async () => {
+        for (const l of appStateListeners) l('background');
+      });
+      await act(async () => {
+        for (const l of appStateListeners) l('active');
+      });
+      await playMs(40_000);
+      expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+      expect(screen.getByTestId('interrupted-note')).toHaveTextContent(
+        /Start begins the next set\.$/,
+      );
+    });
+
+    it("doesn't rest after a set stopped early", async () => {
+      await renderApp({ ...SAVED, tossSet: 10, setRest: 30 });
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      await playMs(30 * MS_PER_COUNT);
+      await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+      expect(screen.queryByTestId('stay-stopped')).toBeNull();
+      await playMs(40_000);
+      expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+    });
+  });
+
   it('shows the streak goal and the set on one line', async () => {
     await renderApp({ ...SAVED, tossSet: 10, streakGoal: { count: 3, stop: false } });
     expect(screen.getByTestId('goal-progress')).toHaveTextContent(

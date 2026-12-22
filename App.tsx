@@ -76,6 +76,13 @@ import {
   practiceStoppedAnnouncement,
   presetForToss,
   resolveVoice,
+  restCountdownSpoken,
+  restEndsAt,
+  restHeadsUpDue,
+  restHeadsUpSpeechText,
+  restOver,
+  restSecondsLeft,
+  setRestingNote,
   voiceTestPhraseIn,
   sessionRecord,
   setDoneNote,
@@ -100,6 +107,8 @@ import { AppearanceContext, Theme, themeForAppearance, themed } from './src/them
 SplashScreen.preventAutoHideAsync().catch(() => {});
 /** Hide the splash after this long even if storage never answers. */
 const SPLASH_TIMEOUT_MS = 2_000;
+/** How often the rest countdown looks at the clock (it shows whole seconds). */
+const REST_TICK_MS = 250;
 
 /** What a saved session is labelled with besides its start time. */
 type SessionLabel = Omit<SessionContext, 'startedAt'>;
@@ -296,6 +305,9 @@ function GuardrrApp() {
   // Resume is offered for a while after leaving the screen (RESUME_WINDOW_MS);
   // re-checked each time the app comes back to the screen.
   const [resumable, setResumable] = useState(false);
+  // The break after a finished set (setRest.ts): when it ends, and how long it was.
+  const [rest, setRest] = useState<{ endsAt: number; seconds: number } | null>(null);
+  const [restLeft, setRestLeft] = useState(0);
   // Timers pause in the background (docs/background-audio.md): stop the
   // session instead of resuming mid-phrase with the time away counted.
   const stopForNow = (goalStreak?: number) => {
@@ -313,6 +325,8 @@ function GuardrrApp() {
         setResumable(canResume(interrupted.atMs, Date.now(), interrupted.summary.tosses));
       }
       if (shouldStopForAppState(state, running)) stopForNow();
+      // Timers pause in the background too: no next set starting on the way back.
+      if (state !== 'active') setRest(null);
     };
   });
   useEffect(() => {
@@ -327,9 +341,14 @@ function GuardrrApp() {
     onSetDone.current = () => {
       const summary = summarizeStats(stats);
       setStoppedWith(playing);
-      setInterrupted({ atMs: Date.now(), summary, setDone: true });
+      const atMs = Date.now();
+      setInterrupted({ atMs, summary, setDone: true });
       setResumable(false);
       sayAloud(setDoneSpeechText(cueOptions.callLanguage));
+      // Rest between sets: count the break down, then start the next set.
+      const endsAt = restEndsAt(atMs, saved.setRest);
+      setRest(endsAt === null ? null : { endsAt, seconds: saved.setRest });
+      setRestLeft(endsAt === null ? 0 : restSecondsLeft(endsAt, atMs));
       AccessibilityInfo.announceForAccessibility(practiceStoppedAnnouncement(summary));
     };
   });
@@ -384,6 +403,7 @@ function GuardrrApp() {
     setStoppedWith(null);
     setInterrupted(null);
     setResumable(false);
+    setRest(null);
     start();
     AccessibilityInfo.announceForAccessibility(practiceStartedAnnouncement(bpm, settings));
   };
@@ -418,6 +438,32 @@ function GuardrrApp() {
     setStoppedWith(playing);
     stop();
     AccessibilityInfo.announceForAccessibility(practiceStoppedAnnouncement(summarizeStats(stats)));
+  };
+  // The rest countdown: on the wall clock, "next set" ten seconds before, then Start.
+  const onRestTick = useRef<(previous: number, now: number) => number>(() => 0);
+  useEffect(() => {
+    onRestTick.current = (previous, now) => {
+      if (!rest) return 0;
+      const left = restSecondsLeft(rest.endsAt, now);
+      if (restHeadsUpDue(previous, left, rest.seconds)) {
+        sayAloud(restHeadsUpSpeechText(cueOptions.callLanguage));
+      }
+      setRestLeft(left);
+      if (restOver(rest.endsAt, now)) onStart();
+      return left;
+    };
+  });
+  useEffect(() => {
+    if (!rest) return;
+    let previous = restSecondsLeft(rest.endsAt, Date.now());
+    const id = setInterval(() => {
+      previous = onRestTick.current(previous, Date.now());
+    }, REST_TICK_MS);
+    return () => clearInterval(id);
+  }, [rest]);
+  const onStayStopped = () => {
+    setRest(null);
+    AccessibilityInfo.announceForAccessibility('Rest timer off. Start begins the next set.');
   };
 
   // While practicing, show what is playing: changed settings wait for their toss.
@@ -469,7 +515,9 @@ function GuardrrApp() {
       <View style={styles.notePill}>
         <Text style={styles.noteText} testID="interrupted-note">
           {interrupted.setDone
-            ? setDoneNote(interrupted.summary)
+            ? rest
+              ? setRestingNote(interrupted.summary, restLeft)
+              : setDoneNote(interrupted.summary)
             : interrupted.goalStreak === undefined
               ? interruptedNote(interrupted.summary, resumable)
               : goalStoppedNote(
@@ -492,6 +540,18 @@ function GuardrrApp() {
               {interrupted.goalStreak === undefined ? 'Resume' : 'Keep going'} · toss{' '}
               {interrupted.summary.tosses + 1}
             </Text>
+          </Pressable>
+        ) : null}
+        {interrupted.setDone && rest ? (
+          <Pressable
+            testID="stay-stopped"
+            style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}
+            onPress={onStayStopped}
+            accessibilityRole="button"
+            accessibilityLabel={`Stay stopped. ${restCountdownSpoken(restLeft)}`}
+            accessibilityHint="Turns the rest timer off; Start begins the next set"
+          >
+            <Text style={styles.resumeText}>Stay stopped</Text>
           </Pressable>
         ) : null}
       </View>
