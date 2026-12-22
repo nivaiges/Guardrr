@@ -13,6 +13,7 @@ export * from './presets';
 export * from './stats';
 export * from './streakGoal';
 export * from './tossSet';
+export * from './setRest';
 export * from './accessibility';
 export * from './countIn';
 export * from './voiceRate';
