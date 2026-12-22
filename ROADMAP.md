@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too): done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets): done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -214,8 +214,14 @@
 - [x] Toss sets: Settings → Goal → Tosses in a set (10, 20, 30, 50). Practice counts through the
       set ("Toss 7 of 20"), plays the last toss's phrase to its end, then stops by itself (no call
       for a toss past the set) and says "done"; the setting says how long a set takes.
-- [ ] Toss sets on device: check that "done" is heard clearly right after the last click, and
-      whether a short break timer before the next set (e.g. "Next set in 1:00") is wanted.
+- [ ] Toss sets on device: check that "done" is heard clearly right after the last click.
+- [x] Rest between sets: Settings → Goal → Rest between sets (0:30, 1:00, 1:30, 2:00). After a
+      finished set the note counts down ("Next set in 0:42"), the voice says "next set" ten
+      seconds before, and the next set starts by itself (count-in, new History session); "Stay
+      stopped" turns it off, Start begins early, leaving the screen drops it (`setRest.ts`).
+- [ ] Rest on device: check that "next set" ten seconds before is enough to pick the flag up,
+      whether the rest should be kept with a preset (with the goal), and whether a number of
+      sets ("3 × 20, then stop") is wanted on top.
 - [x] Toss sets in History: a session practiced as a set reads "✓ Set of 20" (or "Set: 12 of
       20" when stopped early), the totals say "Set finished in 2 of 3 sessions", and Share adds
       **Set** / **Set finished** columns.

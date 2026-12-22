@@ -1472,6 +1472,45 @@ async function main() {
         (await setPage.getByText('✓ Set of 10', { exact: true }).count()) === 1,
       `"${setsLine}", stored ${storedSet}`,
     );
+    // Rest between sets: the break counts down, "next set" ten seconds before,
+    // then the next set starts by itself.
+    await setPage
+      .getByRole('radio', {
+        name: '30 seconds rest, then the next set starts by itself',
+        exact: true,
+      })
+      .click();
+    const restNote = await setPage.getByTestId('set-rest-note').textContent();
+    await setPage.getByTestId('go-to-practice').click();
+    await setPage.getByRole('button', { name: 'Start practice' }).click();
+    // The 8-count set takes about 34 s at 155 BPM.
+    await setPage.clock.runFor(40_000);
+    await setPage
+      .getByTestId('stay-stopped')
+      .waitFor({ timeout: 15_000 })
+      .catch(() => {});
+    const resting = (await setPage.getByTestId('interrupted-note').count())
+      ? await setPage.getByTestId('interrupted-note').textContent()
+      : null;
+    await setPage.clock.runFor(21_000);
+    const headsUp = await setPage.evaluate(() =>
+      window.__speech.map((s) => s.text).filter((t) => t === 'next set'),
+    );
+    await setPage.clock.runFor(10_000);
+    const nextSetStarted = await setPage
+      .getByRole('button', { name: 'Stop practice' })
+      .waitFor({ timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false);
+    check(
+      'a rest between sets counts down, says "next set", then starts the next set',
+      /^After a set, a 0:30 break/.test(restNote ?? '') &&
+        /Next set in 0:[12]\d\.$/.test(resting ?? '') &&
+        headsUp.length === 1 &&
+        nextSetStarted,
+      JSON.stringify({ restNote, resting, headsUp: headsUp.length, nextSetStarted }),
+    );
+    if (nextSetStarted) await setPage.getByRole('button', { name: 'Stop practice' }).click();
     await setCtx.close();
 
     // 5d'''. "Call the ones I drop more often": a drop marked while practicing

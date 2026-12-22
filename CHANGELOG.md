@@ -1,5 +1,50 @@
 # Changelog
 
+## 2026-12-22
+
+### Added
+
+- **Rest between sets.** Once a toss set is on, Settings → Goal offers **Rest between sets**:
+  Off (the default), 0:30, 1:00, 1:30 or 2:00. After a set runs to its end, the note on the
+  practice page counts the break down ("Set done: 20 tosses, 18 caught (2:10), saved in History.
+  Next set in 0:42."), the voice says **"next set"** ten seconds before the end, and the next set
+  starts by itself with its count-in, as a new session in History. Get water, reset the flag, and
+  the phone calls you back.
+- **Stay stopped** under the countdown turns it off (the note goes back to "Start begins the next
+  set"); Start still begins the next set early.
+- "next set" is said in the calls' language (siguiente serie, série suivante, nächster Satz,
+  volgende set, prossima serie, próxima série).
+- Engine: `setRest.ts` — `SET_REST_OPTIONS`, `parseStoredSetRest`, `restEndsAt`,
+  `restSecondsLeft`, `restOver`, `restHeadsUpDue`, `restHeadsUpSpeechText`, `setRestNote`,
+  `setRestingNote`, `restCountdownLabel` / `restCountdownSpoken`; `PracticeSettings.setRest`.
+- 13 new unit and App tests (1135 total), 1 new smoke check (182); screenshots 73 and 74.
+
+### Decisions
+
+- **Only a set that ran to its end rests.** A set stopped early (Stop, the streak goal, the app
+  leaving the screen) waits for Start, as before: stopping early means something else is going on.
+- **The countdown runs on the wall clock** (an absolute end time, looked at four times a second),
+  so a late timer never stretches the break. The countdown itself is a UI timer, not the
+  metronome's scheduler: nothing has to land on a beat until the count-in starts.
+- **Leaving the screen drops the countdown.** Timers pause in the background
+  (docs/background-audio.md), and a set starting by itself the moment the app comes back would be
+  a surprise. The note goes back to "Start begins the next set".
+- **"next set" ten seconds before**, once, and only for breaks longer than that (all of today's
+  options). Not repeated at the very end: the count-in that follows is the countdown.
+- **The rest isn't kept with a preset** for now (**Keep the goal too** keeps the streak goal and
+  the set): it's more about the performer and the gym than the drill. On the roadmap to check.
+- Dropped the "short break timer" question from the toss-set device check: it's this.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Pick a set of 10 and a 0:30 rest, practice the set and walk away from the phone: you should hear
+  "done", then "next set" about 20 seconds later, then the count-in. Check "next set" is loud and
+  early enough to pick the flag up.
+- Press **Stay stopped** during a break: nothing should start. Lock the phone during a break and
+  come back: nothing should start either.
+- Not verifiable here: how the TTS "next set" sounds on device (checked in the browser and tests).
+
 ## 2026-12-21
 
 ### Added

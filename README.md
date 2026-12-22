@@ -43,7 +43,10 @@ Or practice in **sets** (Settings → Goal → Tosses in a set: 10, 20, 30 or 50
 counts through the set ("Toss 7 of 20"); after the last toss you catch and mark time to the end of
 the phrase as always, then the metronome stops where the next release would be, no call for a toss
 past the set, and the voice says "done". The note shows the set ("Set done: 20 tosses, 17 caught")
-and Start begins the next one. The setting says how long a set takes at your tempo.
+and Start begins the next one. The setting says how long a set takes at your tempo. With a **rest
+between sets** (0:30, 1:00, 1:30 or 2:00) the note counts the break down ("Next set in 0:42"), the
+voice says "next set" ten seconds before, and the next set starts by itself with its count-in, so
+you can get water without walking back to the phone; "Stay stopped" turns the countdown off.
 
 Every session with at least one toss is saved to **History** (on the phone, up to 200 sessions):
 all-time sessions, tosses, catch rate and practice time, your best catch streak and when, the
@@ -249,6 +252,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | Sets in History                                                                                                                                    |
 | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![History: "Set finished in 2 of 3 sessions", rows reading "✓ Set of 20", "Set: 12 of 20" and "✓ Set of 30"](docs/screenshots/72-history-sets.png) |
+
+| Rest between sets                                                                                                                                                    | The break counting down                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Settings → Goal → Rest between sets: 1:00, "After a set, a 1:00 break, then the next set starts by itself (with the count-in)."](docs/screenshots/73-set-rest.png) | ![Stopped: "Set done: 10 tosses, 10 caught (1:04), saved in History. Next set in 0:43." with a Stay stopped button](docs/screenshots/74-set-resting.png) |
 
 ## Tech
 

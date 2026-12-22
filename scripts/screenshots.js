@@ -18,7 +18,8 @@
  * streak goal (the setting, the count towards it, the stop when reached, a
  * preset that keeps it, and History marking the sessions that got there), and
  * "Call the ones I drop more often" naming the calls it brings up, and a set
- * of 10 tosses (the setting, the count through it, the stop at the end).
+ * of 10 tosses (the setting, the count through it, the stop at the end), the
+ * rest between sets (the setting, the break counting down).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -974,6 +975,28 @@ async function main() {
     await set.page.waitForTimeout(300);
     await shot(set.page, '71-toss-set-done');
     await set.context.close();
+
+    // Rest between sets: the setting, and the break counting down after a set.
+    const rest = await open('light', { clock: true });
+    await rest.page.getByTestId('go-to-settings').click();
+    await rest.page.getByRole('radio', { name: '10 tosses, then stop' }).click();
+    await rest.page
+      .getByRole('radio', {
+        name: '1 minute rest, then the next set starts by itself',
+        exact: true,
+      })
+      .click();
+    await scrollTo(exact(rest.page, 'Goal'));
+    await rest.page.waitForTimeout(200);
+    await shot(rest.page, '73-set-rest');
+    await rest.page.getByTestId('go-to-practice').click();
+    await rest.page.getByRole('button', { name: 'Start practice' }).click();
+    await rest.page.clock.runFor(60_000);
+    await rest.page.getByTestId('stay-stopped').waitFor({ timeout: 15_000 });
+    await rest.page.clock.runFor(17_000);
+    await rest.page.waitForTimeout(300);
+    await shot(rest.page, '74-set-resting');
+    await rest.context.close();
 
     // History: which sets were finished, and how far an early stop got.
     const sets = await open('light', { history: setsHistory(Date.now()) });
