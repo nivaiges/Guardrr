@@ -102,14 +102,18 @@ export function restCountdownSpoken(secondsLeft: number): string {
   return `Next set in ${spokenDuration(secondsLeft * 1000)}`;
 }
 
-/** The note on the practice page after a set, while the break counts down. */
+/**
+ * The note on the practice page after a set, while the break counts down.
+ * In a round of sets (setRounds.ts) it starts with which one: "Set 1 of 3 done".
+ */
 export function setRestingNote(
   summary: Pick<StatsSummary, 'tosses' | 'catches' | 'duration'>,
   secondsLeft: number,
+  setOfRound: string | null = null,
 ): string {
   const tosses = `${summary.tosses} ${summary.tosses === 1 ? 'toss' : 'tosses'}`;
   return (
-    `Set done: ${tosses}, ${summary.catches} caught (${summary.duration}), saved in History. ` +
+    `${setOfRound ?? 'Set'} done: ${tosses}, ${summary.catches} caught (${summary.duration}), saved in History. ` +
     `${restCountdownLabel(secondsLeft)}.`
   );
 }

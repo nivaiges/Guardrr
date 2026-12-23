@@ -43,6 +43,7 @@ const custom: PracticeSettings = {
   focusDropped: true,
   tossSet: 20,
   setRest: 60,
+  setCount: 3,
 };
 
 describe('stored settings', () => {
@@ -306,6 +307,15 @@ describe('stored settings', () => {
     expect(parseStoredSettings(JSON.stringify({ setRest: '60' })).setRest).toBe(0);
     // Settings saved before the option existed have no rest timer.
     expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).setRest).toBe(0);
+  });
+
+  it('keeps sets coming unless a number of sets was chosen', () => {
+    expect(DEFAULT_PRACTICE_SETTINGS.setCount).toBe(0);
+    expect(parseStoredSettings(JSON.stringify({ setCount: 4 })).setCount).toBe(4);
+    expect(parseStoredSettings(JSON.stringify({ setCount: 1 })).setCount).toBe(0);
+    expect(parseStoredSettings(JSON.stringify({ setCount: '3' })).setCount).toBe(0);
+    // Settings saved before the option existed have no end.
+    expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).setCount).toBe(0);
   });
 
   it('keeps the normal practice display unless Big was chosen', () => {
