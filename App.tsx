@@ -83,6 +83,8 @@ import {
   restOver,
   restSecondsLeft,
   setRestingNote,
+  setCountNote,
+  setDurationMs,
   voiceTestPhraseIn,
   sessionRecord,
   setDoneNote,
@@ -799,6 +801,14 @@ function GuardrrApp() {
               )}
               setRest={saved.setRest}
               onSetRestChange={(next) => update((s) => ({ ...s, setRest: next }))}
+              setCount={saved.setCount}
+              onSetCountChange={(next) => update((s) => ({ ...s, setCount: next }))}
+              setCountNote={setCountNote(
+                saved.setCount,
+                tossSet,
+                saved.setRest,
+                setDurationMs(tossSet, settings, bpm, countIn),
+              )}
             />
             <CameraSettings camera={camera} onChange={setCamera} />
             <AppearanceSettings

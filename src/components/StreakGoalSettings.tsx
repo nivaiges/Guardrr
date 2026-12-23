@@ -1,12 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
+  SET_COUNT_OPTIONS,
   SET_REST_OPTIONS,
   STREAK_GOAL_OPTIONS,
   StreakGoal,
   TOSS_SET_OPTIONS,
   setRestAccessibilityLabel,
   setRestLabel,
+  setCountAccessibilityLabel,
+  setCountLabel,
   setRestNote,
   streakGoalAccessibilityLabel,
   streakGoalLabel,
@@ -19,7 +22,8 @@ import { Segmented, Toggle } from './controls';
 /**
  * Settings → Goal: catches in a row to aim for and whether practice stops
  * there, and a set of so many tosses after which it stops (tossSet.ts), with
- * an optional rest before the next set starts by itself (setRest.ts).
+ * an optional rest before the next set starts by itself (setRest.ts) and,
+ * with a rest, how many sets make a round before practice stops (setRounds.ts).
  */
 export function StreakGoalSettings({
   goal,
@@ -30,6 +34,9 @@ export function StreakGoalSettings({
   tossSetNote,
   setRest,
   onSetRestChange,
+  setCount,
+  onSetCountChange,
+  setCountNote,
 }: {
   goal: StreakGoal;
   onChange: (goal: StreakGoal) => void;
@@ -43,6 +50,11 @@ export function StreakGoalSettings({
   /** Seconds of rest between sets; the row is shown with onSetRestChange once a set is on. */
   setRest?: number;
   onSetRestChange?: (seconds: number) => void;
+  /** Sets in a round; the row is shown with onSetCountChange once a rest is on. */
+  setCount?: number;
+  onSetCountChange?: (sets: number) => void;
+  /** How long the round takes (setCountNote). */
+  setCountNote?: string;
 }) {
   const styles = getStyles(useTheme());
   return (
@@ -99,6 +111,24 @@ export function StreakGoalSettings({
               <Text style={styles.note} testID="set-rest-note">
                 {setRestNote(setRest ?? 0)}
               </Text>
+              {onSetCountChange && (setRest ?? 0) > 0 ? (
+                <View style={styles.set}>
+                  <Segmented
+                    label="Sets"
+                    options={SET_COUNT_OPTIONS}
+                    value={setCount ?? 0}
+                    onChange={onSetCountChange}
+                    optionLabel={setCountLabel}
+                    optionAccessibilityLabel={setCountAccessibilityLabel}
+                    testID="set-count"
+                  />
+                  {setCountNote ? (
+                    <Text style={styles.note} testID="set-count-note">
+                      {setCountNote}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
           ) : null}
         </View>
