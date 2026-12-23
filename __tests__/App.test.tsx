@@ -466,6 +466,57 @@ describe('App', () => {
       );
     });
 
+    it('stops after the last set of a round, and Start begins a new round', async () => {
+      await renderApp({ ...SAVED, tossSet: 10, setRest: 30, setCount: 2 });
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set: 10 tosses · 2 sets');
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set 1 of 2: 10 tosses');
+      await playMs(14 * MS_PER_COUNT);
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Toss 1 of 10 · Set 1 of 2');
+      await playMs(73 * MS_PER_COUNT);
+      await playMs(MS_PER_COUNT);
+      expect(mockSpoken.at(-1)).toBe('done');
+      expect(screen.getByTestId('interrupted-note')).toHaveTextContent(
+        /^Set 1 of 2 done: 10 tosses, 10 caught \(0:4\d\), saved in History\. Next set in 0:30\.$/,
+      );
+      // The break runs out: set 2 of the same round.
+      await playMs(30_500);
+      expect(screen.getByRole('button', { name: 'Stop practice' })).toBeTruthy();
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set 2 of 2: 10 tosses');
+      // The break ended on a rest-timer tick, off the beat: play it in steps so
+      // each toss and catch renders before the set ends.
+      for (let i = 0; i < 90; i++) await playMs(MS_PER_COUNT);
+      // The last set: no rest, "all sets done", the round added up.
+      expect(mockSpoken.at(-1)).toBe('all sets done');
+      expect(mockSpoken.filter((t) => t === 'done')).toHaveLength(1);
+      expect(screen.queryByTestId('stay-stopped')).toBeNull();
+      expect(screen.getByTestId('interrupted-note')).toHaveTextContent(
+        /^All 2 sets done: 20 tosses, 20 caught \(1:\d\d practicing\), saved in History\. Start begins a new round\.$/,
+      );
+      await playMs(60_000);
+      expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
+      expect(await storedHistory()).toHaveLength(2);
+      // A new round starts at set 1.
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set 1 of 2: 10 tosses');
+      await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    });
+
+    it('keeps the round when Start begins the next set early, not after Stay stopped', async () => {
+      await renderApp({ ...SAVED, tossSet: 10, setRest: 60, setCount: 3 });
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      await playSetOf10();
+      await playMs(5_000);
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set 2 of 3: 10 tosses');
+      await playSetOf10();
+      expect(screen.getByTestId('interrupted-note')).toHaveTextContent(/^Set 2 of 3 done: /);
+      await fireEvent.press(screen.getByTestId('stay-stopped'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set 1 of 3: 10 tosses');
+      await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    });
+
     it("doesn't rest after a set stopped early", async () => {
       await renderApp({ ...SAVED, tossSet: 10, setRest: 30 });
       await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));

@@ -132,3 +132,19 @@ const ALL_SETS_DONE: Readonly<Record<CallLanguage, string>> = {
 export function roundDoneSpeechText(language: CallLanguage = DEFAULT_CALL_LANGUAGE): string {
   return ALL_SETS_DONE[language];
 }
+
+/**
+ * The round's part of the line on the practice page, or null without a
+ * number of sets: "3 sets" before the round, "Set 2 of 3" while practicing,
+ * "Next: set 2 of 3" during a break.
+ */
+export function roundProgressLabel(
+  setsDone: number,
+  sets: number,
+  running: boolean,
+): string | null {
+  if (sets <= 0) return null;
+  const next = Math.min(setsDone + 1, sets);
+  if (running) return `Set ${next} of ${sets}`;
+  return setsDone > 0 ? `Next: set ${next} of ${sets}` : `${sets} sets`;
+}

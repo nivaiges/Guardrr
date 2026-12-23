@@ -85,6 +85,16 @@ import {
   setRestingNote,
   setCountNote,
   setDurationMs,
+  EMPTY_ROUND,
+  RoundTotals,
+  addSetToRound,
+  effectiveSetCount,
+  roundDoneAnnouncement,
+  roundDoneNote,
+  roundDoneSpeechText,
+  roundOver,
+  roundProgressLabel,
+  roundSetLabel,
   voiceTestPhraseIn,
   sessionRecord,
   setDoneNote,
@@ -303,6 +313,10 @@ function GuardrrApp() {
     goalStreak?: number;
     /** The toss set was over (nothing to resume: Start begins the next set). */
     setDone?: boolean;
+    /** Which set of the round it was ("Set 1 of 3"), in a round of sets. */
+    setOfRound?: string | null;
+    /** The round's totals, when that set was its last. */
+    roundDone?: RoundTotals;
   } | null>(null);
   // Resume is offered for a while after leaving the screen (RESUME_WINDOW_MS);
   // re-checked each time the app comes back to the screen.
@@ -310,6 +324,9 @@ function GuardrrApp() {
   // The break after a finished set (setRest.ts): when it ends, and how long it was.
   const [rest, setRest] = useState<{ endsAt: number; seconds: number } | null>(null);
   const [restLeft, setRestLeft] = useState(0);
+  // The sets finished so far in this round (setRounds.ts); a fresh Start begins a new one.
+  const [round, setRound] = useState<RoundTotals>(EMPTY_ROUND);
+  const roundSets = effectiveSetCount(saved.setCount, saved.tossSet, saved.setRest);
   // Timers pause in the background (docs/background-audio.md): stop the
   // session instead of resuming mid-phrase with the time away counted.
   const stopForNow = (goalStreak?: number) => {
@@ -344,8 +361,26 @@ function GuardrrApp() {
       const summary = summarizeStats(stats);
       setStoppedWith(playing);
       const atMs = Date.now();
-      setInterrupted({ atMs, summary, setDone: true });
+      const nextRound = addSetToRound(round, summary);
+      const over = roundOver(nextRound.sets, roundSets);
+      setInterrupted({
+        atMs,
+        summary,
+        setDone: true,
+        setOfRound: roundSetLabel(nextRound.sets, roundSets),
+        roundDone: over ? nextRound : undefined,
+      });
       setResumable(false);
+      if (over) {
+        // The last set of the round: no rest, and the next Start begins a new round.
+        sayAloud(roundDoneSpeechText(cueOptions.callLanguage));
+        setRest(null);
+        setRestLeft(0);
+        setRound(EMPTY_ROUND);
+        AccessibilityInfo.announceForAccessibility(roundDoneAnnouncement(nextRound));
+        return;
+      }
+      setRound(nextRound);
       sayAloud(setDoneSpeechText(cueOptions.callLanguage));
       // Rest between sets: count the break down, then start the next set.
       const endsAt = restEndsAt(atMs, saved.setRest);
@@ -381,19 +416,25 @@ function GuardrrApp() {
   // Without a session the line shows the goal itself.
   const progress = goalProgress(running ? stats : EMPTY_STATS, streakGoal.count);
   const inSet = setProgress(running ? stats.tosses : 0, tossSet);
+  const inRound = roundProgressLabel(round.sets, roundSets, running);
+  // Before the round's first toss of a set: "Set 2 of 3: 10 tosses" rather than both.
+  const setOpening = inRound && running && inSet && inSet.toss === 0;
+  const setText = setOpening ? `${inRound}: ${inSet.target} tosses` : null;
   // One line for both: "7 of 10 in a row · Toss 12 of 20".
   const goalLine =
     progress || inSet
       ? {
           text: [
             progress && goalProgressLabel(progress, running),
-            inSet && setProgressLabel(inSet, running),
+            setText ?? (inSet && setProgressLabel(inSet, running)),
+            !setOpening && inRound,
           ]
             .filter(Boolean)
             .join(' · '),
           spoken: [
             progress && goalProgressSpoken(progress),
-            inSet && setProgressSpoken(inSet, running),
+            setText ?? (inSet && setProgressSpoken(inSet, running)),
+            !setOpening && inRound,
           ]
             .filter(Boolean)
             .join(', '),
@@ -405,6 +446,8 @@ function GuardrrApp() {
     setStoppedWith(null);
     setInterrupted(null);
     setResumable(false);
+    // Start during a break (or the break running out) goes on with the round.
+    if (!rest) setRound(EMPTY_ROUND);
     setRest(null);
     start();
     AccessibilityInfo.announceForAccessibility(practiceStartedAnnouncement(bpm, settings));
@@ -465,6 +508,7 @@ function GuardrrApp() {
   }, [rest]);
   const onStayStopped = () => {
     setRest(null);
+    setRound(EMPTY_ROUND);
     AccessibilityInfo.announceForAccessibility('Rest timer off. Start begins the next set.');
   };
 
@@ -517,9 +561,11 @@ function GuardrrApp() {
       <View style={styles.notePill}>
         <Text style={styles.noteText} testID="interrupted-note">
           {interrupted.setDone
-            ? rest
-              ? setRestingNote(interrupted.summary, restLeft)
-              : setDoneNote(interrupted.summary)
+            ? interrupted.roundDone
+              ? roundDoneNote(interrupted.roundDone)
+              : rest
+                ? setRestingNote(interrupted.summary, restLeft, interrupted.setOfRound ?? null)
+                : setDoneNote(interrupted.summary)
             : interrupted.goalStreak === undefined
               ? interruptedNote(interrupted.summary, resumable)
               : goalStoppedNote(

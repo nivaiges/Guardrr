@@ -10,6 +10,7 @@ import {
   roundDoneNote,
   roundDoneSpeechText,
   roundOver,
+  roundProgressLabel,
   roundSetLabel,
   setCountAccessibilityLabel,
   setCountLabel,
@@ -91,5 +92,14 @@ describe('number of sets', () => {
     for (const lang of CALL_LANGUAGES) {
       expect(roundDoneSpeechText(lang)).not.toBe(setDoneSpeechText(lang));
     }
+  });
+
+  it('shows the round on the practice page', () => {
+    expect(roundProgressLabel(0, 0, true)).toBeNull();
+    expect(roundProgressLabel(0, 3, false)).toBe('3 sets');
+    expect(roundProgressLabel(0, 3, true)).toBe('Set 1 of 3');
+    expect(roundProgressLabel(1, 3, false)).toBe('Next: set 2 of 3');
+    expect(roundProgressLabel(1, 3, true)).toBe('Set 2 of 3');
+    expect(roundProgressLabel(3, 3, true)).toBe('Set 3 of 3');
   });
 });
