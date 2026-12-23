@@ -257,6 +257,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Settings → Goal → Rest between sets: 1:00, "After a set, a 1:00 break, then the next set starts by itself (with the count-in)."](docs/screenshots/73-set-rest.png) | ![Stopped: "Set done: 10 tosses, 10 caught (1:04), saved in History. Next set in 0:43." with a Stay stopped button](docs/screenshots/74-set-resting.png) |
 
+| Sets in a round                                                                                                                                                   | All sets done                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Settings → Goal → Sets: 2, "2 sets of 10 with 0:30 rests: about 2:40 in all, then practice stops and says “all sets done”."](docs/screenshots/75-set-count.png) | ![Stopped: "All 2 sets done: 20 tosses, 20 caught (2:09 practicing), saved in History. Start begins a new round."](docs/screenshots/76-round-done.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript

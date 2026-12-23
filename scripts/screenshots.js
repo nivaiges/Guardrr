@@ -19,7 +19,8 @@
  * preset that keeps it, and History marking the sessions that got there), and
  * "Call the ones I drop more often" naming the calls it brings up, and a set
  * of 10 tosses (the setting, the count through it, the stop at the end), the
- * rest between sets (the setting, the break counting down).
+ * rest between sets (the setting, the break counting down), and a round of
+ * sets (the Sets setting, "All 2 sets done" at the end).
  *
  * Usage: node scripts/screenshots.js <web export dir> [<output dir>]
  * (`npm run screenshots` builds for web and writes to docs/screenshots/.)
@@ -997,6 +998,33 @@ async function main() {
     await rest.page.waitForTimeout(300);
     await shot(rest.page, '74-set-resting');
     await rest.context.close();
+
+    // A round of sets: two sets of 10 with 0:30 between, then "All 2 sets done".
+    const round = await open('light', { clock: true });
+    await round.page.getByTestId('go-to-settings').click();
+    await round.page.getByRole('radio', { name: '10 tosses, then stop' }).click();
+    await round.page
+      .getByRole('radio', {
+        name: '30 seconds rest, then the next set starts by itself',
+        exact: true,
+      })
+      .click();
+    await round.page.getByRole('radio', { name: '2 sets, then stop', exact: true }).click();
+    await scrollTo(round.page.getByTestId('set-rest'));
+    await round.page.waitForTimeout(200);
+    await shot(round.page, '75-set-count');
+    await round.page.getByTestId('go-to-practice').click();
+    await round.page.getByRole('button', { name: 'Start practice' }).click();
+    // Set 1 (about 70 s at 155 BPM with the count-in), the break, then set 2.
+    await round.page.clock.runFor(70_000);
+    await round.page.getByTestId('stay-stopped').waitFor({ timeout: 15_000 });
+    await round.page.clock.runFor(31_000);
+    await round.page.getByRole('button', { name: 'Stop practice' }).waitFor({ timeout: 15_000 });
+    await round.page.clock.runFor(75_000);
+    await round.page.getByRole('button', { name: 'Start practice' }).waitFor({ timeout: 15_000 });
+    await round.page.waitForTimeout(300);
+    await shot(round.page, '76-round-done');
+    await round.context.close();
 
     // History: which sets were finished, and how far an early stop got.
     const sets = await open('light', { history: setsHistory(Date.now()) });

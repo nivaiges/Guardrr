@@ -1511,6 +1511,39 @@ async function main() {
       JSON.stringify({ restNote, resting, headsUp: headsUp.length, nextSetStarted }),
     );
     if (nextSetStarted) await setPage.getByRole('button', { name: 'Stop practice' }).click();
+    // A round of 2 sets: "Set 1 of 2 done", the break, then "all sets done" and no rest.
+    await setPage.getByTestId('go-to-settings').click();
+    await setPage.getByRole('radio', { name: '2 sets, then stop', exact: true }).click();
+    const countNote = await setPage.getByTestId('set-count-note').textContent();
+    await setPage.getByTestId('go-to-practice').click();
+    await setPage.getByRole('button', { name: 'Start practice' }).click();
+    await setPage.clock.runFor(40_000);
+    await setPage
+      .getByTestId('stay-stopped')
+      .waitFor({ timeout: 15_000 })
+      .catch(() => {});
+    const firstOfRound = (await setPage.getByTestId('interrupted-note').count())
+      ? await setPage.getByTestId('interrupted-note').textContent()
+      : null;
+    await setPage.clock.runFor(31_000);
+    await setPage.clock.runFor(40_000);
+    await setPage
+      .getByRole('button', { name: 'Start practice' })
+      .waitFor({ timeout: 15_000 })
+      .catch(() => {});
+    const roundDone = (await setPage.getByTestId('interrupted-note').count())
+      ? await setPage.getByTestId('interrupted-note').textContent()
+      : null;
+    const roundSpeech = await setPage.evaluate(() => window.__speech.map((s) => s.text));
+    check(
+      'a round of 2 sets says which set is done, then stops with "all sets done"',
+      /^2 sets of 10 with 0:30 rests: about/.test(countNote ?? '') &&
+        /^Set 1 of 2 done: 10 tosses/.test(firstOfRound ?? '') &&
+        /^All 2 sets done: 20 tosses, \d+ caught/.test(roundDone ?? '') &&
+        roundSpeech.at(-1) === 'all sets done' &&
+        (await setPage.getByTestId('stay-stopped').count()) === 0,
+      JSON.stringify({ countNote, firstOfRound, roundDone, last: roundSpeech.at(-1) }),
+    );
     await setCtx.close();
 
     // 5d'''. "Call the ones I drop more often": a drop marked while practicing

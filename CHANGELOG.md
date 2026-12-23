@@ -1,5 +1,52 @@
 # Changelog
 
+## 2026-12-23
+
+### Added
+
+- **A number of sets.** Once a rest between sets is on, Settings → Goal offers **Sets**: No end
+  (the default: sets keep coming until Stop) or 2, 3, 4 or 5. The note says how long the round
+  takes with its rests ("3 sets of 20 with 1:00 rests: about 8:30 in all, then practice stops
+  and says “all sets done”"). Pick 3 × 20 with a minute between and walk away: the phone runs
+  the whole drill.
+- The practice page says where the round is: "Set 2 of 3: 20 tosses" before the first toss,
+  then "Toss 7 of 20 · Set 2 of 3"; the break's note reads "Set 1 of 3 done: …, Next set in 0:42."
+- After the **last set** there's no rest: the voice says **"all sets done"** (series terminadas,
+  séries terminées, alle Sätze fertig, alle sets klaar, serie finite, séries concluídas) instead
+  of "done", and the note adds the round up: "All 3 sets done: 60 tosses, 55 caught (6:30
+  practicing), saved in History. Start begins a new round."
+- Engine: `setRounds.ts` — `SET_COUNT_OPTIONS`, `parseStoredSetCount`, `effectiveSetCount`,
+  `setCountNote`, `roundSetLabel`, `roundProgressLabel`, `roundOver`, `addSetToRound`,
+  `roundDoneNote`, `roundDoneAnnouncement`, `roundDoneSpeechText`; `PracticeSettings.setCount`;
+  `setRestingNote` takes which set of the round it was.
+- 13 new unit and App tests (1148 total), 1 new smoke check (183); screenshots 75 and 76.
+
+### Decisions
+
+- **Only with a rest.** Without a rest the performer starts each set by hand and can simply stop;
+  a count only matters when the phone runs the sets by itself. The number stays saved when the
+  rest is turned off.
+- **What ends a round:** Stay stopped, Stop during a set, the streak goal stopping practice,
+  leaving the screen during a break, or a Start that isn't during a break. Start during a break
+  (early) goes on with the round, like the break running out; Resume after leaving the screen
+  mid-set keeps it too.
+- **The round's time is time practicing** (the sets added up, not the breaks): it's the number
+  that compares set against set. The note under the setting estimates the whole thing, breaks
+  included, since that's what fits a rehearsal slot.
+- Each set is still its own History session, as yesterday. Marking a session "Set 2 of 3" is on
+  the roadmap to check rather than built.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Settings → Goal: a set of 10, 0:30 rest, 2 sets. Start and walk away: set 1, "done", "next
+  set", set 2, then "all sets done" and nothing more. Check "all sets done" is clear and doesn't
+  sound like a call.
+- Press Start during the break: the line should read "Set 2 of 2". Press Stay stopped instead and
+  Start: back to "Set 1 of 2".
+- Not verifiable here: how the TTS "all sets done" sounds on device (checked in the browser and
+  tests).
+
 ## 2026-12-22
 
 ### Added
