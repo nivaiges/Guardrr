@@ -72,8 +72,8 @@ function Harness({
           setCustom(result.presets);
           return result;
         }}
-        onKeepGoal={(id, goal, set) => {
-          const result = setPresetGoal(custom, id, goal, set);
+        onKeepGoal={(id, goal, set, round) => {
+          const result = setPresetGoal(custom, id, goal, set, round);
           setCustom(result.presets);
           return result;
         }}
@@ -104,6 +104,16 @@ function Harness({
       <Pressable testID="set-20" onPress={() => setSettings((s) => ({ ...s, tossSet: 20 }))} />
       <Pressable testID="set-off" onPress={() => setSettings((s) => ({ ...s, tossSet: 0 }))} />
       <Text testID="set">{`set ${settings.tossSet}`}</Text>
+      {/* Stand-in for Settings → Goal → Rest between sets (1:00) and Sets (3). */}
+      <Pressable
+        testID="round-3"
+        onPress={() => setSettings((s) => ({ ...s, setRest: 60, setCount: 3 }))}
+      />
+      <Pressable
+        testID="round-off"
+        onPress={() => setSettings((s) => ({ ...s, setRest: 0, setCount: 0 }))}
+      />
+      <Text testID="round">{`rest ${settings.setRest} sets ${settings.setCount}`}</Text>
       {/* Stand-in for Settings → Calls → Say calls as / the rotation map. */}
       <NamingProbe
         settings={settings}
@@ -473,6 +483,32 @@ describe('<PresetPicker>', () => {
       expect(screen.getByTestId('preset-goal')).toHaveTextContent(
         'Goal: 10 in a row, then stop · set of 20',
       );
+    });
+
+    it('keeps the rest and the number of sets with the set', async () => {
+      await render(<Harness />);
+      await fireEvent.press(screen.getByTestId('set-20'));
+      await fireEvent.press(screen.getByTestId('round-3'));
+      await fireEvent.press(screen.getByTestId('preset-save'));
+      await fireEvent(keepGoal(), 'valueChange', true);
+      expect(
+        screen.getByText(
+          'No streak goal; 3 sets of 20, 1:00 rests. Applying the preset sets both.',
+        ),
+      ).toBeOnTheScreen();
+      await fireEvent.changeText(screen.getByTestId('preset-name'), 'Rounds');
+      await fireEvent.press(screen.getByTestId('preset-save-confirm'));
+      expect(screen.getByTestId('preset-goal')).toHaveTextContent('Goal: 3 sets of 20, 1:00 rests');
+
+      // No rest of its own: offered as an update; applying the preset brings the round back.
+      await fireEvent.press(screen.getByTestId('round-off'));
+      expect(
+        screen.getByRole('button', { name: 'Save the goal to preset Rounds' }),
+      ).toBeOnTheScreen();
+      await fireEvent.press(chip('Quick 8'));
+      expect(screen.getByTestId('round')).toHaveTextContent('rest 0 sets 0');
+      await fireEvent.press(chip('Rounds, your preset'));
+      expect(screen.getByTestId('round')).toHaveTextContent('rest 60 sets 3');
     });
   });
 });
