@@ -123,3 +123,75 @@ describe('toss sets in History', () => {
     expect(state.sessions[0]).not.toHaveProperty('set');
   });
 });
+
+describe('the set of a round in History', () => {
+  const second = { set: 2, sets: 3 };
+
+  it('is saved with the set, and only with one', () => {
+    expect(sessionRecord(stats, { ...context, set: 10, round: second })).toMatchObject({
+      set: 10,
+      round: second,
+    });
+    expect(sessionRecord(stats, { ...context, set: 10, round: null })).not.toHaveProperty('round');
+    expect(sessionRecord(stats, { ...context, set: 0, round: second })).not.toHaveProperty('round');
+  });
+
+  it('survives storage; a broken round, or one without a set, is dropped', () => {
+    const saved = [record(2 * DAY, { set: 20, round: second }), record(DAY, { set: 20 })];
+    expect(parseStoredHistory(serializeHistory(saved))).toEqual(saved);
+    for (const raw of [
+      null,
+      '2 of 3',
+      { set: 4, sets: 3 },
+      { set: 0, sets: 3 },
+      { set: 1, sets: 1 },
+      { set: 1.5, sets: 3 },
+      { set: 1, sets: 500 },
+    ]) {
+      const json = JSON.stringify({
+        version: 1,
+        sessions: [{ ...record(DAY), set: 20, round: raw }],
+      });
+      expect(parseStoredHistory(json)[0]).not.toHaveProperty('round');
+    }
+    const setless = JSON.stringify({ version: 1, sessions: [{ ...record(DAY), round: second }] });
+    expect(parseStoredHistory(setless)[0]).not.toHaveProperty('round');
+  });
+
+  it('reads as "Set 2 of 3" in the row and for screen readers', () => {
+    const done = sessionSet(record(DAY, { set: 20, round: second }))!;
+    expect(sessionSetLabel(done)).toBe('✓ Set 2 of 3 · 20 tosses');
+    expect(sessionSetSpoken(done)).toBe('set 2 of 3, 20 tosses, finished');
+    const early = sessionSet(record(DAY, { set: 20, tosses: 12, round: second }))!;
+    expect(sessionSetLabel(early)).toBe('Set 2 of 3 · 12 of 20');
+    expect(sessionSetSpoken(early)).toBe('set 2 of 3, 20 tosses, stopped after 12');
+    expect(summarizeHistory([record(DAY, { set: 20, round: second })], NOW).rows[0].set).toEqual(
+      done,
+    );
+  });
+
+  it('goes with the set when drills are taken out of a mixed session', () => {
+    const parts: SessionPart[] = [
+      { ...record(0), preset: 'A', bpm: 150 },
+      { ...record(0), preset: 'B' },
+    ].map(
+      ({ bpm, phraseLength, preset, durationMs, tosses, drops, timesCalled, timesDropped }) => ({
+        bpm,
+        phraseLength,
+        ...(preset ? { preset } : {}),
+        durationMs,
+        tosses,
+        drops,
+        timesCalled,
+        timesDropped,
+      }),
+    );
+    const mixed = record(DAY, { set: 40, round: second, tosses: 40, parts, preset: 'B' });
+    const { state } = deleteDrillsFromHistory({ sessions: [mixed], deleted: [] }, DAY, [
+      { bpm: 150, phraseLength: 16, preset: 'A' },
+    ]);
+    expect(state.sessions[0]).toMatchObject({ tosses: 20 });
+    expect(state.sessions[0]).not.toHaveProperty('round');
+    expect(narrowSession(mixed, (d) => d.bpm === 155)).not.toHaveProperty('round');
+  });
+});

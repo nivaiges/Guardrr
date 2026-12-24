@@ -48,13 +48,14 @@ export function narrowSession(
   if (kept.length === parts.length) return record;
   const last = kept[kept.length - 1];
   // The session's best streak (so its goal, too) may run across drills that aren't shown,
-  // and its set counted the tosses of every drill.
+  // and its set (with its place in a round) counted the tosses of every drill.
   const {
     preset: _preset,
     parts: _parts,
     bestStreak: _streak,
     goal: _goal,
     set: _set,
+    round: _round,
     ...rest
   } = record;
   return {

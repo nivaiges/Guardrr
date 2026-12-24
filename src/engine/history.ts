@@ -75,6 +75,18 @@ export interface SessionRecord {
    * follows from `tosses` (see sessionSet).
    */
   set?: number;
+  /**
+   * Which set of a round of sets it was (Settings → Goal → Sets, see
+   * setRounds.ts): `set` of `sets`. Absent outside a round (no number of
+   * sets, or no rest), without a toss set, and for older sessions.
+   */
+  round?: SessionRound;
+}
+
+/** Which set of its round a session was: set 2 of 3. */
+export interface SessionRound {
+  set: number;
+  sets: number;
 }
 
 /** One drill of a mixed session (see SessionRecord.parts). */
@@ -111,6 +123,8 @@ export interface SessionContext {
   focusDropped?: boolean;
   /** The toss set chosen, in tosses; 0, null or absent = none. */
   set?: number | null;
+  /** Which set of a round it was; null or absent outside a round. Only kept with a set. */
+  round?: SessionRound | null;
 }
 
 /** A trimmed preset name, or undefined when there is none worth keeping. */
@@ -131,6 +145,26 @@ const MAX_RECORD_SET = 1000;
 /** A toss set worth keeping: a whole number of tosses. */
 const isSet = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= MAX_RECORD_SET;
+
+/** Larger stored rounds are taken for corrupt (the app offers up to 5 sets). */
+const MAX_RECORD_ROUND = 100;
+
+/** A round worth keeping: set 1…sets of a whole number of sets (2 or more). */
+function roundOf(raw: unknown): SessionRound | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { set, sets } = raw as Record<string, unknown>;
+  const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+  if (!whole(set) || !whole(sets)) return undefined;
+  if (sets < 2 || sets > MAX_RECORD_ROUND || set < 1 || set > sets) return undefined;
+  return { set, sets };
+}
+
+/** The set and, with it, the round: a round without a set isn't kept. */
+function withSet(set: unknown, round: unknown): { set?: number; round?: SessionRound } {
+  if (!isSet(set)) return {};
+  const ofRound = roundOf(round);
+  return ofRound ? { set, round: ofRound } : { set };
+}
 
 const withPreset = (raw: unknown): { preset?: string } => {
   const preset = presetName(raw);
@@ -230,7 +264,7 @@ export function sessionRecord(stats: SessionStats, context: SessionContext): Ses
     ...(best > 0 ? { bestStreak: best } : {}),
     ...(isGoal(context.goal) ? { goal: context.goal } : {}),
     ...(context.focusDropped ? { focusDropped: true as const } : {}),
-    ...(isSet(context.set) ? { set: context.set } : {}),
+    ...withSet(context.set, context.round),
   };
 }
 
@@ -361,7 +395,7 @@ function parseRecord(raw: unknown): SessionRecord | null {
     ...streak,
     ...(isGoal(raw.goal) ? { goal: raw.goal } : {}),
     ...(raw.focusDropped === true ? { focusDropped: true as const } : {}),
-    ...(isSet(raw.set) ? { set: raw.set } : {}),
+    ...withSet(raw.set, raw.round),
   };
 }
 
@@ -456,22 +490,43 @@ export interface SessionSet {
   /** Tosses made, never more than the set. */
   tosses: number;
   done: boolean;
+  /** Which set of its round it was, in a round of sets. */
+  round?: SessionRound;
 }
 
 /** How far a session got through its toss set, or null when it had none. */
-export function sessionSet(record: Pick<SessionRecord, 'set' | 'tosses'>): SessionSet | null {
+export function sessionSet(
+  record: Pick<SessionRecord, 'set' | 'tosses' | 'round'>,
+): SessionSet | null {
   if (!record.set) return null;
   const tosses = Math.min(record.tosses, record.set);
-  return { target: record.set, tosses, done: tosses === record.set };
+  return {
+    target: record.set,
+    tosses,
+    done: tosses === record.set,
+    ...(record.round ? { round: { ...record.round } } : {}),
+  };
 }
 
-/** The line in a History row: "✓ Set of 20", or "Set: 12 of 20" for a set stopped early. */
-export function sessionSetLabel({ target, tosses, done }: SessionSet): string {
+/**
+ * The line in a History row: "✓ Set of 20", or "Set: 12 of 20" for a set
+ * stopped early; in a round, "✓ Set 2 of 3 · 20 tosses" or "Set 2 of 3 · 12
+ * of 20".
+ */
+export function sessionSetLabel({ target, tosses, done, round }: SessionSet): string {
+  if (round) {
+    const which = `Set ${round.set} of ${round.sets}`;
+    return done ? `✓ ${which} · ${target} tosses` : `${which} · ${tosses} of ${target}`;
+  }
   return done ? `✓ Set of ${target}` : `Set: ${tosses} of ${target}`;
 }
 
 /** The same for screen readers. */
-export function sessionSetSpoken({ target, tosses, done }: SessionSet): string {
+export function sessionSetSpoken({ target, tosses, done, round }: SessionSet): string {
+  if (round) {
+    const which = `set ${round.set} of ${round.sets}, ${target} tosses`;
+    return done ? `${which}, finished` : `${which}, stopped after ${tosses}`;
+  }
   return done ? `set of ${target} finished` : `set of ${target} stopped after ${tosses}`;
 }
 
@@ -772,6 +827,7 @@ export function withoutDrills(
     bestStreak: _streak,
     goal: _goal,
     set: _set,
+    round: _round,
     ...rest
   } = record;
   return {
