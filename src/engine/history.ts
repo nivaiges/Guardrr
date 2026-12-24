@@ -510,13 +510,13 @@ export function sessionSet(
 
 /**
  * The line in a History row: "✓ Set of 20", or "Set: 12 of 20" for a set
- * stopped early; in a round, "✓ Set 2 of 3 · 20 tosses" or "Set 2 of 3 · 12
- * of 20".
+ * stopped early; in a round, "✓ Set 2 of 3" (the row's tosses say how many:
+ * a longer line is cut short in the narrow column) or "Set 2 of 3: 12 of 20".
  */
 export function sessionSetLabel({ target, tosses, done, round }: SessionSet): string {
   if (round) {
     const which = `Set ${round.set} of ${round.sets}`;
-    return done ? `✓ ${which} · ${target} tosses` : `${which} · ${tosses} of ${target}`;
+    return done ? `✓ ${which}` : `${which}: ${tosses} of ${target}`;
   }
   return done ? `✓ Set of ${target}` : `Set: ${tosses} of ${target}`;
 }

@@ -274,8 +274,11 @@ function GuardrrApp() {
   // drop is marked (or undone) after Stop. While practicing, it is saved when
   // the app goes to the background, so a session isn't lost if the app is
   // closed from there.
-  // The session is labelled with the tempo, phrase, preset, streak goal, toss set and
-  // whether dropped calls came up more often, at Stop;
+  // The sets finished so far in this round (setRounds.ts); a fresh Start begins a new one.
+  const [round, setRound] = useState<RoundTotals>(EMPTY_ROUND);
+  const roundSets = effectiveSetCount(saved.setCount, saved.tossSet, saved.setRest);
+  // The session is labelled with the tempo, phrase, preset, streak goal, toss set (and
+  // which set of the round it is) and whether dropped calls came up more often, at Stop;
   // changing settings after Stop doesn't relabel it (only a late drop re-saves).
   const playing = useMemo<SessionLabel>(
     () => ({
@@ -285,8 +288,18 @@ function GuardrrApp() {
       goal: saved.streakGoal.count,
       focusDropped,
       set: tossSet,
+      round: roundSets > 0 ? { set: round.sets + 1, sets: roundSets } : null,
     }),
-    [bpm, activeSettings, customPresets, saved.streakGoal.count, focusDropped, tossSet],
+    [
+      bpm,
+      activeSettings,
+      customPresets,
+      saved.streakGoal.count,
+      focusDropped,
+      tossSet,
+      roundSets,
+      round.sets,
+    ],
   );
   const [stoppedWith, setStoppedWith] = useState<SessionLabel | null>(null);
   const label = running || stoppedWith === null ? playing : stoppedWith;
@@ -324,9 +337,6 @@ function GuardrrApp() {
   // The break after a finished set (setRest.ts): when it ends, and how long it was.
   const [rest, setRest] = useState<{ endsAt: number; seconds: number } | null>(null);
   const [restLeft, setRestLeft] = useState(0);
-  // The sets finished so far in this round (setRounds.ts); a fresh Start begins a new one.
-  const [round, setRound] = useState<RoundTotals>(EMPTY_ROUND);
-  const roundSets = effectiveSetCount(saved.setCount, saved.tossSet, saved.setRest);
   // Timers pause in the background (docs/background-audio.md): stop the
   // session instead of resuming mid-phrase with the time away counted.
   const stopForNow = (goalStreak?: number) => {

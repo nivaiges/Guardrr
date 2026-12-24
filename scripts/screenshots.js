@@ -330,7 +330,7 @@ function focusHistory(now) {
 
 /** Sets of 20 and 30 at Quads 155: two finished, one stopped early. */
 function setsHistory(now) {
-  const session = (daysAgo, set, timesCalled, timesDropped) => ({
+  const session = (daysAgo, set, timesCalled, timesDropped, round) => ({
     startedAt: now - daysAgo * 86_400_000,
     durationMs: Object.values(timesCalled).reduce((a, b) => a + b, 0) * 6_200,
     bpm: 155,
@@ -341,12 +341,15 @@ function setsHistory(now) {
     timesCalled,
     timesDropped,
     ...(set ? { set } : {}),
+    ...(round ? { round } : {}),
   });
   return JSON.stringify({
     version: 1,
     sessions: [
-      session(0.1, 20, { 3: 4, 3.5: 4, 4: 4, 4.5: 4, 5: 4 }, { 5: 1 }),
-      session(0.2, 20, { 3: 3, 3.5: 2, 4: 3, 4.5: 2, 5: 2 }, { 4.5: 1 }),
+      // A round of 3 sets of 20, stopped during the second.
+      session(0.1, 20, { 3: 3, 3.5: 2, 4: 3, 4.5: 2, 5: 2 }, { 4.5: 1 }, { set: 2, sets: 3 }),
+      session(0.11, 20, { 3: 4, 3.5: 4, 4: 4, 4.5: 4, 5: 4 }, { 5: 1 }, { set: 1, sets: 3 }),
+      session(0.2, 20, { 3: 4, 3.5: 4, 4: 4, 4.5: 4, 5: 4 }, { 5: 2 }),
       session(1, 30, { 3: 6, 3.5: 6, 4: 6, 4.5: 6, 5: 6 }, { 5: 3, 4.5: 1 }),
       session(2, 0, { 3: 3, 4: 3, 5: 3 }, { 5: 1 }),
     ],
@@ -658,7 +661,8 @@ async function main() {
     await shot(goal.page, '63-streak-goal-landscape');
     await goal.context.close();
 
-    // A preset of your own that keeps the goal (and a set of 20), and History marking who got there.
+    // A preset of your own that keeps the goal (and 3 sets of 20 with a minute between),
+    // and History marking who got there.
     const kept = await open('light', { history: goalHistory(Date.now()) });
     await kept.page.getByTestId('go-to-settings').click();
     await kept.page.waitForTimeout(600);
@@ -668,6 +672,13 @@ async function main() {
     await kept.page.getByRole('radio', { name: '10 caught in a row' }).click();
     await kept.page.getByRole('switch', { name: 'Stop when I get there' }).click();
     await kept.page.getByRole('radio', { name: '20 tosses, then stop' }).click();
+    await kept.page
+      .getByRole('radio', {
+        name: '1 minute rest, then the next set starts by itself',
+        exact: true,
+      })
+      .click();
+    await kept.page.getByRole('radio', { name: '3 sets, then stop', exact: true }).click();
     await kept.page.getByTestId('call-shortcut-odd').click();
     await kept.page.getByTestId('preset-save').click();
     await kept.page.getByTestId('preset-name').fill('Odd tens');

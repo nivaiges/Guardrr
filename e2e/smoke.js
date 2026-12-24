@@ -1544,6 +1544,14 @@ async function main() {
         (await setPage.getByTestId('stay-stopped').count()) === 0,
       JSON.stringify({ countNote, firstOfRound, roundDone, last: roundSpeech.at(-1) }),
     );
+    // History marks which set of the round each session was (newest first).
+    await setPage.getByTestId('go-to-settings').click();
+    const roundRows = await setPage.getByTestId(/^history-set-/).allTextContents();
+    check(
+      'History marks the sets of the round "Set 2 of 2" and "Set 1 of 2"',
+      roundRows[0] === '✓ Set 2 of 2' && roundRows[1] === '✓ Set 1 of 2',
+      JSON.stringify(roundRows),
+    );
     await setCtx.close();
 
     // 5d'''. "Call the ones I drop more often": a drop marked while practicing

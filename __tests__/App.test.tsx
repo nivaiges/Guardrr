@@ -98,6 +98,7 @@ async function storedHistory(): Promise<
     phraseLength: number;
     goal?: number;
     focusDropped?: boolean;
+    round?: { set: number; sets: number };
   }[]
 > {
   const json = await AsyncStorage.getItem(HISTORY_STORAGE_KEY);
@@ -495,7 +496,13 @@ describe('App', () => {
       );
       await playMs(60_000);
       expect(screen.getByRole('button', { name: 'Start practice' })).toBeTruthy();
-      expect(await storedHistory()).toHaveLength(2);
+      const sessions = await storedHistory();
+      expect(sessions).toHaveLength(2);
+      // History knows which set of the round each was (newest first).
+      expect(sessions.map((r) => r.round)).toEqual([
+        { set: 2, sets: 2 },
+        { set: 1, sets: 2 },
+      ]);
       // A new round starts at set 1.
       await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
       expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set 1 of 2: 10 tosses');

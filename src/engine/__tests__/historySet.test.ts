@@ -160,10 +160,10 @@ describe('the set of a round in History', () => {
 
   it('reads as "Set 2 of 3" in the row and for screen readers', () => {
     const done = sessionSet(record(DAY, { set: 20, round: second }))!;
-    expect(sessionSetLabel(done)).toBe('✓ Set 2 of 3 · 20 tosses');
+    expect(sessionSetLabel(done)).toBe('✓ Set 2 of 3');
     expect(sessionSetSpoken(done)).toBe('set 2 of 3, 20 tosses, finished');
     const early = sessionSet(record(DAY, { set: 20, tosses: 12, round: second }))!;
-    expect(sessionSetLabel(early)).toBe('Set 2 of 3 · 12 of 20');
+    expect(sessionSetLabel(early)).toBe('Set 2 of 3: 12 of 20');
     expect(sessionSetSpoken(early)).toBe('set 2 of 3, 20 tosses, stopped after 12');
     expect(summarizeHistory([record(DAY, { set: 20, round: second })], NOW).rows[0].set).toEqual(
       done,
