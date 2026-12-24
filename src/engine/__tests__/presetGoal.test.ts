@@ -16,7 +16,10 @@ import {
   keepGoalLinkText,
   keepGoalNote,
   parseStoredPresetGoal,
+  parseStoredPresetRound,
   parseStoredPresetSet,
+  presetRoundDiffers,
+  presetRoundOf,
   presetSetDiffers,
   samePresetGoal,
 } from '../presetGoal';
@@ -248,5 +251,104 @@ describe('the toss set kept with the goal', () => {
     for (const junk of [null, '20', 15, -1, 20.5])
       expect(parseStoredPresetSet(junk)).toBeUndefined();
     expect(parseStoredPresetSet(0)).toBe(0);
+  });
+});
+
+describe('the round kept with the set', () => {
+  /** 3 sets of 20 with a minute between. */
+  const round: PracticeSettings = { ...drill, tossSet: 20, setRest: 60, setCount: 3 };
+  const save = (settings: PracticeSettings, goal = true) =>
+    saveCustomPreset([], settings, 'Rounds', 1000, { goal });
+
+  it('says the rest and the number of sets with the set', () => {
+    const three = { rest: 60, sets: 3 };
+    expect(describePresetGoal(TEN_STOP, 20, three)).toBe(
+      '10 in a row, then stop · 3 sets of 20, 1:00 rests',
+    );
+    expect(describePresetGoal(NO_GOAL, 20, { rest: 30, sets: 0 })).toBe('sets of 20, 0:30 rests');
+    expect(describePresetGoal(NO_GOAL, 20, { rest: 0, sets: 0 })).toBe('set of 20');
+    expect(describePresetGoal(NO_GOAL, 0, three)).toBe('none');
+    expect(keepGoalNote(NO_GOAL, 20, three)).toBe(
+      'No streak goal; 3 sets of 20, 1:00 rests. Applying the preset sets both.',
+    );
+    expect(keepGoalLinkText(TEN_STOP, 20, three)).toBe(
+      'Keep goal: 10 in a row, 3 sets of 20, 1:00 rests',
+    );
+  });
+
+  it('is only kept with a set, and the number of sets only with a rest', () => {
+    expect(presetRoundOf(0, 60, 3)).toBeUndefined();
+    expect(presetRoundOf(20, 60, 3)).toEqual({ rest: 60, sets: 3 });
+    expect(presetRoundOf(20, 0, 3)).toEqual({ rest: 0, sets: 0 });
+    expect(save(round).saved!.round).toEqual({ rest: 60, sets: 3 });
+    expect(save({ ...round, tossSet: 0 }).saved).not.toHaveProperty('round');
+    expect(save(round, false).saved).not.toHaveProperty('round');
+  });
+
+  it('sets the rest and the sets when applied; without a rest, leaves the hidden sets alone', () => {
+    const elsewhere: PracticeSettings = { ...drill, tossSet: 50, setRest: 120, setCount: 5 };
+    expect(applyPreset(elsewhere, save(round).saved!)).toMatchObject({
+      tossSet: 20,
+      setRest: 60,
+      setCount: 3,
+    });
+    expect(applyPreset(elsewhere, save({ ...round, setRest: 0 }).saved!)).toMatchObject({
+      setRest: 0,
+      setCount: 5,
+    });
+    // A warm-up without a set, older presets and built-ins leave the round alone.
+    const warmUp = save({ ...round, tossSet: 0 }).saved!;
+    expect(applyPreset(elsewhere, warmUp)).toMatchObject({ tossSet: 0, setRest: 120 });
+    const { round: _round, ...older } = save(round).saved!;
+    expect(applyPreset(elsewhere, older)).toMatchObject({ tossSet: 20, setRest: 120 });
+    expect(applyPreset(elsewhere, PRACTICE_PRESETS[0]).setCount).toBe(5);
+  });
+
+  it('offers "Save goal to …" when the rest or the counted sets change', () => {
+    const { presets } = save(round);
+    expect(presetUpdateOffer(round, presets, null)).toBeNull();
+    expect(presetUpdateOffer({ ...round, setRest: 90 }, presets, null)?.kind).toBe('goal');
+    expect(presetUpdateOffer({ ...round, setCount: 4 }, presets, null)?.kind).toBe('goal');
+    expect(presetRoundDiffers({ rest: 0, sets: 0 }, 0, 4)).toBe(false);
+    expect(presetRoundDiffers(undefined, 60, 4)).toBe(false);
+    const { round: _round, ...older } = presets[0];
+    expect(presetGoalDiffers({ ...round, setRest: 90 }, older)).toBe(false);
+  });
+
+  it('is updated with the goal, and dropped when the set is', () => {
+    const { presets } = save(round);
+    const four = { ...round, setCount: 4 };
+    expect(updateCustomPreset(presets, presets[0].id, four).changed!.round).toEqual({
+      rest: 60,
+      sets: 4,
+    });
+    const noSet = updateCustomPreset(presets, presets[0].id, { ...round, tossSet: 0 }).changed!;
+    expect(noSet.set).toBe(0);
+    expect(noSet).not.toHaveProperty('round');
+  });
+
+  it('is kept and dropped with the goal on a preset already saved', () => {
+    const plain = save(round, false).presets;
+    const kept = setPresetGoal(plain, plain[0].id, NO_GOAL, 20, { rest: 60, sets: 3 }).changed!;
+    expect(kept).toMatchObject({ set: 20, round: { rest: 60, sets: 3 } });
+    expect(
+      setPresetGoal(plain, plain[0].id, NO_GOAL, 0, { rest: 60, sets: 3 }).changed,
+    ).not.toHaveProperty('round');
+    expect(setPresetGoal([kept], kept.id, null).changed).not.toHaveProperty('round');
+  });
+
+  it('round-trips through storage; a broken round, or one without a set, is dropped', () => {
+    const { presets } = save(round);
+    expect(serializeCustomPresets(presets)).toMatch(/"round":\{"rest":60,"sets":3\}/);
+    expect(parseStoredCustomPresets(serializeCustomPresets(presets))).toEqual(presets);
+    const raw = JSON.parse(serializeCustomPresets(presets));
+    raw.presets[0].round = { rest: 45, sets: 3 };
+    expect(parseStoredCustomPresets(JSON.stringify(raw))[0]).not.toHaveProperty('round');
+    raw.presets[0].round = { rest: 60, sets: 3 };
+    raw.presets[0].set = 0;
+    expect(parseStoredCustomPresets(JSON.stringify(raw))[0]).not.toHaveProperty('round');
+    for (const junk of [null, 60, { rest: 60 }, { rest: 60, sets: 9 }, { rest: '60', sets: 3 }])
+      expect(parseStoredPresetRound(junk)).toBeUndefined();
+    expect(parseStoredPresetRound({ rest: 0, sets: 4 })).toEqual({ rest: 0, sets: 0 });
   });
 });

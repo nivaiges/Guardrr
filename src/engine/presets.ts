@@ -15,6 +15,7 @@
  */
 
 import { TossSettings } from './announce';
+import { PresetRound, applyPresetRound } from './presetGoal';
 import { PresetSounds, applyPresetSounds } from './presetSounds';
 import { RotationMap } from './rotations';
 import { PracticeSettings, QUADS_TOSS_SETTINGS } from './storedSettings';
@@ -49,6 +50,12 @@ export interface PracticePreset {
    * Absent (no goal kept, or saved before sets): applying leaves the set alone.
    */
   set?: number;
+  /**
+   * The rest between sets and the number of sets kept with the set (see
+   * presetGoal.ts). Absent (no set kept, or saved before rounds): applying
+   * leaves the rest and the number of sets alone.
+   */
+  round?: PresetRound;
 }
 
 export const PRACTICE_PRESETS: readonly PracticePreset[] = [
@@ -130,7 +137,7 @@ export function presetById(id: string): PracticePreset | undefined {
  * kept. A preset with a rotation map also turns on "Say calls as: Rotations"
  * with that map, a preset that keeps its sounds sets the clicks and the
  * count-off, and one that keeps its goal sets the streak goal (and the toss
- * set, when it keeps one).
+ * set, when it keeps one, with the rest and number of sets kept with it).
  */
 export function applyPreset(settings: PracticeSettings, preset: PracticePreset): PracticeSettings {
   let cue = settings.cue;
@@ -144,6 +151,9 @@ export function applyPreset(settings: PracticeSettings, preset: PracticePreset):
     cue,
     ...(preset.goal ? { streakGoal: { ...preset.goal } } : {}),
     ...(preset.goal && preset.set !== undefined ? { tossSet: preset.set } : {}),
+    ...(preset.goal && preset.set !== undefined && preset.round
+      ? applyPresetRound(preset.round)
+      : {}),
   };
 }
 

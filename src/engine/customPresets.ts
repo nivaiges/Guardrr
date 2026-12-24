@@ -19,8 +19,12 @@ import { callSetSummary, callShortcutOf, clampBpm, isCallRange } from './editSet
 import { PRACTICE_PRESETS, PracticePreset, tossMatchesPreset } from './presets';
 import {
   PRESET_GOAL_DESCRIPTION,
+  PresetRound,
   parseStoredPresetGoal,
+  parseStoredPresetRound,
   parseStoredPresetSet,
+  presetRoundDiffers,
+  presetRoundOf,
   presetSetDiffers,
   samePresetGoal,
 } from './presetGoal';
@@ -111,14 +115,21 @@ export function presetSoundsDiffer(settings: PracticeSettings, preset: PracticeP
 
 /**
  * True when the preset keeps its goal and the current streak goal, or the
- * set it keeps with it, is another one.
+ * set (or the round: rest and number of sets) it keeps with it, is another one.
  */
 export function presetGoalDiffers(settings: PracticeSettings, preset: PracticePreset): boolean {
   if (!preset.goal) return false;
   return (
     !samePresetGoal(preset.goal, settings.streakGoal) ||
-    presetSetDiffers(preset.set, settings.tossSet)
+    presetSetDiffers(preset.set, settings.tossSet) ||
+    (preset.set !== undefined &&
+      presetRoundDiffers(preset.round, settings.setRest, settings.setCount))
   );
+}
+
+/** The round a preset kept with its goal now saves with its set (undefined without a set). */
+function roundToSave(settings: PracticeSettings): PresetRound | undefined {
+  return presetRoundOf(settings.tossSet, settings.setRest, settings.setCount);
 }
 
 /**
@@ -249,6 +260,7 @@ export function saveCustomPreset(
   const sounds = keep.sounds ? presetSoundsOf(settings.cue) : undefined;
   const goal = keep.goal ? { ...settings.streakGoal } : undefined;
   const set = goal ? settings.tossSet : undefined;
+  const round = goal ? roundToSave(settings) : undefined;
   const saved: PracticePreset = {
     id: `${ID_PREFIX}${stamp}`,
     name: normalizePresetName(name),
@@ -259,6 +271,7 @@ export function saveCustomPreset(
     ...(sounds ? { sounds } : {}),
     ...(goal ? { goal } : {}),
     ...(set !== undefined ? { set } : {}),
+    ...(round ? { round } : {}),
   };
   return { presets: [...custom, saved], saved, problem: null };
 }
@@ -301,7 +314,7 @@ export function renameCustomPreset(
  * name, id and place), and the rotation map when calls are said by name. A
  * preset updated while calls are said as counts keeps the names it had. A
  * preset that keeps its sounds takes the current clicks and count-off, and
- * one that keeps its goal takes the current goal and set.
+ * one that keeps its goal takes the current goal, set and round.
  * Refused when the settings already match a different
  * preset, so the list never holds two copies of one setup.
  */
@@ -324,9 +337,12 @@ export function updateCustomPreset(
   const rotationMap = rotationMapToSave(settings) ?? custom[index].rotationMap;
   const sounds = custom[index].sounds ? presetSoundsOf(settings.cue) : undefined;
   const goal = custom[index].goal ? { ...settings.streakGoal } : undefined;
+  const round = goal ? roundToSave(settings) : undefined;
+  const { round: _round, ...before } = custom[index];
   const changed: PracticePreset = {
-    ...custom[index],
+    ...before,
     ...(goal ? { set: settings.tossSet } : {}),
+    ...(round ? { round } : {}),
     description: describeCustomPreset(toss, rotationMap, sounds, goal),
     bpm: clampBpm(settings.bpm),
     toss,
@@ -338,24 +354,26 @@ export function updateCustomPreset(
 }
 
 /**
- * Keep a streak goal (and a toss set, 0 for none) with a custom preset
- * already saved, or stop keeping one (`goal` null, which drops the set too).
- * Nothing else about the preset changes.
+ * Keep a streak goal (and a toss set, 0 for none, with its round) with a
+ * custom preset already saved, or stop keeping one (`goal` null, which drops
+ * the set and round too). Nothing else about the preset changes.
  */
 export function setPresetGoal(
   custom: readonly PracticePreset[],
   id: string,
   goal: StreakGoal | null,
   set?: number,
+  round?: PresetRound,
 ): ChangePresetResult {
   const index = custom.findIndex((p) => p.id === id);
   if (index < 0) return { presets: [...custom], changed: null, problem: 'missing' };
-  const { goal: _goal, set: _set, ...rest } = custom[index];
+  const { goal: _goal, set: _set, round: _round, ...rest } = custom[index];
   const changed: PracticePreset = {
     ...rest,
     description: describeCustomPreset(rest.toss, rest.rotationMap, rest.sounds, goal ?? undefined),
     ...(goal ? { goal: { ...goal } } : {}),
     ...(goal && set !== undefined ? { set } : {}),
+    ...(goal && set !== undefined && set > 0 && round ? { round: { ...round } } : {}),
   };
   return { presets: custom.map((p, i) => (i === index ? changed : p)), changed, problem: null };
 }
@@ -495,7 +513,7 @@ export function moveCustomPreset(
 export function serializeCustomPresets(custom: readonly PracticePreset[]): string {
   return JSON.stringify({
     version: CUSTOM_PRESETS_VERSION,
-    presets: custom.map(({ id, name, bpm, toss, rotationMap, sounds, goal, set }) => ({
+    presets: custom.map(({ id, name, bpm, toss, rotationMap, sounds, goal, set, round }) => ({
       id,
       name,
       bpm,
@@ -504,6 +522,7 @@ export function serializeCustomPresets(custom: readonly PracticePreset[]): strin
       ...(sounds ? { sounds } : {}),
       ...(goal ? { goal } : {}),
       ...(goal && set !== undefined ? { set } : {}),
+      ...(goal && set !== undefined && round ? { round } : {}),
     })),
   });
 }
@@ -559,6 +578,7 @@ function parsePreset(raw: unknown): PracticePreset | null {
   const sounds = parseStoredPresetSounds(raw.sounds);
   const goal = parseStoredPresetGoal(raw.goal);
   const set = goal ? parseStoredPresetSet(raw.set) : undefined;
+  const round = set !== undefined && set > 0 ? parseStoredPresetRound(raw.round) : undefined;
   return {
     id,
     name: normalizePresetName(name),
@@ -569,6 +589,7 @@ function parsePreset(raw: unknown): PracticePreset | null {
     ...(sounds ? { sounds } : {}),
     ...(goal ? { goal } : {}),
     ...(set !== undefined ? { set } : {}),
+    ...(round ? { round } : {}),
   };
 }
 
