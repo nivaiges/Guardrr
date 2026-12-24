@@ -1,5 +1,43 @@
 # Changelog
 
+## 2026-12-24
+
+### Added
+
+- **Presets keep the whole round.** "Keep the goal too" already kept the streak goal and the toss
+  set; it now keeps the **rest between sets** and the **number of sets** with them. Save "3 × 20
+  with a minute between" as a preset and one tap brings the whole drill back. The line under the
+  preset reads "Goal: 10 in a row, then stop · 3 sets of 20, 1:00 rests"; the note in the save
+  form and the "Keep goal" link on a preset saved earlier say the same. Change the rest or the
+  number of sets and "Save goal to …" is offered, like a change of the streak goal.
+- **History marks the sets of a round.** A session played as part of a round keeps which set it
+  was: the row reads "✓ Set 2 of 3" (finished) or "Set 2 of 3: 12 of 20" (stopped early), and
+  screen readers hear "set 2 of 3, 20 tosses, finished".
+- Engine: `PresetRound`, `presetRoundOf`, `presetRoundDiffers`, `applyPresetRound`,
+  `parseStoredPresetRound` (presetGoal.ts); `PracticePreset.round`; `SessionRecord.round` /
+  `SessionContext.round` (history.ts); `setPresetGoal` takes the round.
+- 12 new unit, component and App tests (1160 total), 1 new smoke check (184); screenshots 64, 65
+  and 72 refreshed.
+
+### Decisions
+
+- **A round is only kept with a set.** A warm-up preset without a set leaves your rest alone, so
+  the next drill with a set still has it; the number of sets is only applied when the kept rest
+  is on (it's hidden otherwise). Presets kept with their goal before today have no round and
+  leave the rest and the number of sets as they are.
+- **"✓ Set 2 of 3", not "✓ Set 2 of 3 · 20 tosses".** The longer line was cut short in the
+  History row; the row's tosses column already says 20. A round only marks History when it has a
+  number of sets ("No end" sets stay "✓ Set of 20").
+- Share (CSV) is unchanged for now: a Round column is on the roadmap if a coach asks for it.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Settings → Goal: set of 10, 0:30 rest, 2 sets; save a preset with **Keep the goal too**. Pick
+  Quick 8, then your preset: the rest and Sets should come back.
+- Play the round through, then look at History: the two sessions should read "✓ Set 2 of 2" and
+  "✓ Set 1 of 2".
+
 ## 2026-12-23
 
 ### Added

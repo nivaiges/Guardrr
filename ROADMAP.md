@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets): done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History): done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -219,17 +219,21 @@
       finished set the note counts down ("Next set in 0:42"), the voice says "next set" ten
       seconds before, and the next set starts by itself (count-in, new History session); "Stay
       stopped" turns it off, Start begins early, leaving the screen drops it (`setRest.ts`).
-- [ ] Rest on device: check that "next set" ten seconds before is enough to pick the flag up,
-      and whether the rest should be kept with a preset (with the goal).
+- [ ] Rest on device: check that "next set" ten seconds before is enough to pick the flag up.
 - [x] Number of sets: Settings → Goal → **Sets** (No end, 2–5), once a rest is on. The practice
       line reads "Set 2 of 3: 20 tosses" / "Toss 7 of 20 · Set 2 of 3", the break's note "Set 1
       of 3 done: …"; after the last set there's no rest, the voice says "all sets done" and the
       note adds the round up ("All 3 sets done: 60 tosses, 55 caught (6:30 practicing)").
       Start during a break keeps the round; Stay stopped, Stop or a fresh Start begin a new one
       (`setRounds.ts`).
-- [ ] Rounds on device: check "all sets done" is told apart from a set's "done", whether the
-      number of sets should be kept with a preset (with the goal and the rest), and whether
-      History should mark a session as "Set 2 of 3" of its round.
+- [ ] Rounds on device: check "all sets done" is told apart from a set's "done".
+- [x] Rounds with presets: **Keep the goal too** keeps the rest and the number of sets with the
+      set ("Goal: 3 sets of 20, 1:00 rests"); only with a set, the number only with a rest, and
+      older presets leave the rest alone (`PresetRound` in `presetGoal.ts`).
+- [x] Rounds in History: each session of a round keeps its place ("✓ Set 2 of 3", "Set 2 of 3:
+      12 of 20" when stopped early; "set 2 of 3, 20 tosses, finished" for screen readers).
+- [ ] Rounds in History on device: check whether a coach wants a **Round** column in Share
+      ("2 of 3"), and whether the sets of one round should be grouped (or added up) in History.
 - [x] Toss sets in History: a session practiced as a set reads "✓ Set of 20" (or "Set: 12 of
       20" when stopped early), the totals say "Set finished in 2 of 3 sessions", and Share adds
       **Set** / **Set finished** columns.

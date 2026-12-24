@@ -47,6 +47,8 @@ and Start begins the next one. The setting says how long a set takes at your tem
 between sets** (0:30, 1:00, 1:30 or 2:00) the note counts the break down ("Next set in 0:42"), the
 voice says "next set" ten seconds before, and the next set starts by itself with its count-in, so
 you can get water without walking back to the phone; "Stay stopped" turns the countdown off.
+Pick a number of **Sets** (2–5) as well and the phone runs the whole round ("Set 2 of 3"), then
+says "all sets done"; History marks each session with its place in the round ("✓ Set 2 of 3").
 
 Every session with at least one toss is saved to **History** (on the phone, up to 200 sessions):
 all-time sessions, tosses, catch rate and practice time, your best catch streak and when, the
@@ -73,9 +75,9 @@ Saved while calls are said as rotations, a preset of your own also keeps the rot
 moving a name offers **Save rotation names to "name"**. Switch on **Keep the sounds too** when
 saving and the preset also keeps its clicks and count-off (accent on 1, the quiet "and" clicks,
 the spoken count-off and your own count-off words) — handy for a drill with its own captain's cue.
-The voice and the haptics always stay yours. With a streak goal set, **Keep the goal too** keeps it
-with the preset ("10 in a row, then stop"), so each drill brings its own; **Keep goal** adds it to
-a preset you saved earlier.
+The voice and the haptics always stay yours. With a streak goal or a set on, **Keep the goal too**
+keeps the whole Goal section with the preset ("10 in a row, then stop · 3 sets of 20, 1:00
+rests"), so each drill brings its own; **Keep goal** adds it to a preset you saved earlier.
 
 Below that you can fine-tune:
 
@@ -237,9 +239,9 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | ![Settings → Goal: Catches in a row 3, "Stop when I get there" on](docs/screenshots/60-streak-goal.png) | ![Practice page with "2 of 3 in a row" above Stop and Drop](docs/screenshots/61-streak-goal-progress.png) | ![Stopped: "3 in a row! Goal reached after 3 tosses", with Keep going · toss 4](docs/screenshots/62-streak-goal-reached.png) | ![Landscape: the note in the display's place, Start and Drop beside it](docs/screenshots/63-streak-goal-landscape.png) |
 
-| Saving a preset with its goal and set                                                                                                                     | A preset that keeps its goal                                                                                                     | Which sessions got there                                                                                                                         |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ![The save form with Keep the goal too on: "10 in a row, then stop; set of 20. Applying the preset sets both."](docs/screenshots/64-preset-keep-goal.png) | ![Odd tens selected: "Goal: 10 in a row, then stop · set of 20", with Don't keep goal](docs/screenshots/65-preset-with-goal.png) | ![History: "Streak goal reached in 2 of 3 sessions", rows reading "✓ 10 in a row" and "7 of 10 in a row"](docs/screenshots/66-history-goals.png) |
+| Saving a preset with its goal and set                                                                                                                                    | A preset that keeps its goal                                                                                                                    | Which sessions got there                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![The save form with Keep the goal too on: "10 in a row, then stop; 3 sets of 20, 1:00 rests. Applying the preset sets both."](docs/screenshots/64-preset-keep-goal.png) | ![Odd tens selected: "Goal: 10 in a row, then stop · 3 sets of 20, 1:00 rests", with Don't keep goal](docs/screenshots/65-preset-with-goal.png) | ![History: "Streak goal reached in 2 of 3 sessions", rows reading "✓ 10 in a row" and "7 of 10 in a row"](docs/screenshots/66-history-goals.png) |
 
 | Call the ones I drop more often                                                                                                                                   | Those sessions in History                                                                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -249,9 +251,9 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Settings → Goal → Tosses in a set: 10, "Stops after the 10th toss's phrase: about 1:05 at 155 BPM."](docs/screenshots/69-toss-set.png) | ![Practice page with "Toss 2 of 10" above Stop and Drop](docs/screenshots/70-toss-set-progress.png) | ![Stopped: "Set done: 10 tosses, 10 caught (1:04), saved in History. Start begins the next set."](docs/screenshots/71-toss-set-done.png) |
 
-| Sets in History                                                                                                                                    |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![History: "Set finished in 2 of 3 sessions", rows reading "✓ Set of 20", "Set: 12 of 20" and "✓ Set of 30"](docs/screenshots/72-history-sets.png) |
+| Sets in History                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![History: "Set finished in 3 of 4 sessions", rows reading "Set 2 of 3: 12 of 20", "✓ Set 1 of 3", "✓ Set of 20" and "✓ Set of 30"](docs/screenshots/72-history-sets.png) |
 
 | Rest between sets                                                                                                                                                    | The break counting down                                                                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
