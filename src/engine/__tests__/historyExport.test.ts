@@ -10,6 +10,7 @@ import {
   csvDateTime,
   csvNameLabel,
   csvUsesFocus,
+  csvUsesRounds,
   csvUsesSets,
   csvUsesNames,
   csvUsesParts,
@@ -409,5 +410,35 @@ describe('the toss set columns', () => {
     const rows = sessionCsvRows(mixed);
     expect(rows[0].endsWith(',10,yes,1 of 2')).toBe(true);
     expect(rows[1].endsWith(',10,yes,2 of 2')).toBe(true);
+  });
+});
+
+describe('the Round column', () => {
+  const inRound = (startedAt: number, set: number, sets: number) =>
+    record({ startedAt, set: 8, round: { set, sets } });
+
+  it('is added only when a session in the export was a set of a round', () => {
+    expect(csvUsesRounds([record(), record({ set: 8 })])).toBe(false);
+    expect(csvUsesRounds([record(), inRound(AT, 1, 2)])).toBe(true);
+    expect(historyCsv([record({ set: 8 })]).split('\r\n')[0]).not.toContain('Round');
+    expect(historyCsvHeader({}, true, false, true, true).slice(-4)).toEqual([
+      ...HISTORY_CSV_SET_HEADER,
+      'Round',
+      'Part',
+    ]);
+  });
+
+  it('says which set of its round each session was, empty outside a round', () => {
+    const lines = historyCsv([
+      record({ startedAt: AT - 86_400_000, set: 20 }),
+      inRound(AT - 1000, 1, 3),
+      inRound(AT, 2, 3),
+    ]).split('\r\n');
+    expect(lines[0].endsWith(',Set,Set finished,Round')).toBe(true);
+    expect(lines[1].endsWith(',8,yes,2 of 3')).toBe(true);
+    expect(lines[2].endsWith(',8,yes,1 of 3')).toBe(true);
+    expect(lines[3].endsWith(',20,no,')).toBe(true);
+    for (const line of lines.slice(0, 4))
+      expect(line.split(',')).toHaveLength(HISTORY_CSV_HEADER.length + 3);
   });
 });
