@@ -159,6 +159,38 @@ describe('SessionHistoryCard', () => {
   it('says nothing about sets when no session had one', async () => {
     await render(<Harness />);
     expect(screen.queryByTestId('history-sets')).toBeNull();
+    expect(screen.queryByTestId('history-rounds')).toBeNull();
+  });
+
+  it('counts the rounds of sets that had every set done', async () => {
+    const MIN = 60_000;
+    const set = (minutesAgo: number, n: number, sets: number, extra: Partial<SessionRecord> = {}) =>
+      record(
+        NOW - minutesAgo * MIN,
+        { '4': 20 },
+        {},
+        {
+          preset: 'Quads 155',
+          set: 20,
+          round: { set: n, sets },
+          ...extra,
+        },
+      );
+    const rounds = [
+      set(10, 2, 2, { bpm: 140, preset: undefined }),
+      set(13, 1, 2, { bpm: 140, preset: undefined }),
+      set(40, 2, 3),
+      set(43, 1, 3),
+      set(70, 1, 2, { tosses: 12, timesCalled: { '4': 12 } }),
+    ];
+    await render(<Harness initial={rounds} />);
+    expect(screen.getByTestId('history-rounds')).toHaveTextContent(
+      'All sets done in 1 of 3 rounds',
+    );
+    expect(screen.getByTestId('history-sets')).toHaveTextContent('Set finished in 4 of 5 sessions');
+    // The count follows the filter.
+    await fireEvent.press(screen.getByTestId('history-filter-preset:Quads 155'));
+    expect(screen.getByTestId('history-rounds')).toHaveTextContent(/0 of 2 rounds$/);
   });
 
   it('marks the sessions whose calls leaned towards the dropped ones', async () => {

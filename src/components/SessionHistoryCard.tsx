@@ -32,6 +32,7 @@ import {
   sessionGoalSpoken,
   sessionSetLabel,
   sessionSetSpoken,
+  roundsFinishedLabel,
   setsFinishedLabel,
   sessionRowDetail,
   summarizeHistory,
@@ -411,6 +412,11 @@ export function SessionHistoryCard({
           {summary.sets ? (
             <Text style={styles.bestStreak} testID="history-sets">
               {setsFinishedLabel(summary.sets)}
+            </Text>
+          ) : null}
+          {summary.rounds ? (
+            <Text style={styles.bestStreak} testID="history-rounds">
+              {roundsFinishedLabel(summary.rounds)}
             </Text>
           ) : null}
           {summary.focus ? (
