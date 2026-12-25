@@ -535,6 +535,81 @@ export function setsFinishedLabel({ done, sessions }: { done: number; sessions: 
   return `Set finished in ${done} of ${sessions} ${sessions === 1 ? 'session' : 'sessions'}`;
 }
 
+/** The sessions of one round of sets, as History tells them apart (see historyRounds). */
+export interface HistoryRound {
+  /** When its first session (in History) started. */
+  startedAt: number;
+  /** Sets in the round. */
+  sets: number;
+  /** Tosses in each set. */
+  target: number;
+  /** Which sets of it are in History, in the order played ([1, 2, 3]). */
+  played: number[];
+  /** Every set of it is in History, from set 1 on, and each was finished. */
+  done: boolean;
+  tosses: number;
+  drops: number;
+}
+
+/**
+ * The rounds of sets in a history, oldest first. Sessions don't keep which
+ * round they were part of, so a round is told by its sets following on: a
+ * session of a round joins the one before it when it is the next set of the
+ * same number of sets and the same set length; anything else (set 1 again, a
+ * set left out by a Delete, another drill in between) begins a new round.
+ */
+export function historyRounds(history: readonly SessionRecord[]): HistoryRound[] {
+  const rounds: HistoryRound[] = [];
+  let open: HistoryRound | null = null;
+  let openDone = true;
+  const close = () => {
+    if (open) {
+      open.done = openDone && open.played[0] === 1 && open.played.length === open.sets;
+      rounds.push(open);
+    }
+    open = null;
+    openDone = true;
+  };
+  for (const r of [...history].sort((a, b) => a.startedAt - b.startedAt)) {
+    const set = sessionSet(r);
+    const round = set?.round;
+    if (!set || !round) {
+      close();
+      continue;
+    }
+    const current: HistoryRound | null = open;
+    const follows =
+      current !== null &&
+      current.sets === round.sets &&
+      current.target === set.target &&
+      current.played[current.played.length - 1] + 1 === round.set;
+    if (!follows) {
+      close();
+      open = {
+        startedAt: r.startedAt,
+        sets: round.sets,
+        target: set.target,
+        played: [],
+        done: false,
+        tosses: 0,
+        drops: 0,
+      };
+    }
+    const into = open as HistoryRound;
+    into.played.push(round.set);
+    into.tosses += r.tosses;
+    into.drops += r.drops;
+    openDone = openDone && set.done;
+  }
+  close();
+  return rounds;
+}
+
+/** "All sets done in 1 of 2 rounds"; only the sessions played in a round count. */
+export function roundsFinishedLabel({ done, rounds }: { done: number; rounds: number }) {
+  return `All sets done in ${done} of ${rounds} ${rounds === 1 ? 'round' : 'rounds'}`;
+}
+
 /** "Streak goal reached in 3 of 5 sessions"; only the sessions with a goal count. */
 export function goalsReachedLabel({ reached, sessions }: { reached: number; sessions: number }) {
   return `Streak goal reached in ${reached} of ${sessions} ${sessions === 1 ? 'session' : 'sessions'}`;
@@ -646,6 +721,11 @@ export interface HistorySummary {
   focus: { focused: number; sessions: number } | null;
   /** How many of the sessions that had a toss set finished it, or null when none had one. */
   sets: { done: number; sessions: number } | null;
+  /**
+   * How many of the rounds of sets shown had every set done (see
+   * historyRounds), or null when no session was played in a round.
+   */
+  rounds: { done: number; rounds: number } | null;
 }
 
 /**
@@ -699,7 +779,12 @@ export function summarizeHistory(
   const goals = history.map(sessionGoal).filter((g): g is SessionGoal => g !== null);
   const focused = history.filter((r) => r.focusDropped).length;
   const sets = history.map(sessionSet).filter((x): x is SessionSet => x !== null);
+  const rounds = historyRounds(history);
   return {
+    rounds:
+      rounds.length > 0
+        ? { done: rounds.filter((x) => x.done).length, rounds: rounds.length }
+        : null,
     sets:
       sets.length > 0 ? { done: sets.filter((x) => x.done).length, sessions: sets.length } : null,
     focus: focused > 0 ? { focused, sessions: history.length } : null,
