@@ -328,7 +328,7 @@ function focusHistory(now) {
   });
 }
 
-/** Sets of 20 and 30 at Quads 155: two finished, one stopped early. */
+/** Sets of 20 and 30 at Quads 155, two rounds among them: one finished, one stopped early. */
 function setsHistory(now) {
   const session = (daysAgo, set, timesCalled, timesDropped, round) => ({
     startedAt: now - daysAgo * 86_400_000,
@@ -349,7 +349,9 @@ function setsHistory(now) {
       // A round of 3 sets of 20, stopped during the second.
       session(0.1, 20, { 3: 3, 3.5: 2, 4: 3, 4.5: 2, 5: 2 }, { 4.5: 1 }, { set: 2, sets: 3 }),
       session(0.11, 20, { 3: 4, 3.5: 4, 4: 4, 4.5: 4, 5: 4 }, { 5: 1 }, { set: 1, sets: 3 }),
-      session(0.2, 20, { 3: 4, 3.5: 4, 4: 4, 4.5: 4, 5: 4 }, { 5: 2 }),
+      // A round of 2 sets of 20, both finished.
+      session(0.2, 20, { 3: 4, 3.5: 4, 4: 4, 4.5: 4, 5: 4 }, { 5: 2 }, { set: 2, sets: 2 }),
+      session(0.21, 20, { 3: 4, 3.5: 4, 4: 4, 4.5: 4, 5: 4 }, { 4: 1 }, { set: 1, sets: 2 }),
       session(1, 30, { 3: 6, 3.5: 6, 4: 6, 4.5: 6, 5: 6 }, { 5: 3, 4.5: 1 }),
       session(2, 0, { 3: 3, 4: 3, 5: 3 }, { 5: 1 }),
     ],

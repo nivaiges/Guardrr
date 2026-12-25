@@ -1552,6 +1552,12 @@ async function main() {
       roundRows[0] === '✓ Set 2 of 2' && roundRows[1] === '✓ Set 1 of 2',
       JSON.stringify(roundRows),
     );
+    const roundsLine = await setPage.getByTestId('history-rounds').textContent();
+    check(
+      'History counts the round as done: "All sets done in 1 of 1 round"',
+      roundsLine === 'All sets done in 1 of 1 round',
+      roundsLine,
+    );
     await setCtx.close();
 
     // 5d'''. "Call the ones I drop more often": a drop marked while practicing

@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-25
+
+### Added
+
+- **History adds up the rounds.** Under "Set finished in …", History now says how many rounds of
+  sets had every set done: "All sets done in 1 of 2 rounds". It follows the History filter like
+  the other totals, and stays hidden until a session was played in a round.
+- **Round column in Share.** When a session in the export was a set of a round, the CSV gets a
+  **Round** column ("2 of 3", empty outside a round) after Set / Set finished, so a coach can
+  sort a round's sets together. Exports without a round read exactly as before.
+- Engine: `historyRounds`, `HistoryRound`, `roundsFinishedLabel`, `HistorySummary.rounds`
+  (history.ts); `csvUsesRounds`, `HISTORY_CSV_ROUND_HEADER` (historyExport.ts).
+- 9 new unit and component tests (1169 total), 1 new smoke check (185); screenshot 72 refreshed
+  (its sample history now has a finished round of 2 next to the round of 3 stopped early).
+
+### Decisions
+
+- **A round is told by its sets following on.** Sessions don't keep a round id, and older ones
+  couldn't get one, so a session joins the round before it when it's the next set of the same
+  number of sets and the same set length. Set 1 again (a fresh Start), a set deleted from
+  History, a different drill in between or a different set length begins a new round. A round
+  counts as done only when every set from 1 on is there and was finished.
+- **Rows stay one per set.** Folding a round into one row would hide which set the drops came
+  in; whether a coach wants that is on the roadmap as a check on device.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Play a round of 2 sets of 10 (Settings → Goal), then stop one partway: History should read
+  "All sets done in 1 of 2 rounds". Share it and check the Round column reads "2 of 2", "1 of 2".
+
 ## 2026-12-24
 
 ### Added

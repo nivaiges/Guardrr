@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History): done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History): done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -232,8 +232,12 @@
       older presets leave the rest alone (`PresetRound` in `presetGoal.ts`).
 - [x] Rounds in History: each session of a round keeps its place ("✓ Set 2 of 3", "Set 2 of 3:
       12 of 20" when stopped early; "set 2 of 3, 20 tosses, finished" for screen readers).
-- [ ] Rounds in History on device: check whether a coach wants a **Round** column in Share
-      ("2 of 3"), and whether the sets of one round should be grouped (or added up) in History.
+- [x] Rounds in History, added up: the totals say "All sets done in 1 of 2 rounds" (a round is
+      told by its sets following on: same number of sets, same set length, the next set), and
+      Share adds a **Round** column ("2 of 3") when a session was played in one
+      (`historyRounds` in `history.ts`).
+- [ ] Rounds in History on device: check whether a coach wants the sets of one round shown as
+      one row (folded, with the round's totals) rather than a row per set.
 - [x] Toss sets in History: a session practiced as a set reads "✓ Set of 20" (or "Set: 12 of
       20" when stopped early), the totals say "Set finished in 2 of 3 sessions", and Share adds
       **Set** / **Set finished** columns.
