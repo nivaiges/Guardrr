@@ -38,6 +38,8 @@ counts towards it ("7 of 10 in a row"). Two counts after the catch that gets you
 enough to tap Drop, the voice says "ten in a row" and goes on to 20; with **Stop when I get
 there** practice stops instead, and **Keep going** picks the same session up again. History marks
 each session that had a goal ("✓ 10 in a row", or "7 of 10 in a row") and counts how many got there.
+History → Share gives a coach the same in the CSV: **Best streak**, **Streak goal** and **Goal
+reached** columns, added only when a session in the export has them.
 
 Or practice in **sets** (Settings → Goal → Tosses in a set: 10, 20, 30 or 50). The practice page
 counts through the set ("Toss 7 of 20"); after the last toss you catch and mark time to the end of
@@ -305,7 +307,7 @@ without a phone (`scripts/morning-check.sh`):
 3. Builds the **web** version and runs `e2e/smoke.js` in headless Chromium: presses Start and
    practices for ~7 seconds, checking the tempo and drift of the clicks, the count-in, when the
    call is spoken and when the release lands, Drop / Undo drop, Stop, that settings and the session history
-   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, that a dropped call is listed as coming up more often when that's on, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), a live phrase change saved as two parts in History (and shared as two CSV rows), and that nothing logs an error. Clicks and speech are recorded, not
+   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, that a dropped call is listed as coming up more often when that's on, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), a live phrase change saved as two parts in History (and shared as two CSV rows), the streak goal's columns in the shared CSV, and that nothing logs an error. Clicks and speech are recorded, not
    played.
 
 It runs in two places: the **Morning check** GitHub workflow (summary, screenshots and logs on

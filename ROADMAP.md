@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History): done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History) and the streak goal columns in Share: done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -200,7 +200,10 @@
 - [ ] Goals per drill on device: check whether a preset _without_ a goal should turn the goal off
       (today it leaves it alone, like the sounds), and whether a goal changed mid-session should
       be kept per part of a mixed session.
-- [ ] History share: a Goal and Best streak column, if a coach asks for them.
+- [x] History share: **Best streak**, **Streak goal** and **Goal reached** columns (after Round,
+      before Part; left out when no session needs them).
+- [ ] History share on device: check with a coach whether the CSV is getting too wide to read on a
+      phone (up to 21 columns with everything on), and whether a "short" export is wanted.
 - [x] Practice the weak spots: **Call the ones I drop more often** (Settings → Calls) — up to 3×
       as often, from the drops marked around this tempo in the last 10 sessions and the running
       one; a note names the calls (`callFocus.ts`).

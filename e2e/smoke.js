@@ -1357,6 +1357,23 @@ async function main() {
         goalRow[0] === '✓ 3 in a row',
       JSON.stringify({ goalsLine, goalRow }),
     );
+    // Share: the CSV says the session's best streak, its goal and that it was reached.
+    const [goalDownload] = await Promise.all([
+      goalPage.waitForEvent('download', { timeout: 5000 }),
+      goalPage.getByTestId('history-share').click(),
+    ]);
+    const goalCsv = fs.readFileSync(await goalDownload.path(), 'utf8').split('\r\n');
+    const goalHeader = goalCsv[0].split(',');
+    const goalCells = goalCsv[1].split(',');
+    const goalCell = (name) => goalCells[goalHeader.indexOf(name)];
+    check(
+      'the shared CSV has Best streak, Streak goal and Goal reached ("3", "yes")',
+      Number(goalCell('Best streak')) >= 3 &&
+        goalCell('Streak goal') === '3' &&
+        goalCell('Goal reached') === 'yes' &&
+        goalCells.length === goalHeader.length,
+      `${goalCsv[0]} | ${goalCsv[1]}`,
+    );
 
     // A preset of your own keeps the goal: off, reload, and the preset sets it again.
     const goalRadio = (name) => goalPage.getByRole('radio', { name, exact: true });

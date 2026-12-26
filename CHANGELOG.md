@@ -1,5 +1,39 @@
 # Changelog
 
+## 2026-12-26
+
+### Added
+
+- **Streaks and goals in Share.** History → Share now gives a coach each session's **Best
+  streak** (its longest run of catches in a row) and, when a streak goal was on, the **Streak
+  goal** ("10") and whether it was reached (**Goal reached**: "yes" / "no") — the same as the
+  History row's "✓ 10 in a row". They go after Round and before Part, and are left out of an
+  export where no session needs them, so a coach's existing sheet keeps its columns in place.
+- Engine: `HISTORY_CSV_STREAK_HEADER`, `HISTORY_CSV_GOAL_HEADER`, `csvUsesStreaks`,
+  `csvUsesGoals`, and `CsvColumns` / `csvColumnsFor` (historyExport.ts).
+- 6 new unit tests (1175 total), 1 new smoke check (187).
+
+### Changed
+
+- `historyCsvHeader` and `sessionCsvRows` take the optional columns as one `CsvColumns` object
+  instead of four positional true/false arguments (six with today's), worked out once by
+  `csvColumnsFor(history)`. The CSV itself is unchanged by this.
+
+### Decisions
+
+- **Repeated on each part.** A session's streak and goal ran across all its drills, so a mixed
+  session's rows each carry them, like the set columns. A coach sums Tosses, not streaks.
+- **Best streak shows whenever something was caught in a row**, so almost every export has it
+  now; the goal columns only appear once a session had a goal. A goal with nothing caught reads
+  "no", never empty.
+- Nothing on screen changed today, so the screenshots weren't refreshed.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Practice with a streak goal of 3, then History → Share into Notes or a spreadsheet: the row
+  should end "…, 3, 3, yes" (Best streak, Streak goal, Goal reached).
+
 ## 2026-12-25
 
 ### Added
