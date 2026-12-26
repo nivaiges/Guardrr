@@ -96,17 +96,40 @@ export function csvUsesNames(names: CallNameOptions = {}): boolean {
 }
 
 /**
- * The header row's cells for these naming options, with the "Dropped calls
- * more often" column with `focus`, the set columns with `sets`, the "Round"
- * column with `rounds` and a "Part" column with `parts`.
+ * Which of the optional columns an export carries. Every column a session
+ * doesn't need is left out, so a plain history reads exactly as before.
+ */
+export interface CsvColumns {
+  /** "Part": some session was played as more than one drill. */
+  parts: boolean;
+  /** "Dropped calls more often": some session leaned towards the dropped calls. */
+  focus: boolean;
+  /** "Set" and "Set finished": some session was a toss set. */
+  sets: boolean;
+  /** "Round": some session was one set of a round of sets. */
+  rounds: boolean;
+}
+
+/** The optional columns `history` needs. */
+export function csvColumnsFor(history: readonly SessionRecord[]): CsvColumns {
+  return {
+    parts: csvUsesParts(history),
+    focus: csvUsesFocus(history),
+    sets: csvUsesSets(history),
+    rounds: csvUsesRounds(history),
+  };
+}
+
+/**
+ * The header row's cells for these naming options, with the optional
+ * `columns` turned on (all off when left out): "Dropped calls more often",
+ * the set columns, "Round" and, last, "Part".
  */
 export function historyCsvHeader(
   names: CallNameOptions = {},
-  parts = false,
-  focus = false,
-  sets = false,
-  rounds = false,
+  columns: Partial<CsvColumns> = {},
 ): string[] {
+  const { parts, focus, sets, rounds } = columns;
   return [
     ...HISTORY_CSV_HEADER,
     ...(csvUsesNames(names) ? HISTORY_CSV_NAME_HEADER : []),
@@ -211,27 +234,26 @@ export function sessionCsvRow(r: SessionRecord, names: CallNameOptions = {}): st
 /**
  * The rows for one session: one per part for a mixed session (in the order
  * played, "1 of 3"…), else one row. With `focusColumn`, every row has the
- * "Dropped calls more often" cell ("yes" or empty; the whole session was
- * practiced that way). With `setColumns`, every row has the session's set
- * length and "yes" / "no" for finished (both empty without a set). With
- * `roundColumn`, every row has the session's place in its round ("2 of 3",
- * empty outside one). With `partColumn`, every row ends with the "Part" cell (empty for a session
- * played as one drill).
+ * cells of the optional `columns` (by default the ones this session needs).
+ * With `focus`, every row has the "Dropped calls more often" cell ("yes" or
+ * empty; the whole session was practiced that way). With `sets`, every row
+ * has the session's set length and "yes" / "no" for finished (both empty
+ * without a set). With `rounds`, every row has the session's place in its
+ * round ("2 of 3", empty outside one). With `parts`, every row ends with the
+ * "Part" cell (empty for a session played as one drill).
  */
 export function sessionCsvRows(
   r: SessionRecord,
   names: CallNameOptions = {},
-  partColumn = csvUsesParts([r]),
-  focusColumn = csvUsesFocus([r]),
-  setColumns = csvUsesSets([r]),
-  roundColumn = csvUsesRounds([r]),
+  columns: CsvColumns = csvColumnsFor([r]),
 ): string[] {
   const set = sessionSet(r);
   const round = set?.round;
+  const partColumn = columns.parts;
   const focus = [
-    ...(focusColumn ? [r.focusDropped ? 'yes' : ''] : []),
-    ...(setColumns ? (set ? [set.target, set.done ? 'yes' : 'no'] : ['', '']) : []),
-    ...(roundColumn ? [round ? `${round.set} of ${round.sets}` : ''] : []),
+    ...(columns.focus ? [r.focusDropped ? 'yes' : ''] : []),
+    ...(columns.sets ? (set ? [set.target, set.done ? 'yes' : 'no'] : ['', '']) : []),
+    ...(columns.rounds ? [round ? `${round.set} of ${round.sets}` : ''] : []),
   ];
   const parts = r.parts && r.parts.length > 1 ? r.parts : null;
   if (!parts) {
@@ -253,14 +275,11 @@ export function sessionCsvRows(
  * a session is mixed.
  */
 export function historyCsv(history: readonly SessionRecord[], names: CallNameOptions = {}): string {
-  const parts = csvUsesParts(history);
-  const focus = csvUsesFocus(history);
-  const sets = csvUsesSets(history);
-  const rounds = csvUsesRounds(history);
+  const columns = csvColumnsFor(history);
   const rows = [...history]
     .sort((a, b) => b.startedAt - a.startedAt)
-    .flatMap((r) => sessionCsvRows(r, names, parts, focus, sets, rounds));
-  const header = historyCsvHeader(names, parts, focus, sets, rounds);
+    .flatMap((r) => sessionCsvRows(r, names, columns));
+  const header = historyCsvHeader(names, columns);
   return [header.map(csvCell).join(','), ...rows].join('\r\n') + '\r\n';
 }
 

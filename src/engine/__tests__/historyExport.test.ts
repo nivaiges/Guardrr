@@ -7,6 +7,7 @@ import {
   HISTORY_CSV_PART_HEADER,
   callCountsCell,
   csvCell,
+  csvColumnsFor,
   csvDateTime,
   csvNameLabel,
   csvUsesFocus,
@@ -228,8 +229,11 @@ describe('mixed sessions', () => {
     expect(csvUsesParts([record()])).toBe(false);
     expect(csvUsesParts([record({ parts: [] })])).toBe(false);
     expect(csvUsesParts([record(), mixed])).toBe(true);
-    expect(historyCsvHeader({}, true)).toEqual([...HISTORY_CSV_HEADER, HISTORY_CSV_PART_HEADER]);
-    expect(historyCsvHeader(ROTATIONS, true).slice(-3)).toEqual([
+    expect(historyCsvHeader({}, { parts: true })).toEqual([
+      ...HISTORY_CSV_HEADER,
+      HISTORY_CSV_PART_HEADER,
+    ]);
+    expect(historyCsvHeader(ROTATIONS, { parts: true }).slice(-3)).toEqual([
       ...HISTORY_CSV_NAME_HEADER,
       'Part',
     ]);
@@ -310,7 +314,7 @@ describe('the "Dropped calls more often" column', () => {
     expect(csvUsesFocus([record()])).toBe(false);
     expect(csvUsesFocus([record(), focused])).toBe(true);
     expect(historyCsv([record()]).split('\r\n')[0]).not.toContain(HISTORY_CSV_FOCUS_HEADER);
-    expect(historyCsvHeader({}, false, true)).toEqual([
+    expect(historyCsvHeader({}, { focus: true })).toEqual([
       ...HISTORY_CSV_HEADER,
       'Dropped calls more often',
     ]);
@@ -326,7 +330,7 @@ describe('the "Dropped calls more often" column', () => {
   });
 
   it('goes after the name columns and before Part, on every part of a mixed session', () => {
-    expect(historyCsvHeader(ROTATIONS, true, true).slice(-4)).toEqual([
+    expect(historyCsvHeader(ROTATIONS, { parts: true, focus: true }).slice(-4)).toEqual([
       ...HISTORY_CSV_NAME_HEADER,
       'Dropped calls more often',
       'Part',
@@ -369,7 +373,7 @@ describe('the toss set columns', () => {
     expect(csvUsesSets([record()])).toBe(false);
     expect(csvUsesSets([record(), finished])).toBe(true);
     expect(historyCsv([record()]).split('\r\n')[0]).not.toContain('Set');
-    expect(historyCsvHeader({}, false, false, true)).toEqual([
+    expect(historyCsvHeader({}, { sets: true })).toEqual([
       ...HISTORY_CSV_HEADER,
       'Set',
       'Set finished',
@@ -391,12 +395,9 @@ describe('the toss set columns', () => {
   });
 
   it('go after "Dropped calls more often" and before Part, on every part of a mixed session', () => {
-    expect(historyCsvHeader(ROTATIONS, true, true, true).slice(-6)).toEqual([
-      ...HISTORY_CSV_NAME_HEADER,
-      'Dropped calls more often',
-      ...HISTORY_CSV_SET_HEADER,
-      'Part',
-    ]);
+    expect(historyCsvHeader(ROTATIONS, { parts: true, focus: true, sets: true }).slice(-6)).toEqual(
+      [...HISTORY_CSV_NAME_HEADER, 'Dropped calls more often', ...HISTORY_CSV_SET_HEADER, 'Part'],
+    );
     const part = (bpm: number, tosses: number): SessionPart => ({
       bpm,
       phraseLength: 16,
@@ -421,7 +422,7 @@ describe('the Round column', () => {
     expect(csvUsesRounds([record(), record({ set: 8 })])).toBe(false);
     expect(csvUsesRounds([record(), inRound(AT, 1, 2)])).toBe(true);
     expect(historyCsv([record({ set: 8 })]).split('\r\n')[0]).not.toContain('Round');
-    expect(historyCsvHeader({}, true, false, true, true).slice(-4)).toEqual([
+    expect(historyCsvHeader({}, { parts: true, sets: true, rounds: true }).slice(-4)).toEqual([
       ...HISTORY_CSV_SET_HEADER,
       'Round',
       'Part',
@@ -440,5 +441,22 @@ describe('the Round column', () => {
     expect(lines[3].endsWith(',20,no,')).toBe(true);
     for (const line of lines.slice(0, 4))
       expect(line.split(',')).toHaveLength(HISTORY_CSV_HEADER.length + 3);
+  });
+});
+
+describe('csvColumnsFor', () => {
+  it('turns on only the optional columns the history needs', () => {
+    expect(csvColumnsFor([record()])).toEqual({
+      parts: false,
+      focus: false,
+      sets: false,
+      rounds: false,
+    });
+    expect(
+      csvColumnsFor([
+        record({ focusDropped: true }),
+        record({ set: 8, round: { set: 1, sets: 2 } }),
+      ]),
+    ).toEqual({ parts: false, focus: true, sets: true, rounds: true });
   });
 });
