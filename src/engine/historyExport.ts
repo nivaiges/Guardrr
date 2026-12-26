@@ -35,10 +35,18 @@
  * Goal → Sets), a **Round** column after them says which ("2 of 3"; empty
  * outside a round), so a coach can sort a round's sets together. Exports
  * without a round don't have it.
+ *
+ * When a session in the export caught tosses in a row, a **Best streak**
+ * column follows ("9": its longest run of catches; empty for a session
+ * without one). When a session had a streak goal (Settings → Goal),
+ * **Streak goal** ("10") and **Goal reached** ("yes" / "no") follow it. Like
+ * the set, a session's streak and goal ran across all its drills, so they are
+ * repeated on each part of a mixed session: a coach sums Tosses, not streaks.
+ * Exports without them don't have these columns.
  */
 
 import { isValidCall } from './calls';
-import { SessionPart, SessionRecord, sessionSet } from './history';
+import { SessionPart, SessionRecord, sessionGoal, sessionSet } from './history';
 import { CallNameOptions, rotationNameForCall } from './practice';
 
 export const HISTORY_CSV_HEADER = [
@@ -67,6 +75,12 @@ export const HISTORY_CSV_SET_HEADER = ['Set', 'Set finished'] as const;
 /** The column for sessions played in a round of sets: "2 of 3". */
 export const HISTORY_CSV_ROUND_HEADER = 'Round';
 
+/** The column with a session's longest run of catches in a row. */
+export const HISTORY_CSV_STREAK_HEADER = 'Best streak';
+
+/** The columns for sessions with a streak goal: its length, and whether it was reached. */
+export const HISTORY_CSV_GOAL_HEADER = ['Streak goal', 'Goal reached'] as const;
+
 /** The last column when the export has a mixed session: "1 of 2". */
 export const HISTORY_CSV_PART_HEADER = 'Part';
 
@@ -90,6 +104,16 @@ export function csvUsesRounds(history: readonly SessionRecord[]): boolean {
   return history.some((r) => sessionSet(r)?.round !== undefined);
 }
 
+/** True when some session in `history` caught tosses in a row. */
+export function csvUsesStreaks(history: readonly SessionRecord[]): boolean {
+  return history.some((r) => (r.bestStreak ?? 0) > 0);
+}
+
+/** True when some session in `history` had a streak goal. */
+export function csvUsesGoals(history: readonly SessionRecord[]): boolean {
+  return history.some((r) => sessionGoal(r) !== null);
+}
+
 /** True when the export should carry the name columns. */
 export function csvUsesNames(names: CallNameOptions = {}): boolean {
   return names.callNaming === 'rotations' && names.rotationMap !== undefined;
@@ -108,6 +132,10 @@ export interface CsvColumns {
   sets: boolean;
   /** "Round": some session was one set of a round of sets. */
   rounds: boolean;
+  /** "Best streak": some session caught tosses in a row. */
+  streaks: boolean;
+  /** "Streak goal" and "Goal reached": some session had a streak goal. */
+  goals: boolean;
 }
 
 /** The optional columns `history` needs. */
@@ -117,25 +145,30 @@ export function csvColumnsFor(history: readonly SessionRecord[]): CsvColumns {
     focus: csvUsesFocus(history),
     sets: csvUsesSets(history),
     rounds: csvUsesRounds(history),
+    streaks: csvUsesStreaks(history),
+    goals: csvUsesGoals(history),
   };
 }
 
 /**
  * The header row's cells for these naming options, with the optional
  * `columns` turned on (all off when left out): "Dropped calls more often",
- * the set columns, "Round" and, last, "Part".
+ * the set columns, "Round", "Best streak", the goal columns and, last,
+ * "Part".
  */
 export function historyCsvHeader(
   names: CallNameOptions = {},
   columns: Partial<CsvColumns> = {},
 ): string[] {
-  const { parts, focus, sets, rounds } = columns;
+  const { parts, focus, sets, rounds, streaks, goals } = columns;
   return [
     ...HISTORY_CSV_HEADER,
     ...(csvUsesNames(names) ? HISTORY_CSV_NAME_HEADER : []),
     ...(focus ? [HISTORY_CSV_FOCUS_HEADER] : []),
     ...(sets ? HISTORY_CSV_SET_HEADER : []),
     ...(rounds ? [HISTORY_CSV_ROUND_HEADER] : []),
+    ...(streaks ? [HISTORY_CSV_STREAK_HEADER] : []),
+    ...(goals ? HISTORY_CSV_GOAL_HEADER : []),
     ...(parts ? [HISTORY_CSV_PART_HEADER] : []),
   ];
 }
@@ -239,7 +272,10 @@ export function sessionCsvRow(r: SessionRecord, names: CallNameOptions = {}): st
  * empty; the whole session was practiced that way). With `sets`, every row
  * has the session's set length and "yes" / "no" for finished (both empty
  * without a set). With `rounds`, every row has the session's place in its
- * round ("2 of 3", empty outside one). With `parts`, every row ends with the
+ * round ("2 of 3", empty outside one). With `streaks`, every row has the
+ * session's best streak (empty without one). With `goals`, every row has the
+ * session's streak goal and "yes" / "no" for reached (both empty without a
+ * goal). With `parts`, every row ends with the
  * "Part" cell (empty for a session played as one drill).
  */
 export function sessionCsvRows(
@@ -249,11 +285,14 @@ export function sessionCsvRows(
 ): string[] {
   const set = sessionSet(r);
   const round = set?.round;
+  const goal = sessionGoal(r);
   const partColumn = columns.parts;
   const focus = [
     ...(columns.focus ? [r.focusDropped ? 'yes' : ''] : []),
     ...(columns.sets ? (set ? [set.target, set.done ? 'yes' : 'no'] : ['', '']) : []),
     ...(columns.rounds ? [round ? `${round.set} of ${round.sets}` : ''] : []),
+    ...(columns.streaks ? [r.bestStreak || ''] : []),
+    ...(columns.goals ? (goal ? [goal.target, goal.reached ? 'yes' : 'no'] : ['', '']) : []),
   ];
   const parts = r.parts && r.parts.length > 1 ? r.parts : null;
   if (!parts) {
@@ -271,8 +310,9 @@ export function sessionCsvRows(
  * mixed one, newest session first, CRLF lines), with the name columns when
  * calls are named by rotation, the "Dropped calls more often" column when a
  * session leaned towards them, the set columns when a session was a toss set,
- * the "Round" column when one was a set of a round and the "Part" column when
- * a session is mixed.
+ * the "Round" column when one was a set of a round, "Best streak" when one
+ * caught tosses in a row, the goal columns when one had a streak goal and the
+ * "Part" column when a session is mixed.
  */
 export function historyCsv(history: readonly SessionRecord[], names: CallNameOptions = {}): string {
   const columns = csvColumnsFor(history);

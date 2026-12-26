@@ -1,6 +1,8 @@
 import { SessionPart, SessionRecord } from '../history';
 import {
   HISTORY_CSV_FOCUS_HEADER,
+  HISTORY_CSV_GOAL_HEADER,
+  HISTORY_CSV_STREAK_HEADER,
   HISTORY_CSV_SET_HEADER,
   HISTORY_CSV_HEADER,
   HISTORY_CSV_NAME_HEADER,
@@ -11,6 +13,8 @@ import {
   csvDateTime,
   csvNameLabel,
   csvUsesFocus,
+  csvUsesGoals,
+  csvUsesStreaks,
   csvUsesRounds,
   csvUsesSets,
   csvUsesNames,
@@ -451,12 +455,81 @@ describe('csvColumnsFor', () => {
       focus: false,
       sets: false,
       rounds: false,
+      streaks: false,
+      goals: false,
     });
     expect(
       csvColumnsFor([
         record({ focusDropped: true }),
         record({ set: 8, round: { set: 1, sets: 2 } }),
       ]),
-    ).toEqual({ parts: false, focus: true, sets: true, rounds: true });
+    ).toEqual({
+      parts: false,
+      focus: true,
+      sets: true,
+      rounds: true,
+      streaks: false,
+      goals: false,
+    });
+    expect(csvColumnsFor([record({ bestStreak: 4, goal: 5 })])).toMatchObject({
+      streaks: true,
+      goals: true,
+    });
+  });
+});
+
+describe('the streak and goal columns', () => {
+  it('are added only when a session in the export caught in a row or had a goal', () => {
+    expect(csvUsesStreaks([record()])).toBe(false);
+    expect(csvUsesStreaks([record(), record({ bestStreak: 3 })])).toBe(true);
+    expect(csvUsesGoals([record({ bestStreak: 3 })])).toBe(false);
+    expect(csvUsesGoals([record({ goal: 10 })])).toBe(true);
+    const plain = historyCsv([record()]).split('\r\n')[0];
+    expect(plain).not.toContain(HISTORY_CSV_STREAK_HEADER);
+    expect(plain).not.toContain('Goal');
+  });
+
+  it('go after Round and before Part', () => {
+    expect(
+      historyCsvHeader({}, { rounds: true, streaks: true, goals: true, parts: true }).slice(-5),
+    ).toEqual(['Round', HISTORY_CSV_STREAK_HEADER, ...HISTORY_CSV_GOAL_HEADER, 'Part']);
+    expect(historyCsvHeader({}, { goals: true }).slice(-2)).toEqual([...HISTORY_CSV_GOAL_HEADER]);
+  });
+
+  it('give the best streak, the goal and whether it was reached, empty without them', () => {
+    const lines = historyCsv([
+      record({ startedAt: AT - 2000 }),
+      record({ startedAt: AT - 1000, bestStreak: 4 }),
+      record({ startedAt: AT, bestStreak: 6, goal: 5 }),
+      record({ startedAt: AT + 1000, bestStreak: 3, goal: 5 }),
+    ]).split('\r\n');
+    expect(lines[0].endsWith(',Best streak,Streak goal,Goal reached')).toBe(true);
+    expect(lines[1].endsWith(',3,5,no')).toBe(true);
+    expect(lines[2].endsWith(',6,5,yes')).toBe(true);
+    expect(lines[3].endsWith(',4,,')).toBe(true);
+    expect(lines[4].endsWith(',,,')).toBe(true);
+    for (const line of lines.slice(0, 5))
+      expect(line.split(',')).toHaveLength(HISTORY_CSV_HEADER.length + 3);
+  });
+
+  it('count a goal with no catches as not reached', () => {
+    const [row] = sessionCsvRows(record({ goal: 3, tosses: 2, drops: 2 }));
+    expect(row.endsWith(',3,no')).toBe(true);
+  });
+
+  it('are repeated on every part of a mixed session, after the set and before Part', () => {
+    const part = (bpm: number): SessionPart => ({
+      bpm,
+      phraseLength: 16,
+      durationMs: 60_000,
+      tosses: 4,
+      drops: 1,
+      timesCalled: { '3': 4 },
+      timesDropped: { '3': 1 },
+    });
+    const mixed = record({ parts: [part(140), part(155)], bestStreak: 5, goal: 5, set: 8 });
+    const rows = sessionCsvRows(mixed);
+    expect(rows[0].endsWith(',8,yes,5,5,yes,1 of 2')).toBe(true);
+    expect(rows[1].endsWith(',8,yes,5,5,yes,2 of 2')).toBe(true);
   });
 });
