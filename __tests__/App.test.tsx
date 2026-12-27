@@ -208,6 +208,48 @@ describe('App', () => {
     expect(sessions[0].tosses).toBeGreaterThanOrEqual(2);
   });
 
+  it('offers Resume for two minutes after a plain Stop, in the same session', async () => {
+    await renderApp();
+    // Stop before the first toss: nothing to resume, no note.
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    await playMs(4 * MS_PER_COUNT);
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    expect(screen.queryByTestId('interrupted-note')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    await playMs(14 * MS_PER_COUNT);
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    await playMs(10);
+    expect(screen.getByTestId('interrupted-note')).toHaveTextContent(
+      /^Stopped after 1 toss \(0:0\d\), saved in History\. Resume within 2 minutes keeps counting this session; Start begins a new one\.$/,
+    );
+    expect(screen.getByRole('button', { name: 'Resume practice at toss 2' })).toBeTruthy();
+    const before = await storedHistory();
+
+    // A minute later Resume still continues the same History entry.
+    await playMs(60_000);
+    await fireEvent.press(screen.getByTestId('resume-practice'));
+    expect(screen.queryByTestId('interrupted-note')).toBeNull();
+    await playMs(14 * MS_PER_COUNT);
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    await playMs(10);
+    const sessions = await storedHistory();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0].startedAt).toBe(before.at(-1)?.startedAt);
+    expect(sessions[0].tosses).toBeGreaterThanOrEqual(2);
+
+    // Past two minutes the offer and its note are gone; Start begins a new session.
+    expect(screen.getByTestId('resume-practice')).toBeTruthy();
+    await playMs(2 * 60_000 + 10);
+    expect(screen.queryByTestId('interrupted-note')).toBeNull();
+    expect(screen.queryByTestId('resume-practice')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    await playMs(14 * MS_PER_COUNT);
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    await playMs(10);
+    expect(await storedHistory()).toHaveLength(2);
+  });
+
   it('applies a preset from the settings page and saves it', async () => {
     await renderApp();
     await fireEvent.press(screen.getByTestId('go-to-settings'));

@@ -57,6 +57,8 @@ import {
   dropEvidence,
   focusWeights,
   interruptedNote,
+  resumeWindowMs,
+  stopResumeNote,
   applyNowOffer,
   changesStartedNowAnnouncement,
   effectiveCountIn,
@@ -324,6 +326,8 @@ function GuardrrApp() {
     summary: StatsSummary;
     /** The catches in a row that stopped it, when it was the goal. */
     goalStreak?: number;
+    /** Stop was pressed: Resume is offered only briefly (STOP_RESUME_WINDOW_MS). */
+    byStop?: boolean;
     /** The toss set was over (nothing to resume: Start begins the next set). */
     setDone?: boolean;
     /** Which set of the round it was ("Set 1 of 3"), in a round of sets. */
@@ -351,7 +355,11 @@ function GuardrrApp() {
   useEffect(() => {
     onAppState.current = (state) => {
       if (state === 'active' && interrupted && !running) {
-        setResumable(canResume(interrupted.atMs, Date.now(), interrupted.summary.tosses));
+        const window = resumeWindowMs(interrupted.byStop === true);
+        const can = canResume(interrupted.atMs, Date.now(), interrupted.summary.tosses, window);
+        setResumable(can);
+        // After a plain Stop the note is only there for Resume.
+        if (!can && interrupted.byStop) setInterrupted(null);
       }
       if (shouldStopForAppState(state, running)) stopForNow();
       // Timers pause in the background too: no next set starting on the way back.
@@ -464,7 +472,15 @@ function GuardrrApp() {
   };
   // Continue the interrupted session (same History entry), with a fresh count-in.
   const onResume = () => {
-    if (!interrupted || !canResume(interrupted.atMs, Date.now(), interrupted.summary.tosses)) {
+    if (
+      !interrupted ||
+      !canResume(
+        interrupted.atMs,
+        Date.now(),
+        interrupted.summary.tosses,
+        resumeWindowMs(interrupted.byStop === true),
+      )
+    ) {
       setResumable(false);
       return;
     }
@@ -490,10 +506,30 @@ function GuardrrApp() {
     AccessibilityInfo.announceForAccessibility(changesStartedNowAnnouncement(stats.tosses));
   };
   const onStop = () => {
+    const summary = summarizeStats(stats);
     setStoppedWith(playing);
     stop();
-    AccessibilityInfo.announceForAccessibility(practiceStoppedAnnouncement(summarizeStats(stats)));
+    // A Stop tapped by mistake (or a quick grip fix) can be undone for a short while.
+    if (summary.tosses > 0) {
+      setInterrupted({ atMs: Date.now(), summary, byStop: true });
+      setResumable(true);
+    }
+    AccessibilityInfo.announceForAccessibility(practiceStoppedAnnouncement(summary));
   };
+  // The note after a plain Stop goes away with its Resume offer.
+  const stopOfferAt = interrupted?.byStop && resumable ? interrupted.atMs : null;
+  useEffect(() => {
+    if (stopOfferAt === null) return;
+    const left = stopOfferAt + resumeWindowMs(true) - Date.now();
+    const id = setTimeout(
+      () => {
+        setInterrupted((i) => (i?.byStop && i.atMs === stopOfferAt ? null : i));
+        setResumable(false);
+      },
+      Math.max(0, left + 1),
+    );
+    return () => clearTimeout(id);
+  }, [stopOfferAt]);
   // The rest countdown: on the wall clock, "next set" ten seconds before, then Start.
   const onRestTick = useRef<(previous: number, now: number) => number>(() => 0);
   useEffect(() => {
@@ -576,14 +612,16 @@ function GuardrrApp() {
               : rest
                 ? setRestingNote(interrupted.summary, restLeft, interrupted.setOfRound ?? null)
                 : setDoneNote(interrupted.summary)
-            : interrupted.goalStreak === undefined
-              ? interruptedNote(interrupted.summary, resumable)
-              : goalStoppedNote(
-                  interrupted.goalStreak,
-                  catchStreak(stats).current,
-                  interrupted.summary,
-                  resumable,
-                )}
+            : interrupted.byStop
+              ? stopResumeNote(interrupted.summary)
+              : interrupted.goalStreak === undefined
+                ? interruptedNote(interrupted.summary, resumable)
+                : goalStoppedNote(
+                    interrupted.goalStreak,
+                    catchStreak(stats).current,
+                    interrupted.summary,
+                    resumable,
+                  )}
         </Text>
         {resumable ? (
           <Pressable
