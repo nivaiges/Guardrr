@@ -127,6 +127,13 @@ describe('practice announcements', () => {
       timesCalled: { '5': 7 },
     });
     expect(practiceStoppedAnnouncement(many)).toBe('Stopped. 7 tosses in 2 minutes 5 seconds.');
+    expect(practiceStoppedAnnouncement(many, 120_000)).toBe(
+      'Stopped. 7 tosses in 2 minutes 5 seconds. Resume is offered for 2 minutes, at toss 8.',
+    );
+    // Nothing to resume before the first toss.
+    expect(practiceStoppedAnnouncement(summarizeStats(EMPTY_STATS), 120_000)).toBe(
+      'Stopped before the first toss.',
+    );
     const dropped = summarizeStats({
       ...EMPTY_STATS,
       startedAtMs: 0,

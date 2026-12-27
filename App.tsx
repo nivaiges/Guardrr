@@ -514,7 +514,9 @@ function GuardrrApp() {
       setInterrupted({ atMs: Date.now(), summary, byStop: true });
       setResumable(true);
     }
-    AccessibilityInfo.announceForAccessibility(practiceStoppedAnnouncement(summary));
+    AccessibilityInfo.announceForAccessibility(
+      practiceStoppedAnnouncement(summary, resumeWindowMs(true)),
+    );
   };
   // The note after a plain Stop goes away with its Resume offer.
   const stopOfferAt = interrupted?.byStop && resumable ? interrupted.atMs : null;

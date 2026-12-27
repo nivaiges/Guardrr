@@ -90,11 +90,19 @@ export function changesStartedNowAnnouncement(tossesSoFar: number): string {
 
 /** Said once when practice stops: how many tosses and how long. */
 
-export function practiceStoppedAnnouncement(summary: StatsSummary): string {
+export function practiceStoppedAnnouncement(
+  summary: StatsSummary,
+  resumeWindowMs: number | null = null,
+): string {
   if (summary.tosses === 0) return 'Stopped before the first toss.';
   const drops =
     summary.drops > 0
       ? `, ${plural(summary.drops, 'drop')}, ${summary.catchRateLabel} caught,`
       : '';
-  return `Stopped. ${plural(summary.tosses, 'toss', 'tosses')}${drops} in ${spokenDuration(summary.durationMs)}.`;
+  // After a plain Stop the Resume button is only there briefly: say so, as the note does.
+  const resume =
+    resumeWindowMs === null
+      ? ''
+      : ` Resume is offered for ${spokenDuration(resumeWindowMs)}, at toss ${summary.tosses + 1}.`;
+  return `Stopped. ${plural(summary.tosses, 'toss', 'tosses')}${drops} in ${spokenDuration(summary.durationMs)}.${resume}`;
 }
