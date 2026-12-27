@@ -639,6 +639,14 @@ async function main() {
     await away.page.getByTestId('interrupted-note').waitFor();
     await away.page.waitForTimeout(300);
     await shot(away.page, '30-left-the-screen');
+    // A plain Stop after a toss: Resume is offered for two minutes.
+    await away.page.getByRole('button', { name: 'Start practice' }).click();
+    await exact(away.page, 'Release!').waitFor({ timeout: 10_000 });
+    await away.page.waitForTimeout(1500);
+    await away.page.getByRole('button', { name: 'Stop practice' }).click();
+    await away.page.getByTestId('resume-practice').waitFor();
+    await away.page.waitForTimeout(300);
+    await shot(away.page, '77-stopped-resume');
     await away.context.close();
 
     // A streak goal: the setting, the count towards it, and the stop at 3 in a row.

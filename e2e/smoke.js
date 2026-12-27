@@ -1817,7 +1817,31 @@ async function main() {
     await setVisibility('visible');
     await awayPage.getByRole('button', { name: 'Start practice' }).click();
     check('Start clears the note', (await awayNote.count()) === 0);
+    await awayPage.waitForTimeout((COUNT_IN + 2.5) * MS_PER_COUNT);
+    // 5f. A plain Stop can be undone for two minutes: Resume, same session (so 3
+    // sessions so far — resumed, left the screen, this one — not 4).
     await awayPage.getByRole('button', { name: 'Stop practice' }).click();
+    const stopNoteText = (await awayNote.isVisible()) ? await awayNote.textContent() : null;
+    check(
+      'a plain Stop offers Resume for two minutes',
+      /^Stopped after 1 toss \(0:0\d\), saved in History\. Resume within 2 minutes keeps counting this session; Start begins a new one\.$/.test(
+        stopNoteText ?? '',
+      ) && (await resumeButton.textContent()) === 'Resume · toss 2',
+      `"${stopNoteText}"`,
+    );
+    await awayPage.screenshot({ path: path.join(outDir, 'stopped-resume.png'), fullPage: true });
+    await resumeButton.click();
+    await awayPage.waitForTimeout((COUNT_IN + 2.5) * MS_PER_COUNT);
+    await awayPage.getByRole('button', { name: 'Stop practice' }).click();
+    await awayPage.getByTestId('go-to-settings').click();
+    const stopTotalsText = (await awayTotals.count())
+      ? await awayTotals.first().getAttribute('aria-label')
+      : null;
+    check(
+      'Resume after Stop keeps one History entry (3 sessions, 5 tosses)',
+      /^3 sessions, 5 tosses/.test(stopTotalsText ?? ''),
+      `"${stopTotalsText}"`,
+    );
     await away.close();
 
     // 6. Dark theme renders.
