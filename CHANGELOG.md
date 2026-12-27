@@ -1,5 +1,41 @@
 # Changelog
 
+## 2026-12-27
+
+### Added
+
+- **Resume after Stop.** A Stop tapped by mistake (a flag brushing the phone, a tap meant for
+  Drop) or for a quick grip fix no longer splits the session in two. For **2 minutes** after
+  Stop, once a toss was made, the practice page reads "Stopped after 7 tosses (2:15), saved in
+  History. Resume within 2 minutes keeps counting this session; Start begins a new one." with a
+  **Resume · toss 8** button. Resume plays a fresh count-in and keeps counting the same History
+  entry (a set or a round goes on where it was); the note goes away with the offer, and Start
+  still begins a new session at once.
+- Screen readers hear the offer with the Stop: "Stopped. 7 tosses in 2 minutes 5 seconds. Resume
+  is offered for 2 minutes, at toss 8."
+- Engine: `STOP_RESUME_WINDOW_MS`, `resumeWindowMs`, `stopResumeNote`; `canResume` takes the window
+  to check (interruption.ts); `practiceStoppedAnnouncement` takes an optional window.
+- 8 new unit and component tests (1183 total), new smoke checks (188 in all); new screenshot
+  77-stopped-resume in the README.
+
+### Decisions
+
+- **2 minutes, not the 30 after leaving the screen.** Stop is usually meant, so the offer is
+  short enough not to hang around after every drill, but long enough to undo a mis-tap and pick
+  the flag up. Coming back to the app after the window takes the note away too.
+- **No note when nothing was tossed** (Stop during the count-in): Start is the same thing.
+- **The note takes the goal line's place** (or the display's, on its side or with the Big
+  display) like the other stop notes, for those 2 minutes only.
+- Today's screenshot run also re-rendered other shots with only camera-feed and clock pixels
+  changed; those weren't committed.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Start, let one toss go, tap Stop: the note and **Resume · toss 2** should show. Tap Resume
+  within 2 minutes, toss once more, Stop: History should show one session with 2 tosses. Wait
+  past 2 minutes after a Stop and the note should go away by itself.
+
 ## 2026-12-26
 
 ### Added

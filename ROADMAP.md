@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History) and the streak goal columns in Share: done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History) the streak goal columns in Share and Resume after a plain Stop: done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -359,7 +359,12 @@
 - [x] Left the screen: a "Resume" button that continues the same session (same stats, a fresh
       count-in) — "Resume · toss 8" in the note for 30 minutes; one History entry, time away not counted.
 - [ ] Resume: check on device that 30 minutes is the right window (a water break vs. the end of a
-      rehearsal block), and whether Resume should also be offered after a plain Stop.
+      rehearsal block).
+- [x] Resume after a plain Stop: for 2 minutes after Stop (with a toss made) the note offers
+      "Resume · toss N" in the same session, then goes away; screen readers hear the offer too
+      (`STOP_RESUME_WINDOW_MS`, `stopResumeNote`).
+- [ ] Resume after Stop on device: check 2 minutes is enough to undo a mis-tap and pick the flag
+      back up, and that the note in place of the goal line for those 2 minutes doesn't get in the way.
 - [x] Resume: a session resumed with different settings keeps each drill as its own part (see
       History parts above), instead of being saved with the last tempo/phrase.
 - [ ] Resume: consider showing "resumed" in History if one entry for two runs turns out confusing.
