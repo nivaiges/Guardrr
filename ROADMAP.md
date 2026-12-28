@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History) the streak goal columns in Share and Resume after a plain Stop: done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History) the streak goal columns in Share, Resume after a plain Stop and Show my streak: done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -186,8 +186,10 @@
 - [x] Catch streaks: tosses caught in a row since the last drop — "Streak 7 · best 12" in the
       stats card, and History's best streak with its date ("Best streak: 9 in a row · Dec 12"),
       following the filters (a session narrowed to one of its drills has no streak shown).
-- [ ] Streaks on device: check whether performers want the current streak on the practice page
-      too (e.g. on the Drop button, or a quiet "7 in a row" under the count), and whether the
+- [x] Streak on the practice page without a goal: Settings → Goal → **Show my streak while
+      practicing** (shown while the goal is Off) puts "7 in a row" / "2 in a row · best 9" in the
+      goal line above Stop and Drop (`streakLine`); off by default.
+- [ ] Streaks on device: check whether "Show my streak" should be on by default, and whether the
       toss in the air at "Start changes now" should break the streak rather than count as caught.
 - [x] Streak goals: 3, 5, 10 or 20 caught in a row (Settings → Goal), counted on the practice page,
       spoken when reached ("ten in a row"), with an optional stop and Keep going.

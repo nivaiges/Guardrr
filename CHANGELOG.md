@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026-12-28
+
+### Added
+
+- **Show my streak while practicing.** Without a streak goal, the practice page used to say
+  nothing about catches in a row; the count was only in the stats on the settings page. Settings
+  → Goal now has **Show my streak while practicing** (offered while Catches in a row is Off): the
+  line above Stop and Drop reads "Streak: 0 in a row" before Start, then "7 in a row", and "2 in a
+  row · best 9" after a marked drop. With a set on it shares the line ("3 in a row · Toss 7 of
+  20"). Screen readers hear "Streak: 2 caught in a row, best 9".
+- Engine: `streakLine`, `showStreakNote` (streakGoal.ts); a saved `showStreak` setting, off by
+  default (older saved settings keep the page as it was).
+- 7 new unit and app tests (1191 total), 2 new smoke checks (190); new screenshots
+  78-show-streak and 79-show-streak-practice in the README.
+
+### Decisions
+
+- **Off by default, and only without a goal.** A goal's own line already counts the streak ("7 of
+  10 in a row"), so the toggle steps aside while a goal is on (its value stays saved). Nothing is
+  spoken for it: "ten in a row" stays the goal's call, so the voice keeps to calls.
+- **In the goal line, not on the display card.** The line already has its place above the
+  buttons (and is accounted for in the Big display's sizing), so the count and cues don't move.
+- **The best run shows only once it's ahead of the current one**, so a clean session reads just
+  "7 in a row".
+- **Not kept with presets.** Like the "and" display, it's how a performer likes the screen, not
+  part of a drill.
+- Screenshots 69, 73 and 75 (Goal section with a set) were refreshed since they now show the
+  toggle; other re-rendered shots only differed in camera-feed and clock pixels and weren't committed.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Settings → Goal, Catches in a row **Off**, turn on **Show my streak while practicing**. Start:
+  the line above Stop should count "1 in a row", "2 in a row"; tap Drop after a catch and the next
+  one should read "1 in a row · best 2". Check it reads from where you toss (it's the same size as
+  the goal line).
+
 ## 2026-12-27
 
 ### Added
