@@ -127,6 +127,11 @@ export interface PracticeSettings {
   holdScreen: boolean;
   /** Catches in a row to aim for, and whether practice stops there (streakGoal.ts); off by default. */
   streakGoal: StreakGoal;
+  /**
+   * Without a goal, count catches in a row on the practice page anyway
+   * ("7 in a row · best 12", streakLine); off by default.
+   */
+  showStreak: boolean;
   /** Call the ones dropped more often, more often (callFocus.ts); off by default. */
   focusDropped: boolean;
   /** Tosses in a set, after which practice stops on its own (tossSet.ts); 0 = no set. */
@@ -153,6 +158,7 @@ export const DEFAULT_PRACTICE_SETTINGS: PracticeSettings = {
   showAnds: false,
   holdScreen: DEFAULT_HOLD_SCREEN,
   streakGoal: DEFAULT_STREAK_GOAL,
+  showStreak: false,
   focusDropped: false,
   tossSet: DEFAULT_TOSS_SET,
   setRest: DEFAULT_SET_REST,
@@ -252,6 +258,7 @@ export function parseStoredSettings(json: string | null | undefined): PracticeSe
     showAnds: bool(raw.showAnds, false),
     holdScreen: bool(raw.holdScreen, DEFAULT_HOLD_SCREEN),
     streakGoal: parseStoredStreakGoal(raw.streakGoal),
+    showStreak: bool(raw.showStreak, false),
     focusDropped: bool(raw.focusDropped, false),
     tossSet: parseStoredTossSet(raw.tossSet),
     setRest: parseStoredSetRest(raw.setRest),

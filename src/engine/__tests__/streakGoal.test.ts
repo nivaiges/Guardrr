@@ -2,7 +2,7 @@ import { CallSequence, DEFAULT_TOSS_SETTINGS, TossSettings } from '../announce';
 import { CALL_LANGUAGES } from '../callWords';
 import { PracticeCue, cueForTick } from '../practice';
 import { createRng } from '../random';
-import { EMPTY_STATS, SessionStats, recordCue, toggleDrop } from '../stats';
+import { EMPTY_STATS, SessionStats, catchStreak, recordCue, toggleDrop } from '../stats';
 import { DEFAULT_PRACTICE_SETTINGS, parseStoredSettings } from '../storedSettings';
 import {
   GoalHit,
@@ -15,7 +15,9 @@ import {
   goalSpeechText,
   goalStoppedNote,
   parseStoredStreakGoal,
+  showStreakNote,
   streakGoalNote,
+  streakLine,
 } from '../streakGoal';
 
 const drill = (over: Partial<TossSettings> = {}): TossSettings => ({
@@ -197,5 +199,58 @@ describe('saved goal', () => {
     }
     expect(parseStoredStreakGoal({ count: 7, stop: 'yes' })).toEqual({ count: 0, stop: false });
     expect(parseStoredStreakGoal(null)).toEqual({ count: 0, stop: false });
+  });
+});
+
+describe('streakLine ("Show my streak")', () => {
+  it('says where the streak will show before Start', () => {
+    expect(streakLine({ current: 0, best: 0 }, false)).toEqual({
+      text: 'Streak: 0 in a row',
+      spoken: 'Streak: catches in a row show here',
+    });
+    // A streak from an earlier session isn't carried into the next one.
+    expect(streakLine({ current: 4, best: 9 }, false).text).toBe('Streak: 0 in a row');
+  });
+
+  it('counts catches in a row while practicing', () => {
+    expect(streakLine({ current: 0, best: 0 }, true)).toEqual({
+      text: '0 in a row',
+      spoken: 'Streak: 0 caught in a row',
+    });
+    expect(streakLine({ current: 7, best: 7 }, true)).toEqual({
+      text: '7 in a row',
+      spoken: 'Streak: 7 caught in a row',
+    });
+  });
+
+  it('keeps the best run in view after a drop', () => {
+    expect(streakLine({ current: 2, best: 9 }, true)).toEqual({
+      text: '2 in a row · best 9',
+      spoken: 'Streak: 2 caught in a row, best 9',
+    });
+    expect(streakLine({ current: 0, best: 3 }, true).text).toBe('0 in a row · best 3');
+  });
+
+  it('follows a session as tosses are caught and dropped', () => {
+    const settings = drill();
+    const calls = new CallSequence(settings, createRng(3));
+    let stats: SessionStats = EMPTY_STATS;
+    // Count-in phrase plus three phrases: three tosses caught.
+    for (let tick = 0; tick < 8 * 4 * 2; tick++) {
+      const cue = cueForTick(
+        { tick, countIndex: Math.floor(tick / 2), subdivision: tick % 2 },
+        settings,
+        calls,
+      );
+      stats = recordCue(stats, cue, tick * 250);
+    }
+    expect(streakLine(catchStreak(stats), true).text).toBe('3 in a row');
+    stats = toggleDrop(stats);
+    expect(streakLine(catchStreak(stats), true).text).toBe('0 in a row · best 2');
+  });
+
+  it('notes what the toggle does', () => {
+    expect(showStreakNote(true)).toContain('7 in a row · best 12');
+    expect(showStreakNote(false)).toBe('Only the stats on this page count your streak.');
   });
 });

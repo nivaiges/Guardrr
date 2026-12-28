@@ -40,6 +40,7 @@ const custom: PracticeSettings = {
   showAnds: true,
   holdScreen: true,
   streakGoal: { count: 10, stop: true },
+  showStreak: true,
   focusDropped: true,
   tossSet: 20,
   setRest: 60,
@@ -273,6 +274,14 @@ describe('stored settings', () => {
     expect(parseStoredSettings(JSON.stringify({ showAnds: 'yes' })).showAnds).toBe(false);
     // Settings saved before the option existed keep the count-only display.
     expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).showAnds).toBe(false);
+  });
+
+  it('shows the streak without a goal only when asked', () => {
+    expect(DEFAULT_PRACTICE_SETTINGS.showStreak).toBe(false);
+    expect(parseStoredSettings(JSON.stringify({ showStreak: true })).showStreak).toBe(true);
+    expect(parseStoredSettings(JSON.stringify({ showStreak: 'on' })).showStreak).toBe(false);
+    // Settings saved before the option existed keep the practice page as it was.
+    expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).showStreak).toBe(false);
   });
 
   it('lets the screen turn unless "Hold the screen" was chosen', () => {

@@ -19,7 +19,7 @@
 import { TossSettings, announceCountInPhrase, tossCountsThatFit } from './announce';
 import { CallLanguage, DEFAULT_CALL_LANGUAGE, numberWordIn } from './callWords';
 import { estimatedSpeechMs } from './callTiming';
-import { SessionStats, StatsSummary, catchStreak } from './stats';
+import { SessionStats, StatsSummary, catchStreak, streakSpoken } from './stats';
 import { msPerCount } from './timing';
 
 /** Catches in a row to choose from; 0 = no goal. */
@@ -89,6 +89,39 @@ export function goalProgressSpoken(progress: GoalProgress): string {
   return progress.reached
     ? `Streak goal reached: ${progress.target} caught in a row`
     : `Streak goal: ${progress.streak} of ${progress.target} caught in a row`;
+}
+
+/**
+ * "Show my streak": without a goal, the practice page can still count catches
+ * in a row ("7 in a row", "2 in a row · best 9" after a drop). Shown only when
+ * asked for; a goal's own line already counts the streak.
+ */
+export interface StreakLine {
+  text: string;
+  spoken: string;
+}
+
+/** The streak line on the practice page; `started` false = before Start (no session yet). */
+export function streakLine(
+  streak: { current: number; best: number },
+  started: boolean,
+): StreakLine {
+  if (!started) {
+    return { text: 'Streak: 0 in a row', spoken: 'Streak: catches in a row show here' };
+  }
+  const { current, best } = streak;
+  const withBest = best > current;
+  return {
+    text: withBest ? `${current} in a row · best ${best}` : `${current} in a row`,
+    spoken: `Streak: ${streakSpoken({ streak: current, bestStreak: best })}`,
+  };
+}
+
+/** The note under "Show my streak while practicing". */
+export function showStreakNote(on: boolean): string {
+  return on
+    ? 'The practice page counts catches in a row ("7 in a row · best 12"). A drop you mark starts it over.'
+    : 'Only the stats on this page count your streak.';
 }
 
 export interface GoalHit {
