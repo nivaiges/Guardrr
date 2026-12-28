@@ -63,6 +63,7 @@ import {
   changesStartedNowAnnouncement,
   effectiveCountIn,
   goalProgress,
+  streakLine,
   goalProgressLabel,
   goalProgressSpoken,
   goalSpeechFits,
@@ -433,6 +434,8 @@ function GuardrrApp() {
   });
   // Without a session the line shows the goal itself.
   const progress = goalProgress(running ? stats : EMPTY_STATS, streakGoal.count);
+  // "Show my streak": without a goal, still count catches in a row.
+  const streakOnly = !progress && saved.showStreak ? streakLine(catchStreak(stats), running) : null;
   const inSet = setProgress(running ? stats.tosses : 0, tossSet);
   const inRound = roundProgressLabel(round.sets, roundSets, running);
   // Before the round's first toss of a set: "Set 2 of 3: 10 tosses" rather than both.
@@ -440,10 +443,11 @@ function GuardrrApp() {
   const setText = setOpening ? `${inRound}: ${inSet.target} tosses` : null;
   // One line for both: "7 of 10 in a row · Toss 12 of 20".
   const goalLine =
-    progress || inSet
+    progress || streakOnly || inSet
       ? {
           text: [
             progress && goalProgressLabel(progress, running),
+            streakOnly?.text,
             setText ?? (inSet && setProgressLabel(inSet, running)),
             !setOpening && inRound,
           ]
@@ -451,6 +455,7 @@ function GuardrrApp() {
             .join(' · '),
           spoken: [
             progress && goalProgressSpoken(progress),
+            streakOnly?.spoken,
             setText ?? (inSet && setProgressSpoken(inSet, running)),
             !setOpening && inRound,
           ]
@@ -899,6 +904,8 @@ function GuardrrApp() {
               onSetRestChange={(next) => update((s) => ({ ...s, setRest: next }))}
               setCount={saved.setCount}
               onSetCountChange={(next) => update((s) => ({ ...s, setCount: next }))}
+              showStreak={saved.showStreak}
+              onShowStreakChange={(next) => update((s) => ({ ...s, showStreak: next }))}
               setCountNote={setCountNote(
                 saved.setCount,
                 tossSet,

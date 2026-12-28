@@ -11,6 +11,7 @@ import {
   setCountAccessibilityLabel,
   setCountLabel,
   setRestNote,
+  showStreakNote,
   streakGoalAccessibilityLabel,
   streakGoalLabel,
   tossSetAccessibilityLabel,
@@ -37,6 +38,8 @@ export function StreakGoalSettings({
   setCount,
   onSetCountChange,
   setCountNote,
+  showStreak = false,
+  onShowStreakChange,
 }: {
   goal: StreakGoal;
   onChange: (goal: StreakGoal) => void;
@@ -55,6 +58,12 @@ export function StreakGoalSettings({
   onSetCountChange?: (sets: number) => void;
   /** How long the round takes (setCountNote). */
   setCountNote?: string;
+  /**
+   * Without a goal, count catches in a row on the practice page anyway. The
+   * toggle shows only with a handler and no goal (a goal's line counts it).
+   */
+  showStreak?: boolean;
+  onShowStreakChange?: (value: boolean) => void;
 }) {
   const styles = getStyles(useTheme());
   return (
@@ -81,6 +90,18 @@ export function StreakGoalSettings({
       <Text style={styles.note} testID="streak-goal-note">
         {note}
       </Text>
+      {onShowStreakChange && goal.count === 0 ? (
+        <>
+          <Toggle
+            label="Show my streak while practicing"
+            value={showStreak}
+            onChange={onShowStreakChange}
+          />
+          <Text style={styles.note} testID="show-streak-note">
+            {showStreakNote(showStreak)}
+          </Text>
+        </>
+      ) : null}
       {onTossSetChange ? (
         <View style={styles.set}>
           <Segmented

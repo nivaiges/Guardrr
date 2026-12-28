@@ -384,6 +384,39 @@ describe('App', () => {
     expect(stored.streakGoal).toEqual({ count: 10, stop: true });
   });
 
+  it('counts the streak on the practice page without a goal, when asked', async () => {
+    await renderApp({ ...SAVED, showStreak: true });
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('Streak: 0 in a row');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+    // Count-in (8), tosses released on counts 9 and 17, caught on 13 and 21.
+    await playMs(22 * MS_PER_COUNT);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('2 in a row');
+    expect(screen.getByLabelText('Streak: 2 caught in a row')).toBeTruthy();
+    // The third toss (released on 25) marked as a drop while it's in the air.
+    await playMs(4 * MS_PER_COUNT);
+    await fireEvent.press(screen.getByRole('button', { name: /^Drop/ }));
+    await playMs(4 * MS_PER_COUNT);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('0 in a row · best 2');
+    // Nothing is spoken for it: the streak goal's "ten in a row" needs a goal.
+    expect(new Set(mockSpoken)).toEqual(new Set(['five']));
+  });
+
+  it('turns "Show my streak" on from the Goal settings, only without a goal', async () => {
+    await renderApp();
+    expect(screen.queryByTestId('goal-progress')).toBeNull();
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    await fireEvent(screen.getByLabelText('Show my streak while practicing'), 'valueChange', true);
+    expect(screen.getByTestId('show-streak-note')).toHaveTextContent(/counts catches in a row/);
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('Streak: 0 in a row');
+    // A goal counts the streak itself: the toggle steps aside (and stays saved).
+    await fireEvent.press(screen.getByRole('radio', { name: '10 caught in a row' }));
+    expect(screen.queryByLabelText('Show my streak while practicing')).toBeNull();
+    expect(screen.getByTestId('goal-progress')).toHaveTextContent('Goal: 10 in a row');
+    await playMs(1000);
+    const stored = JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}');
+    expect(stored.showStreak).toBe(true);
+  });
+
   it('stops by itself after a toss set, says "done" and saves the set', async () => {
     await renderApp({ ...SAVED, tossSet: 10 });
     expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set: 10 tosses');
