@@ -671,6 +671,26 @@ async function main() {
     await shot(goal.page, '63-streak-goal-landscape');
     await goal.context.close();
 
+    // Show my streak without a goal: three caught, one marked dropped, one more caught.
+    const streak = await open('light');
+    await streak.page.getByTestId('go-to-settings').click();
+    await streak.page
+      .getByRole('radiogroup', { name: 'Counts per phrase' })
+      .getByRole('radio', { name: '8 counts', exact: true })
+      .click();
+    await streak.page.getByRole('switch', { name: 'Show my streak while practicing' }).click();
+    await scrollTo(exact(streak.page, 'Goal'));
+    await streak.page.waitForTimeout(200);
+    await shot(streak.page, '78-show-streak');
+    await streak.page.getByTestId('go-to-practice').click();
+    await streak.page.getByRole('button', { name: 'Start practice' }).click();
+    await exact(streak.page, '3 in a row').waitFor({ timeout: 30_000 });
+    await streak.page.getByRole('button', { name: /^Drop/ }).click();
+    await exact(streak.page, '1 in a row · best 2').waitFor({ timeout: 15_000 });
+    await streak.page.waitForTimeout(100);
+    await shot(streak.page, '79-show-streak-practice');
+    await streak.context.close();
+
     // A preset of your own that keeps the goal (and 3 sets of 20 with a minute between),
     // and History marking who got there.
     const kept = await open('light', { history: goalHistory(Date.now()) });

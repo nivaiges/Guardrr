@@ -120,7 +120,7 @@ export function streakLine(
 /** The note under "Show my streak while practicing". */
 export function showStreakNote(on: boolean): string {
   return on
-    ? 'The practice page counts catches in a row ("7 in a row · best 12"). A drop you mark starts it over.'
+    ? 'The practice page counts catches in a row ("7 in a row · best 12").'
     : 'Only the stats on this page count your streak.';
 }
 

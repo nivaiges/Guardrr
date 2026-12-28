@@ -39,7 +39,9 @@ enough to tap Drop, the voice says "ten in a row" and goes on to 20; with **Stop
 there** practice stops instead, and **Keep going** picks the same session up again. History marks
 each session that had a goal ("✓ 10 in a row", or "7 of 10 in a row") and counts how many got there.
 History → Share gives a coach the same in the CSV: **Best streak**, **Streak goal** and **Goal
-reached** columns, added only when a session in the export has them.
+reached** columns, added only when a session in the export has them. No goal, but still want the
+count in view? **Show my streak while practicing** (Settings → Goal, with the goal Off) puts "7 in
+a row" on the practice page, "2 in a row · best 9" after a drop.
 
 Or practice in **sets** (Settings → Goal → Tosses in a set: 10, 20, 30 or 50). The practice page
 counts through the set ("Toss 7 of 20"); after the last toss you catch and mark time to the end of
@@ -269,6 +271,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | ![Stopped: "Stopped after 1 toss (0:05), saved in History. Resume within 2 minutes keeps counting this session; Start begins a new one." with Resume · toss 2](docs/screenshots/77-stopped-resume.png) |
 
+| Show my streak (no goal)                                                                                                                        | Counting it while practicing                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| ![Settings → Goal: Off, "Show my streak while practicing" on, "The practice page counts catches in a row"](docs/screenshots/78-show-streak.png) | ![Practice page with "1 in a row · best 2" above Stop and Drop](docs/screenshots/79-show-streak-practice.png) |
+
 ## Tech
 
 - [Expo](https://expo.dev) (SDK 58) + React Native + TypeScript
@@ -311,7 +317,7 @@ without a phone (`scripts/morning-check.sh`):
 3. Builds the **web** version and runs `e2e/smoke.js` in headless Chromium: presses Start and
    practices for ~7 seconds, checking the tempo and drift of the clicks, the count-in, when the
    call is spoken and when the release lands, Drop / Undo drop, Stop, that settings and the session history
-   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, that a dropped call is listed as coming up more often when that's on, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), a live phrase change saved as two parts in History (and shared as two CSV rows), the streak goal's columns in the shared CSV, and that nothing logs an error. Clicks and speech are recorded, not
+   survive a reload, that hand-picked calls (3, 5, 7) are the only ones spoken, that a dropped call is listed as coming up more often when that's on, the Odd / All call shortcuts, calls spoken by rotation name (the name columns in the shared CSV, and a preset that keeps the names), a preset that keeps its sounds, deleting, restoring and clearing History, that the phrase strip fits on one row, the dark theme, the Appearance override, the Big practice display, Show the "and", the side-by-side layout in landscape (and turning the phone back upright), Hold the screen (Start locks, Stop unlocks), the layout on a phone with a Dynamic Island (faked insets, upright and on its side), a live phrase change saved as two parts in History (and shared as two CSV rows), the streak goal's columns in the shared CSV, Show my streak without a goal (kept after a reload), and that nothing logs an error. Clicks and speech are recorded, not
    played.
 
 It runs in two places: the **Morning check** GitHub workflow (summary, screenshots and logs on

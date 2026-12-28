@@ -1269,6 +1269,42 @@ async function main() {
     );
     await now.close();
 
+    // 5d'. Show my streak: without a goal, the practice page counts catches in a row.
+    const streakCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await streakCtx.addInitScript(instrument);
+    const streakPage = await streakCtx.newPage();
+    streakPage.on('pageerror', (e) => errors.push(`pageerror (show streak): ${e.message}`));
+    await streakPage.goto(base);
+    await streakPage.getByTestId('go-to-settings').click();
+    await streakPage
+      .getByRole('radiogroup', { name: 'Counts per phrase' })
+      .getByRole('radio', { name: '8 counts', exact: true })
+      .click();
+    await streakPage.getByRole('switch', { name: 'Show my streak while practicing' }).click();
+    await streakPage.getByTestId('go-to-practice').click();
+    const streakOnly = streakPage.getByTestId('goal-progress');
+    const streakBefore = await streakOnly.textContent();
+    await streakPage.getByRole('button', { name: 'Start practice' }).click();
+    const streakCounted = await streakPage
+      .getByText('1 in a row', { exact: true })
+      .waitFor({ timeout: 15_000 })
+      .then(() => true)
+      .catch(() => false);
+    check(
+      'Show my streak counts catches in a row without a goal',
+      streakBefore === 'Streak: 0 in a row' && streakCounted,
+      `"${streakBefore}"`,
+    );
+    await streakPage.getByRole('button', { name: 'Stop practice' }).click();
+    await streakPage.waitForTimeout(600); // settings are saved shortly after a change
+    await streakPage.reload();
+    const streakKept = await streakPage
+      .getByTestId('goal-progress')
+      .textContent({ timeout: 5000 })
+      .catch(() => null);
+    check('Show my streak is kept after a reload', streakKept === 'Streak: 0 in a row');
+    await streakCtx.close();
+
     // 5d''. Streak goal: three in a row, then stop, say it, and keep going.
     const goalCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await goalCtx.addInitScript(instrument);
