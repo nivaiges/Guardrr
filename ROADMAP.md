@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History) the streak goal columns in Share, Resume after a plain Stop and Show my streak: done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History) the streak goal columns in Share, Resume after a plain Stop, Show my streak and Resumed in History: done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -369,7 +369,11 @@
       back up, and that the note in place of the goal line for those 2 minutes doesn't get in the way.
 - [x] Resume: a session resumed with different settings keeps each drill as its own part (see
       History parts above), instead of being saved with the last tempo/phrase.
-- [ ] Resume: consider showing "resumed" in History if one entry for two runs turns out confusing.
+- [x] Resume: show "resumed" in History — a resumed session's row reads "Resumed" ("Resumed 2×")
+      under the drill, screen readers hear "resumed once", and the shared CSV gets a "Resumed"
+      column when a session in it was resumed (Start changes now isn't counted).
+- [ ] Resumed in History on device: check whether a coach wants the time of each run (or the
+      break between them) rather than just the count.
 - [ ] Left the screen: check on device that a short trip to Control Center / a notification
       banner doesn't stop practice (iOS reports `inactive`, not `background`), and what Android
       reports for the notification shade.

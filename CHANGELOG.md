@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026-12-29
+
+### Added
+
+- **Resumed sessions say so in History.** A session resumed after Stop or after leaving the
+  screen is one History entry for two or more runs, which read as one long session. Its row now
+  has a **Resumed** line under the drill ("Resumed 2×" past once), and screen readers hear
+  "…, 16-count phrase, resumed once".
+- **Share: a Resumed column.** When a session in the export was resumed, the History CSV gets a
+  "Resumed" column (after the goal columns, before Part) with the times resumed, empty for the
+  rest. A history without resumes exports exactly as before.
+- Engine: `SessionStats.resumes` (counted by `resumeStats`), `SessionRecord.resumed`,
+  `sessionResumedLabel` / `sessionResumedSpoken` (history.ts), `csvUsesResumes` and
+  `HISTORY_CSV_RESUMED_HEADER` (historyExport.ts).
+- 11 new unit, component and hook tests (1202 total), 1 new smoke check (191); new screenshot
+  80-history-resumed in the README.
+
+### Decisions
+
+- **Start changes now isn't a Resume.** It restarts the run under new settings without ever
+  stopping, so it isn't counted (it already shows as parts when the drill changed).
+- **A count, not the time of each run.** The row stays one line taller at most; the run times
+  can come later if coaches want them (new roadmap item).
+- **Kept through History edits.** Deleting one drill of a mixed session, or a filter narrowing it,
+  keeps the mark — the runs were still split.
+- Stored records only gain an optional field, so older History reads as before (unreadable counts
+  are dropped without the session). Other re-rendered screenshots only differed in camera-feed and
+  clock pixels and weren't committed.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Start, make a toss, Stop, tap **Resume · toss 2**, make another toss, Stop. On the settings page
+  History's newest row should read "Resumed" under the drill; resume it twice and it reads
+  "Resumed 2×". Share should add a Resumed column. Tap **Start changes now** mid-practice
+  (change the tempo first): that session should _not_ say Resumed.
+
 ## 2026-12-28
 
 ### Added
