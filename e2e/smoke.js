@@ -1878,6 +1878,15 @@ async function main() {
       /^3 sessions, 5 tosses/.test(stopTotalsText ?? ''),
       `"${stopTotalsText}"`,
     );
+    // The two resumed sessions say so in History; the one left without Resume doesn't.
+    const resumedRows = await awayPage
+      .locator('[data-testid^="history-resumed-"]')
+      .allTextContents();
+    check(
+      'History marks the two resumed sessions "Resumed"',
+      resumedRows.length === 2 && resumedRows.every((t) => t === 'Resumed'),
+      JSON.stringify(resumedRows),
+    );
     await away.close();
 
     // 6. Dark theme renders.
