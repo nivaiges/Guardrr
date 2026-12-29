@@ -7,6 +7,7 @@ import {
   HISTORY_CSV_HEADER,
   HISTORY_CSV_NAME_HEADER,
   HISTORY_CSV_PART_HEADER,
+  HISTORY_CSV_RESUMED_HEADER,
   callCountsCell,
   csvCell,
   csvColumnsFor,
@@ -19,6 +20,7 @@ import {
   csvUsesSets,
   csvUsesNames,
   csvUsesParts,
+  csvUsesResumes,
   historyCsv,
   historyCsvHeader,
   historyShareTitle,
@@ -457,6 +459,7 @@ describe('csvColumnsFor', () => {
       rounds: false,
       streaks: false,
       goals: false,
+      resumed: false,
     });
     expect(
       csvColumnsFor([
@@ -470,6 +473,7 @@ describe('csvColumnsFor', () => {
       rounds: true,
       streaks: false,
       goals: false,
+      resumed: false,
     });
     expect(csvColumnsFor([record({ bestStreak: 4, goal: 5 })])).toMatchObject({
       streaks: true,
@@ -531,5 +535,33 @@ describe('the streak and goal columns', () => {
     const rows = sessionCsvRows(mixed);
     expect(rows[0].endsWith(',8,yes,5,5,yes,1 of 2')).toBe(true);
     expect(rows[1].endsWith(',8,yes,5,5,yes,2 of 2')).toBe(true);
+  });
+});
+
+describe('the Resumed column', () => {
+  it('is added only when a session in the export was resumed', () => {
+    expect(csvUsesResumes([record()])).toBe(false);
+    expect(csvUsesResumes([record(), record({ resumed: 1 })])).toBe(true);
+    expect(historyCsv([record()]).split('\r\n')[0]).not.toContain(HISTORY_CSV_RESUMED_HEADER);
+  });
+
+  it('goes after the goal columns and before Part', () => {
+    expect(historyCsvHeader({}, { goals: true, resumed: true, parts: true }).slice(-4)).toEqual([
+      ...HISTORY_CSV_GOAL_HEADER,
+      'Resumed',
+      'Part',
+    ]);
+  });
+
+  it('gives the times resumed, empty for a session run in one go', () => {
+    const lines = historyCsv([
+      record({ startedAt: AT, resumed: 2 }),
+      record({ startedAt: AT - 60_000 }),
+    ]).split('\r\n');
+    expect(lines[0].endsWith(',Resumed')).toBe(true);
+    expect(lines[1].endsWith(',2')).toBe(true);
+    expect(lines[2].endsWith(',')).toBe(true);
+    for (const line of lines.slice(0, 3))
+      expect(line.split(',')).toHaveLength(HISTORY_CSV_HEADER.length + 1);
   });
 });

@@ -81,6 +81,9 @@ export const HISTORY_CSV_STREAK_HEADER = 'Best streak';
 /** The columns for sessions with a streak goal: its length, and whether it was reached. */
 export const HISTORY_CSV_GOAL_HEADER = ['Streak goal', 'Goal reached'] as const;
 
+/** The column with how many times a session was resumed (one entry for two or more runs). */
+export const HISTORY_CSV_RESUMED_HEADER = 'Resumed';
+
 /** The last column when the export has a mixed session: "1 of 2". */
 export const HISTORY_CSV_PART_HEADER = 'Part';
 
@@ -114,6 +117,11 @@ export function csvUsesGoals(history: readonly SessionRecord[]): boolean {
   return history.some((r) => sessionGoal(r) !== null);
 }
 
+/** True when some session in `history` was resumed. */
+export function csvUsesResumes(history: readonly SessionRecord[]): boolean {
+  return history.some((r) => (r.resumed ?? 0) > 0);
+}
+
 /** True when the export should carry the name columns. */
 export function csvUsesNames(names: CallNameOptions = {}): boolean {
   return names.callNaming === 'rotations' && names.rotationMap !== undefined;
@@ -136,6 +144,8 @@ export interface CsvColumns {
   streaks: boolean;
   /** "Streak goal" and "Goal reached": some session had a streak goal. */
   goals: boolean;
+  /** "Resumed": some session was resumed. */
+  resumed: boolean;
 }
 
 /** The optional columns `history` needs. */
@@ -147,20 +157,21 @@ export function csvColumnsFor(history: readonly SessionRecord[]): CsvColumns {
     rounds: csvUsesRounds(history),
     streaks: csvUsesStreaks(history),
     goals: csvUsesGoals(history),
+    resumed: csvUsesResumes(history),
   };
 }
 
 /**
  * The header row's cells for these naming options, with the optional
  * `columns` turned on (all off when left out): "Dropped calls more often",
- * the set columns, "Round", "Best streak", the goal columns and, last,
- * "Part".
+ * the set columns, "Round", "Best streak", the goal columns, "Resumed"
+ * and, last, "Part".
  */
 export function historyCsvHeader(
   names: CallNameOptions = {},
   columns: Partial<CsvColumns> = {},
 ): string[] {
-  const { parts, focus, sets, rounds, streaks, goals } = columns;
+  const { parts, focus, sets, rounds, streaks, goals, resumed } = columns;
   return [
     ...HISTORY_CSV_HEADER,
     ...(csvUsesNames(names) ? HISTORY_CSV_NAME_HEADER : []),
@@ -169,6 +180,7 @@ export function historyCsvHeader(
     ...(rounds ? [HISTORY_CSV_ROUND_HEADER] : []),
     ...(streaks ? [HISTORY_CSV_STREAK_HEADER] : []),
     ...(goals ? HISTORY_CSV_GOAL_HEADER : []),
+    ...(resumed ? [HISTORY_CSV_RESUMED_HEADER] : []),
     ...(parts ? [HISTORY_CSV_PART_HEADER] : []),
   ];
 }
@@ -275,7 +287,8 @@ export function sessionCsvRow(r: SessionRecord, names: CallNameOptions = {}): st
  * round ("2 of 3", empty outside one). With `streaks`, every row has the
  * session's best streak (empty without one). With `goals`, every row has the
  * session's streak goal and "yes" / "no" for reached (both empty without a
- * goal). With `parts`, every row ends with the
+ * goal). With `resumed`, every row has the times the session was resumed
+ * (empty when never). With `parts`, every row ends with the
  * "Part" cell (empty for a session played as one drill).
  */
 export function sessionCsvRows(
@@ -293,6 +306,7 @@ export function sessionCsvRows(
     ...(columns.rounds ? [round ? `${round.set} of ${round.sets}` : ''] : []),
     ...(columns.streaks ? [r.bestStreak || ''] : []),
     ...(columns.goals ? (goal ? [goal.target, goal.reached ? 'yes' : 'no'] : ['', '']) : []),
+    ...(columns.resumed ? [r.resumed || ''] : []),
   ];
   const parts = r.parts && r.parts.length > 1 ? r.parts : null;
   if (!parts) {
