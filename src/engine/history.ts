@@ -81,6 +81,12 @@ export interface SessionRecord {
    * sets, or no rest), without a toss set, and for older sessions.
    */
   round?: SessionRound;
+  /**
+   * How many times the session was resumed (one entry for two or more runs:
+   * Resume after Stop or after leaving the screen). Absent when it ran in
+   * one go, and for older sessions.
+   */
+  resumed?: number;
 }
 
 /** Which set of its round a session was: set 2 of 3. */
@@ -126,6 +132,13 @@ export interface SessionContext {
   /** Which set of a round it was; null or absent outside a round. Only kept with a set. */
   round?: SessionRound | null;
 }
+
+/** Larger stored resume counts are taken for corrupt. */
+const MAX_RECORD_RESUMES = 1000;
+
+/** A resume count worth keeping: a whole number, 1 or more. */
+const isResumes = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= MAX_RECORD_RESUMES;
 
 /** A trimmed preset name, or undefined when there is none worth keeping. */
 function presetName(raw: unknown): string | undefined {
@@ -265,6 +278,7 @@ export function sessionRecord(stats: SessionStats, context: SessionContext): Ses
     ...(isGoal(context.goal) ? { goal: context.goal } : {}),
     ...(context.focusDropped ? { focusDropped: true as const } : {}),
     ...withSet(context.set, context.round),
+    ...(isResumes(stats.resumes) ? { resumed: stats.resumes } : {}),
   };
 }
 
@@ -396,6 +410,7 @@ function parseRecord(raw: unknown): SessionRecord | null {
     ...(isGoal(raw.goal) ? { goal: raw.goal } : {}),
     ...(raw.focusDropped === true ? { focusDropped: true as const } : {}),
     ...withSet(raw.set, raw.round),
+    ...(isResumes(raw.resumed) ? { resumed: raw.resumed } : {}),
   };
 }
 
@@ -635,6 +650,18 @@ export interface SessionRow {
   focusDropped: boolean;
   /** The toss set and how far it got, or null without one. */
   set: SessionSet | null;
+  /** Times the session was resumed (see SessionRecord.resumed); absent when never. */
+  resumed?: number;
+}
+
+/** The History row's line for a resumed session: "Resumed", "Resumed 2×". */
+export function sessionResumedLabel(times: number): string {
+  return times > 1 ? `Resumed ${times}×` : 'Resumed';
+}
+
+/** The same for screen readers: "resumed once", "resumed 2 times". */
+export function sessionResumedSpoken(times: number): string {
+  return times > 1 ? `resumed ${times} times` : 'resumed once';
 }
 
 /** Drill label, as kept in a record or one of its parts. */
@@ -822,6 +849,7 @@ export function summarizeHistory(
       focusDropped: r.focusDropped === true,
       set: sessionSet(r),
       ...(r.parts ? { parts: r.parts } : {}),
+      ...(r.resumed ? { resumed: r.resumed } : {}),
     })),
   };
 }

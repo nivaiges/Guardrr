@@ -72,6 +72,12 @@ export interface SessionStats {
    * sessions. Absent = none (or stats built by hand).
    */
   droppedTosses?: readonly number[];
+  /**
+   * How many times the session was resumed (Resume after Stop or after
+   * leaving the screen; not "Start changes now", which never stopped).
+   * Absent = 0.
+   */
+  resumes?: number;
 }
 
 /** What a stretch of practice was played as. */
@@ -123,10 +129,21 @@ export function statsDurationMs(stats: SessionStats): number {
  * Continue a stopped session's stats in a new run (Resume after leaving the
  * screen): tosses, drops and calls carry on, the time so far is banked in
  * `earlierMs`, and the clock restarts at the next cue so the time away isn't
- * counted. Toss numbers keep counting up ("toss 8" after 7).
+ * counted. Toss numbers keep counting up ("toss 8" after 7). A Resume is
+ * counted in `resumes`; pass `resumed: false` for a restart that never
+ * stopped (Start changes now).
  */
-export function resumeStats(stats: SessionStats): SessionStats {
-  return { ...stats, earlierMs: statsDurationMs(stats), startedAtMs: null, lastCueAtMs: null };
+export function resumeStats(
+  stats: SessionStats,
+  { resumed = true }: { resumed?: boolean } = {},
+): SessionStats {
+  return {
+    ...stats,
+    earlierMs: statsDurationMs(stats),
+    startedAtMs: null,
+    lastCueAtMs: null,
+    ...(resumed ? { resumes: (stats.resumes ?? 0) + 1 } : {}),
+  };
 }
 
 /** Add a released toss to the parts, starting a new part when the drill changed. */
