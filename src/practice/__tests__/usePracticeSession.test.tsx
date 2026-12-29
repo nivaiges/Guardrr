@@ -146,6 +146,26 @@ describe('usePracticeSession', () => {
     await act(async () => result.current.stop());
   });
 
+  it('counts each Resume, not Start changes now, and a new Start clears the count', async () => {
+    const { result } = await renderSession();
+    await act(async () => result.current.start());
+    await playCounts(10);
+    // Start changes now keeps the run going: not a Resume.
+    await act(async () => result.current.applyNow());
+    expect(result.current.running).toBe(true);
+    expect(result.current.stats.resumes).toBeUndefined();
+    await act(async () => result.current.stop());
+    await act(async () => result.current.resume());
+    expect(result.current.stats.resumes).toBe(1);
+    await act(async () => result.current.stop());
+    await act(async () => result.current.resume());
+    expect(result.current.stats.resumes).toBe(2);
+    await act(async () => result.current.stop());
+    await act(async () => result.current.start());
+    expect(result.current.stats.resumes).toBeUndefined();
+    await act(async () => result.current.stop());
+  });
+
   it('updates the cue on counts only, unless Show the "and" is on', async () => {
     const { result, rerender } = await renderSession();
     await act(async () => result.current.start());

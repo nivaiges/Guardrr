@@ -194,11 +194,11 @@ export function usePracticeSession(
   }, []);
 
   const begin = useCallback(
-    (continueSession: boolean) => {
+    (continueSession: boolean, resumed = continueSession) => {
       if (session.current?.running || !clicks.current) return;
       tossesBeforeRun.current = continueSession ? soFar.current.stats.tosses : 0;
       if (continueSession) {
-        setStats((prev) => resumeStats(prev));
+        setStats((prev) => resumeStats(prev, { resumed }));
         setStartedAt((prev) => prev ?? Date.now());
       } else {
         const now = Date.now();
@@ -264,7 +264,8 @@ export function usePracticeSession(
     session.current = null;
     setCue(null);
     setPendingChange(null);
-    begin(true);
+    // The same run carries on under new settings: not counted as a Resume.
+    begin(true, false);
   }, [begin]);
 
   const toggleLatestDrop = useCallback(() => setStats((prev) => toggleDrop(prev)), []);

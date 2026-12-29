@@ -219,6 +219,20 @@ describe('SessionHistoryCard', () => {
     expect(screen.getByTestId('history-focus')).toHaveTextContent(/1 of 2 sessions$/);
   });
 
+  it('marks the sessions that were resumed, for the screen reader too', async () => {
+    const resumed = [
+      record(NOW - 1000, { '5': 4 }, {}, { resumed: 1 }),
+      record(NOW - DAY, { '5': 4 }, {}),
+      record(NOW - 2 * DAY, { '5': 4 }, {}, { resumed: 2 }),
+    ];
+    await render(<Harness initial={resumed} />);
+    expect(screen.getByTestId(`history-resumed-${NOW - 1000}`)).toHaveTextContent('Resumed');
+    expect(screen.getByTestId(`history-resumed-${NOW - 2 * DAY}`)).toHaveTextContent('Resumed 2×');
+    expect(screen.queryByTestId(`history-resumed-${NOW - DAY}`)).toBeNull();
+    expect(screen.getByLabelText(/^Today .*16-count phrase, resumed once$/)).toBeTruthy();
+    expect(screen.getByLabelText(/16-count phrase, resumed 2 times$/)).toBeTruthy();
+  });
+
   it('says nothing about it when no session had it on', async () => {
     await render(<Harness />);
     expect(screen.queryByTestId('history-focus')).toBeNull();

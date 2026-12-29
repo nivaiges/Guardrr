@@ -29,6 +29,8 @@ import {
   resolveTempoFilter,
   sessionDrills,
   sessionGoalLabel,
+  sessionResumedLabel,
+  sessionResumedSpoken,
   sessionGoalSpoken,
   sessionSetLabel,
   sessionSetSpoken,
@@ -95,7 +97,8 @@ function rowLabel(row: SessionRow): string {
   const goal = row.goal ? `, ${sessionGoalSpoken(row.goal)}` : '';
   const set = row.set ? `, ${sessionSetSpoken(row.set)}` : '';
   const focus = row.focusDropped ? ', dropped calls more often' : '';
-  return `${row.date}: ${tosses}${drops}, ${row.duration}, ${drill}${row.bpm} BPM, ${row.phraseLength}-count phrase${goal}${set}${focus}`;
+  const resumed = row.resumed ? `, ${sessionResumedSpoken(row.resumed)}` : '';
+  return `${row.date}: ${tosses}${drops}, ${row.duration}, ${drill}${row.bpm} BPM, ${row.phraseLength}-count phrase${goal}${set}${focus}${resumed}`;
 }
 
 const DIRECTION_TEXT: Record<TrendDirection, string> = {
@@ -561,6 +564,15 @@ export function SessionHistoryCard({
                           testID={`history-focus-${row.startedAt}`}
                         >
                           {FOCUS_ROW_LABEL}
+                        </Text>
+                      ) : null}
+                      {row.resumed ? (
+                        <Text
+                          style={styles.detail}
+                          numberOfLines={1}
+                          testID={`history-resumed-${row.startedAt}`}
+                        >
+                          {sessionResumedLabel(row.resumed)}
                         </Text>
                       ) : null}
                     </View>
