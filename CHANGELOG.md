@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026-12-30
+
+### Added
+
+- **Resumed sessions say how long the break was.** A resumed History row now reads "Resumed · 4
+  min away" ("Resumed 2× · 9 min away" for all breaks added up), and screen readers hear "resumed
+  once, 4 minutes away". The time runs from Stop (or leaving the screen) to Resume, so the
+  count-in after Resume is practice, not time away.
+- **Share: a Minutes away column.** When a resumed session in the export knows its time away, the
+  History CSV gets "Minutes away" right after "Resumed" (to a tenth, like Minutes; repeated on
+  each part row of a mixed session).
+- Engine: `SessionStats.awayMs` (added by `resumeStats(stats, { awayMs })`), `SessionRecord.awayMs`,
+  `formatAway` / `formatAwaySpoken` (stats.ts), `sessionResumedLabel` / `sessionResumedSpoken`
+  take the time away, `csvUsesAway` and `HISTORY_CSV_AWAY_HEADER` (historyExport.ts).
+- 15 new unit, component and hook tests (1217 total); the smoke check for resumed rows now reads
+  the time away (191 checks); screenshot 80-history-resumed shows "Resumed · 4 s away".
+
+### Decisions
+
+- **Wall-clock time, not the metronome's clock.** Practice time uses `performance.now()`, which
+  can stand still while a phone sleeps; the break uses `Date.now()` so a locked phone's nap
+  counts. A negative or unreadable break (the phone's clock changed) is left out rather than
+  guessed.
+- **One total, not each break.** Same reasoning as yesterday's count: the row stays one line. Per-run
+  times stay on the roadmap until a coach asks.
+- **Only for a real Resume.** Start changes now never stopped, so it adds nothing. Sessions
+  resumed before today have no time away and read "Resumed" as before; their CSV cell is empty.
+- Other re-rendered screenshots only differed in camera-feed and clock pixels and weren't committed.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Start, make a toss, Stop, wait about a minute, tap **Resume · toss 2**, make a toss, Stop. On
+  the settings page History's newest row should read "Resumed · 1 min away". Also try locking the
+  phone mid-practice for a few minutes, then Resume: the break should include the time locked.
+  Share should add a "Minutes away" column.
+
 ## 2026-12-29
 
 ### Added
