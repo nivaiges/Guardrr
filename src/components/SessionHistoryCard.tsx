@@ -97,7 +97,7 @@ function rowLabel(row: SessionRow): string {
   const goal = row.goal ? `, ${sessionGoalSpoken(row.goal)}` : '';
   const set = row.set ? `, ${sessionSetSpoken(row.set)}` : '';
   const focus = row.focusDropped ? ', dropped calls more often' : '';
-  const resumed = row.resumed ? `, ${sessionResumedSpoken(row.resumed)}` : '';
+  const resumed = row.resumed ? `, ${sessionResumedSpoken(row.resumed, row.awayMs)}` : '';
   return `${row.date}: ${tosses}${drops}, ${row.duration}, ${drill}${row.bpm} BPM, ${row.phraseLength}-count phrase${goal}${set}${focus}${resumed}`;
 }
 
@@ -572,7 +572,7 @@ export function SessionHistoryCard({
                           numberOfLines={1}
                           testID={`history-resumed-${row.startedAt}`}
                         >
-                          {sessionResumedLabel(row.resumed)}
+                          {sessionResumedLabel(row.resumed, row.awayMs)}
                         </Text>
                       ) : null}
                     </View>

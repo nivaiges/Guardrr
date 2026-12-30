@@ -107,6 +107,8 @@ export function usePracticeSession(
   const setRef = useRef(set);
   /** Tosses of the session before the latest run (Resume and "start now" continue it). */
   const tossesBeforeRun = useRef(0);
+  /** Wall-clock time the last run stopped (Stop, leaving the screen, a set done). */
+  const stoppedAt = useRef<number | null>(null);
   /** The session as last rendered, for picking calls between renders. */
   const soFar = useRef<RunningSession>({ stats, startedAt });
   const [activeSettings, setActiveSettings] = useState(settings);
@@ -186,6 +188,7 @@ export function usePracticeSession(
   }, [voiceRate, voice, callLanguage]);
 
   const stop = useCallback(() => {
+    if (session.current) stoppedAt.current = Date.now();
     session.current?.stop();
     session.current = null;
     setRunning(false);
@@ -198,7 +201,10 @@ export function usePracticeSession(
       if (session.current?.running || !clicks.current) return;
       tossesBeforeRun.current = continueSession ? soFar.current.stats.tosses : 0;
       if (continueSession) {
-        setStats((prev) => resumeStats(prev, { resumed }));
+        // Wall-clock time, so a locked phone's sleep still counts as away.
+        const awayMs =
+          resumed && stoppedAt.current !== null ? Date.now() - stoppedAt.current : undefined;
+        setStats((prev) => resumeStats(prev, { resumed, awayMs }));
         setStartedAt((prev) => prev ?? Date.now());
       } else {
         const now = Date.now();
@@ -207,6 +213,7 @@ export function usePracticeSession(
         // With a short count-in the first call is picked before the next render.
         soFar.current = { stats: EMPTY_STATS, startedAt: now };
       }
+      stoppedAt.current = null;
       setNextCountIndex(0);
       const s = createPracticeSession({
         bpm: bpmRef.current,
@@ -220,6 +227,7 @@ export function usePracticeSession(
         releasesLeft: () => setReleasesLeft(setRef.current?.tosses ?? 0, tossesBeforeRun.current),
         onSetDone: () => {
           if (session.current !== s) return;
+          stoppedAt.current = Date.now();
           session.current = null;
           setRunning(false);
           setCue(null);

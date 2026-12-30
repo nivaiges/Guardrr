@@ -166,6 +166,32 @@ describe('usePracticeSession', () => {
     await act(async () => result.current.stop());
   });
 
+  it('adds up the time between Stop and Resume, not the count-in', async () => {
+    const { result } = await renderSession();
+    await act(async () => result.current.start());
+    await playCounts(10);
+    await act(async () => result.current.stop());
+    expect(result.current.stats.awayMs).toBeUndefined();
+    await act(async () => {
+      jest.advanceTimersByTime(90_000);
+    });
+    await act(async () => result.current.resume());
+    expect(result.current.stats.awayMs).toBe(90_000);
+    // The count-in and the toss after it are practice, not time away.
+    await playCounts(10);
+    await act(async () => result.current.applyNow());
+    await act(async () => result.current.stop());
+    await act(async () => {
+      jest.advanceTimersByTime(30_000);
+    });
+    await act(async () => result.current.resume());
+    expect(result.current.stats).toMatchObject({ resumes: 2, awayMs: 120_000 });
+    await act(async () => result.current.stop());
+    await act(async () => result.current.start());
+    expect(result.current.stats.awayMs).toBeUndefined();
+    await act(async () => result.current.stop());
+  });
+
   it('updates the cue on counts only, unless Show the "and" is on', async () => {
     const { result, rerender } = await renderSession();
     await act(async () => result.current.start());

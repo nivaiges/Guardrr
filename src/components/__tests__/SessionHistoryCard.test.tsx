@@ -233,6 +233,21 @@ describe('SessionHistoryCard', () => {
     expect(screen.getByLabelText(/16-count phrase, resumed 2 times$/)).toBeTruthy();
   });
 
+  it('adds the time away to a resumed row when it was saved', async () => {
+    const away = [
+      record(NOW - 1000, { '5': 4 }, {}, { resumed: 1, awayMs: 4 * 60_000 }),
+      record(NOW - DAY, { '5': 4 }, {}, { resumed: 2 }),
+    ];
+    await render(<Harness initial={away} />);
+    expect(screen.getByTestId(`history-resumed-${NOW - 1000}`)).toHaveTextContent(
+      'Resumed · 4 min away',
+    );
+    expect(screen.getByTestId(`history-resumed-${NOW - DAY}`)).toHaveTextContent('Resumed 2×');
+    expect(
+      screen.getByLabelText(/^Today .*16-count phrase, resumed once, 4 minutes away$/),
+    ).toBeTruthy();
+  });
+
   it('says nothing about it when no session had it on', async () => {
     await render(<Harness />);
     expect(screen.queryByTestId('history-focus')).toBeNull();
