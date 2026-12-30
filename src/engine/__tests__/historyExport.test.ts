@@ -8,6 +8,7 @@ import {
   HISTORY_CSV_NAME_HEADER,
   HISTORY_CSV_PART_HEADER,
   HISTORY_CSV_RESUMED_HEADER,
+  HISTORY_CSV_AWAY_HEADER,
   callCountsCell,
   csvCell,
   csvColumnsFor,
@@ -21,6 +22,7 @@ import {
   csvUsesNames,
   csvUsesParts,
   csvUsesResumes,
+  csvUsesAway,
   historyCsv,
   historyCsvHeader,
   historyShareTitle,
@@ -460,6 +462,7 @@ describe('csvColumnsFor', () => {
       streaks: false,
       goals: false,
       resumed: false,
+      away: false,
     });
     expect(
       csvColumnsFor([
@@ -474,10 +477,15 @@ describe('csvColumnsFor', () => {
       streaks: false,
       goals: false,
       resumed: false,
+      away: false,
     });
     expect(csvColumnsFor([record({ bestStreak: 4, goal: 5 })])).toMatchObject({
       streaks: true,
       goals: true,
+    });
+    expect(csvColumnsFor([record({ resumed: 1, awayMs: 30_000 })])).toMatchObject({
+      resumed: true,
+      away: true,
     });
   });
 });
@@ -563,5 +571,57 @@ describe('the Resumed column', () => {
     expect(lines[2].endsWith(',')).toBe(true);
     for (const line of lines.slice(0, 3))
       expect(line.split(',')).toHaveLength(HISTORY_CSV_HEADER.length + 1);
+  });
+});
+
+describe('the Minutes away column', () => {
+  it('is added only when a resumed session in the export knows its time away', () => {
+    expect(csvUsesAway([record({ resumed: 1 })])).toBe(false);
+    expect(csvUsesAway([record({ awayMs: 60_000 })])).toBe(false);
+    expect(csvUsesAway([record({ resumed: 1, awayMs: 60_000 })])).toBe(true);
+    // Older resumed sessions export as they did yesterday.
+    expect(historyCsv([record({ resumed: 1 })]).split('\r\n')[0]).not.toContain(
+      HISTORY_CSV_AWAY_HEADER,
+    );
+  });
+
+  it('goes right after Resumed, and never without it', () => {
+    expect(historyCsvHeader({}, { resumed: true, away: true, parts: true }).slice(-3)).toEqual([
+      'Resumed',
+      'Minutes away',
+      'Part',
+    ]);
+    expect(historyCsvHeader({}, { away: true })).not.toContain(HISTORY_CSV_AWAY_HEADER);
+  });
+
+  it('gives the minutes away to a tenth, empty when not known', () => {
+    const lines = historyCsv([
+      record({ startedAt: AT, resumed: 2, awayMs: 270_000 }),
+      record({ startedAt: AT - 60_000, resumed: 1 }),
+      record({ startedAt: AT - 120_000 }),
+    ]).split('\r\n');
+    expect(lines[0].endsWith(',Resumed,Minutes away')).toBe(true);
+    expect(lines[1].endsWith(',2,4.5')).toBe(true);
+    expect(lines[2].endsWith(',1,')).toBe(true);
+    expect(lines[3].endsWith(',,')).toBe(true);
+    for (const line of lines.slice(0, 4))
+      expect(line.split(',')).toHaveLength(HISTORY_CSV_HEADER.length + 2);
+  });
+
+  it("repeats the session's time away on each part row of a mixed session", () => {
+    const part = (bpm: number): SessionPart => ({
+      bpm,
+      phraseLength: 16,
+      durationMs: 60_000,
+      tosses: 4,
+      drops: 1,
+      timesCalled: { '3': 4 },
+      timesDropped: { '3': 1 },
+    });
+    const rows = sessionCsvRows(
+      record({ resumed: 1, awayMs: 120_000, parts: [part(140), part(155)] }),
+    );
+    expect(rows[0].endsWith(',1,2,1 of 2')).toBe(true);
+    expect(rows[1].endsWith(',1,2,2 of 2')).toBe(true);
   });
 });
