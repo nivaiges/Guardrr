@@ -127,7 +127,8 @@ The screen stays on while practicing; if you lock the phone or switch apps, prac
 metronome can't keep time in the background yet — see
 [docs/background-audio.md](docs/background-audio.md)) and the practice page says so when you come
 back, with a **Resume** button for 30 minutes that keeps counting the same session after a fresh
-count-in (one History entry; the time away isn't counted). The app follows the phone's light/dark appearance (or always light / always dark: Settings → Appearance).
+count-in (one History entry; the time away isn't counted as practice, and History shows it:
+"Resumed · 4 min away"). The app follows the phone's light/dark appearance (or always light / always dark: Settings → Appearance).
 If the phone is propped up across the floor, Settings → Appearance → Practice display → **Big**
 roughly doubles the count and enlarges the cues so they read from a few meters away.
 Turn the phone on its side and the practice page goes side by side: the count on the left, the
@@ -267,9 +268,9 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | ![Settings → Goal → Sets: 2, "2 sets of 10 with 0:30 rests: about 2:40 in all, then practice stops and says “all sets done”."](docs/screenshots/75-set-count.png) | ![Stopped: "All 2 sets done: 20 tosses, 20 caught (2:09 practicing), saved in History. Start begins a new round."](docs/screenshots/76-round-done.png) |
 
-| Resume after Stop                                                                                                                                                                                      | Resumed, in History                                                                                              |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| ![Stopped: "Stopped after 1 toss (0:05), saved in History. Resume within 2 minutes keeps counting this session; Start begins a new one." with Resume · toss 2](docs/screenshots/77-stopped-resume.png) | ![History card: one session of 2 tosses with "Resumed" under the drill](docs/screenshots/80-history-resumed.png) |
+| Resume after Stop                                                                                                                                                                                      | Resumed, with the time away, in History                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| ![Stopped: "Stopped after 1 toss (0:05), saved in History. Resume within 2 minutes keeps counting this session; Start begins a new one." with Resume · toss 2](docs/screenshots/77-stopped-resume.png) | ![History card: one session of 2 tosses with "Resumed · 4 s away" under the drill](docs/screenshots/80-history-resumed.png) |
 
 | Show my streak (no goal)                                                                                                                        | Counting it while practicing                                                                                  |
 | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |

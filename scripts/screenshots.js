@@ -647,7 +647,9 @@ async function main() {
     await away.page.getByTestId('resume-practice').waitFor();
     await away.page.waitForTimeout(300);
     await shot(away.page, '77-stopped-resume');
-    // Resume, one more toss, Stop: History keeps one entry, marked "Resumed".
+    // A short break, then Resume, one more toss, Stop: History keeps one entry, marked
+    // "Resumed · 4 s away".
+    await away.page.waitForTimeout(4000);
     await away.page.getByTestId('resume-practice').click();
     await exact(away.page, 'Release!').waitFor({ timeout: 15_000 });
     await away.page.waitForTimeout(1500);
@@ -656,7 +658,7 @@ async function main() {
     await away.page.waitForTimeout(600);
     const resumedCard = exact(away.page, 'History').locator('xpath=../..');
     await scrollTo(exact(away.page, 'History'));
-    await exact(away.page, 'Resumed').waitFor();
+    await away.page.locator('[data-testid^="history-resumed-"]').first().waitFor();
     await away.page.waitForTimeout(200);
     await shot(resumedCard, '80-history-resumed');
     await away.context.close();

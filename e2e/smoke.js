@@ -1883,8 +1883,8 @@ async function main() {
       .locator('[data-testid^="history-resumed-"]')
       .allTextContents();
     check(
-      'History marks the two resumed sessions "Resumed"',
-      resumedRows.length === 2 && resumedRows.every((t) => t === 'Resumed'),
+      'History marks the two resumed sessions "Resumed · N s away"',
+      resumedRows.length === 2 && resumedRows.every((t) => /^Resumed · \d+ s away$/.test(t)),
       JSON.stringify(resumedRows),
     );
     await away.close();
