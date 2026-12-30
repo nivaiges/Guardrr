@@ -16,6 +16,8 @@ import {
   SessionStats,
   StatsPart,
   catchStreak,
+  formatAway,
+  formatAwaySpoken,
   formatDuration,
   sameDrill,
   statsDurationMs,
@@ -87,6 +89,12 @@ export interface SessionRecord {
    * one go, and for older sessions.
    */
   resumed?: number;
+  /**
+   * Time away between the runs of a resumed session (Stop or leaving the
+   * screen to Resume, all of them), in ms. Only kept with `resumed`; absent
+   * for older sessions.
+   */
+  awayMs?: number;
 }
 
 /** Which set of its round a session was: set 2 of 3. */
@@ -139,6 +147,22 @@ const MAX_RECORD_RESUMES = 1000;
 /** A resume count worth keeping: a whole number, 1 or more. */
 const isResumes = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v > 0 && v <= MAX_RECORD_RESUMES;
+
+/** Longer stored times away are taken for corrupt (a Resume is offered for 30 minutes at most). */
+export const MAX_RECORD_AWAY_MS = 7 * 86_400_000;
+
+/** The resume fields of a record: the count, and the time away when it reads. */
+function withResumes(resumes: unknown, awayMs: unknown): Pick<SessionRecord, 'resumed' | 'awayMs'> {
+  if (!isResumes(resumes)) return {};
+  const away =
+    typeof awayMs === 'number' &&
+    Number.isFinite(awayMs) &&
+    awayMs >= 0 &&
+    awayMs <= MAX_RECORD_AWAY_MS
+      ? { awayMs: Math.round(awayMs) }
+      : {};
+  return { resumed: resumes, ...away };
+}
 
 /** A trimmed preset name, or undefined when there is none worth keeping. */
 function presetName(raw: unknown): string | undefined {
@@ -278,7 +302,7 @@ export function sessionRecord(stats: SessionStats, context: SessionContext): Ses
     ...(isGoal(context.goal) ? { goal: context.goal } : {}),
     ...(context.focusDropped ? { focusDropped: true as const } : {}),
     ...withSet(context.set, context.round),
-    ...(isResumes(stats.resumes) ? { resumed: stats.resumes } : {}),
+    ...withResumes(stats.resumes, stats.awayMs),
   };
 }
 
@@ -410,7 +434,7 @@ function parseRecord(raw: unknown): SessionRecord | null {
     ...(isGoal(raw.goal) ? { goal: raw.goal } : {}),
     ...(raw.focusDropped === true ? { focusDropped: true as const } : {}),
     ...withSet(raw.set, raw.round),
-    ...(isResumes(raw.resumed) ? { resumed: raw.resumed } : {}),
+    ...withResumes(raw.resumed, raw.awayMs),
   };
 }
 
@@ -652,16 +676,23 @@ export interface SessionRow {
   set: SessionSet | null;
   /** Times the session was resumed (see SessionRecord.resumed); absent when never. */
   resumed?: number;
+  /** Time away between its runs (see SessionRecord.awayMs); absent when unknown. */
+  awayMs?: number;
 }
 
-/** The History row's line for a resumed session: "Resumed", "Resumed 2×". */
-export function sessionResumedLabel(times: number): string {
-  return times > 1 ? `Resumed ${times}×` : 'Resumed';
+/**
+ * The History row's line for a resumed session: "Resumed", "Resumed 2×", and
+ * with the time away "Resumed · 4 min away".
+ */
+export function sessionResumedLabel(times: number, awayMs?: number): string {
+  const label = times > 1 ? `Resumed ${times}×` : 'Resumed';
+  return awayMs === undefined ? label : `${label} · ${formatAway(awayMs)} away`;
 }
 
-/** The same for screen readers: "resumed once", "resumed 2 times". */
-export function sessionResumedSpoken(times: number): string {
-  return times > 1 ? `resumed ${times} times` : 'resumed once';
+/** The same for screen readers: "resumed once", "resumed 2 times, 4 minutes away". */
+export function sessionResumedSpoken(times: number, awayMs?: number): string {
+  const spoken = times > 1 ? `resumed ${times} times` : 'resumed once';
+  return awayMs === undefined ? spoken : `${spoken}, ${formatAwaySpoken(awayMs)} away`;
 }
 
 /** Drill label, as kept in a record or one of its parts. */
@@ -850,6 +881,7 @@ export function summarizeHistory(
       set: sessionSet(r),
       ...(r.parts ? { parts: r.parts } : {}),
       ...(r.resumed ? { resumed: r.resumed } : {}),
+      ...(r.resumed && r.awayMs !== undefined ? { awayMs: r.awayMs } : {}),
     })),
   };
 }

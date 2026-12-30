@@ -78,6 +78,12 @@ export interface SessionStats {
    * Absent = 0.
    */
   resumes?: number;
+  /**
+   * Time spent away between runs (from Stop, or leaving the screen, to
+   * Resume), in ms, over all the session's resumes. Not part of the practice
+   * time. Absent = unknown or never resumed.
+   */
+  awayMs?: number;
 }
 
 /** What a stretch of practice was played as. */
@@ -131,19 +137,52 @@ export function statsDurationMs(stats: SessionStats): number {
  * `earlierMs`, and the clock restarts at the next cue so the time away isn't
  * counted. Toss numbers keep counting up ("toss 8" after 7). A Resume is
  * counted in `resumes`; pass `resumed: false` for a restart that never
- * stopped (Start changes now).
+ * stopped (Start changes now). `awayMs` is the time since the run stopped,
+ * added to the session's `awayMs` (only for a real Resume; a negative or
+ * unreadable value is ignored, e.g. after the phone's clock was changed).
  */
 export function resumeStats(
   stats: SessionStats,
-  { resumed = true }: { resumed?: boolean } = {},
+  { resumed = true, awayMs }: { resumed?: boolean; awayMs?: number } = {},
 ): SessionStats {
+  const away =
+    resumed && typeof awayMs === 'number' && Number.isFinite(awayMs) && awayMs >= 0
+      ? { awayMs: (stats.awayMs ?? 0) + Math.round(awayMs) }
+      : {};
   return {
     ...stats,
     earlierMs: statsDurationMs(stats),
     startedAtMs: null,
     lastCueAtMs: null,
     ...(resumed ? { resumes: (stats.resumes ?? 0) + 1 } : {}),
+    ...away,
   };
+}
+
+/**
+ * Time away as a History row reads it: "40 s", "6 min", "1 h 5 min" (minutes
+ * rounded from a minute up).
+ */
+export function formatAway(ms: number): string {
+  const seconds = Number.isFinite(ms) && ms > 0 ? Math.round(ms / 1000) : 0;
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.round(seconds / 60);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m > 0 ? `${h} h ${m} min` : `${h} h`;
+}
+
+/** The same for screen readers: "40 seconds", "1 minute", "1 hour 5 minutes". */
+export function formatAwaySpoken(ms: number): string {
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const seconds = Number.isFinite(ms) && ms > 0 ? Math.round(ms / 1000) : 0;
+  if (seconds < 60) return unit(seconds, 'second');
+  const minutes = Math.round(seconds / 60);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return unit(m, 'minute');
+  return m > 0 ? `${unit(h, 'hour')} ${unit(m, 'minute')}` : unit(h, 'hour');
 }
 
 /** Add a released toss to the parts, starting a new part when the drill changed. */
