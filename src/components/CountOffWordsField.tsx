@@ -22,7 +22,8 @@ export interface CountOffWordsFieldProps {
 /**
  * The performer's own count-off words (Settings → Phrase → Count it as →
  * Your words): a text field, saved word by word as it's typed, with a note
- * saying which counts the words land on or why they don't fit.
+ * saying which counts the words land on (and which are held) or why they
+ * don't fit. A lone "-" holds a count; "+" joins words said on one count.
  */
 export function CountOffWordsField({
   words,
@@ -55,10 +56,10 @@ export function CountOffWordsField({
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="done"
-        placeholder="e.g. hit it"
+        placeholder="e.g. ready - hit it"
         placeholderTextColor={theme.textMuted}
         accessibilityLabel="Your count-off words"
-        accessibilityHint="One word per count, spoken just before the call"
+        accessibilityHint="One word per count, spoken just before the call. A dash holds a count; a plus joins two words on one count."
         accessibilityLabelledBy="count-off-words-label"
         testID="count-off-words"
       />

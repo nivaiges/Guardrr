@@ -515,7 +515,7 @@ async function main() {
     await page.waitForTimeout(200);
     await shot(page, '28-count-off-ready');
     await page.getByRole('radio', { name: /^Your words/ }).click();
-    await page.getByTestId('count-off-words').fill('hit it');
+    await page.getByTestId('count-off-words').fill('ready - hit it');
     await page.getByTestId('count-off-words').blur();
     await scrollTo(page.getByText('Count-in before the first toss', { exact: false }).first());
     await page.waitForTimeout(200);

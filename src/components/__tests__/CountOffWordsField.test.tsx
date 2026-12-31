@@ -81,6 +81,26 @@ describe('<CountOffWordsField>', () => {
     expect(note()).toHaveTextContent('Spoken on counts 13–14, one word per count, then the call.');
   });
 
+  it('holds a count for a dash and joins words with a plus', async () => {
+    const onChange = jest.fn();
+    await render(<Harness initial={['ready', 'set']} onChange={onChange} />);
+    await fireEvent.changeText(field(), 'Ready – and + a');
+    expect(onChange).toHaveBeenLastCalledWith(['ready', '-', 'and+a']);
+    expect(note()).toHaveTextContent('Spoken on counts 10–12, count 11 held, then the call.');
+    await fireEvent(field(), 'blur');
+    expect(field().props.value).toBe('ready - and+a');
+  });
+
+  it('flags holds that push the words past the counts before the call', async () => {
+    await render(
+      <Harness initial={[]} countIn={4} settings={{ ...DEFAULT_TOSS_SETTINGS, leadCounts: 2 }} />,
+    );
+    await fireEvent.changeText(field(), 'go - -');
+    expect(note()).toHaveTextContent(
+      '3 counts with the holds but only 2 counts before the call — shorten the lead, lengthen the count-in or drop a word.',
+    );
+  });
+
   it('caps the list at the most words a count-off can hold', async () => {
     const onChange = jest.fn();
     await render(<Harness initial={[]} onChange={onChange} />);
