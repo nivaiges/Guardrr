@@ -352,10 +352,13 @@
       freeze the page clock after the release and step it until the countdown shows.
 - [x] Smoke test: the catch-rate trend check failed about one run in seven (when the random dropped
       call was a 2, the same call as an older test session); it now isolates the dropped call.
-- [ ] Your words: check on device that short words ("it", "and") aren't swallowed at fast tempos,
-      and whether some cues need two words on one count ("and a") — today it's one word per count.
-- [ ] Your words: let a custom cue start earlier than the counts just before the call (e.g. a
-      word on count 1 of the count-in), if performers ask for it.
+- [ ] Your words: check on device that short words ("it", "and") aren't swallowed at fast tempos.
+- [x] Your words: two words on one count — "+" joins them ("and+a" is spoken "and a").
+- [x] Your words: let a custom cue start earlier than the counts just before the call — a lone
+      "-" holds a count ("ready - - set" starts four counts before the call); holds count toward
+      fitting, and the note names them ("count 10 held").
+- [ ] Held / joined words on device: check "and a" fits in one count at 155 BPM, and whether
+      performers want a hold that keeps a word ringing instead of a plain click.
 - [x] Unit tests: the History date test failed in US time zones (Nov 1, when clocks fall back, is
       25 hours long); it now builds "yesterday" from the local date.
 - [x] Left the screen: a "Resume" button that continues the same session (same stats, a fresh

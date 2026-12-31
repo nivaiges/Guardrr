@@ -1,5 +1,40 @@
 # Changelog
 
+## 2026-12-31
+
+### Added
+
+- **Held counts in Your words.** A lone `-` in Settings → Phrase → Count it as → Your words holds
+  a count: a plain click with nothing said. That lets a cue start earlier than the counts right
+  before the call — "ready - - set" says "ready" four counts before the call and "set" just before
+  it. The note under the field names the held counts ("Spoken on counts 9–12, count 10 held, then
+  the call.") and the count-off summary shows a hold as a dash ("ready, –, hit, it").
+- **Two words on one count.** `+` joins short words said on one count: "and+a one" is two counts,
+  spoken "and a", "one".
+- Engine: `COUNT_OFF_REST`, `COUNT_OFF_JOIN`, `isCountOffRest` (countIn.ts); `parseCountOffWords`,
+  `customCountOffNote`, `countOffSummary` and `spokenCountOffWord` handle both.
+- 8 new unit, component and session tests (1225 total), 3 new smoke checks (194); screenshot
+  29-count-off-your-words now shows "ready - hit it" with count 10 held.
+
+### Decisions
+
+- **A dash, not a new chip.** Typing `-` is the quickest way to say "nothing here" on a phone
+  keyboard, and an auto-replaced en or em dash counts too (so does `_`). A hyphen _inside_ a word
+  ("go-go") still stays part of the word.
+- **Holds before the first word are dropped.** They'd only be silent clicks that take up count-in
+  room; holds after a word (even the last one, to leave a quiet count before the call) are kept.
+- **Holds count toward fitting.** "go - -" with only two counts before the call is flagged like
+  too many words ("3 counts with the holds but only 2 …") — all of the cue or none, as before.
+- **`+` instead of trusting the hyphen.** Some voices read "and-a" as one odd word; "and+a" is
+  always said as two words. Saved words from before today are unchanged.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Settings → Phrase → Count it as → Your words: type `ready - - set`, Start, and listen for
+  "ready", two plain clicks, "set", then the call. Then try `and+a one` at 155 BPM and check "and
+  a" fits in one count.
+
 ## 2026-12-30
 
 ### Added
