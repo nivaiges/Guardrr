@@ -12,11 +12,13 @@ import {
   countOffWords,
   countsBeforeCall,
   customCountOffNote,
+  isCountOffRest,
   DEFAULT_CUSTOM_COUNT_OFF_WORDS,
   formatCountOffWords,
   isCountOffPattern,
   MAX_COUNT_OFF_WORDS,
   parseCountOffWords,
+  spokenCountOffWord,
   parseStoredCountOffWords,
   effectiveCountIn,
   firstCountIndex,
@@ -262,7 +264,7 @@ describe('custom count-off words', () => {
     expect(parseCountOffWords('Hit it!')).toEqual(['hit', 'it']);
     expect(parseCountOffWords('  ready,set ,  GO  ')).toEqual(['ready', 'set', 'go']);
     expect(parseCountOffWords("let's go-go")).toEqual(["let's", 'go-go']);
-    expect(parseCountOffWords('... "and" -')).toEqual(['and']);
+    expect(parseCountOffWords('... "and" -')).toEqual(['and', '-']);
     expect(parseCountOffWords('')).toEqual([]);
     expect(parseCountOffWords(' , ')).toEqual([]);
   });
@@ -340,6 +342,62 @@ describe('custom count-off words', () => {
     expect(customCountOffNote(['a', 'b'], 4, lead(3))).toBe(
       '2 words but only 1 count before the call — shorten the lead, lengthen the count-in or drop a word.',
     );
-    expect(customCountOffNote([], 8, lead(4))).toBe('Type up to 8 words, one per count.');
+    expect(customCountOffNote([], 8, lead(4))).toBe(
+      'Type up to 8 words, one per count — a - holds a count, and+a says two on one.',
+    );
+  });
+  it('reads a lone dash as a held count, dropping holds before the first word', () => {
+    expect(parseCountOffWords('ready - - set')).toEqual(['ready', '-', '-', 'set']);
+    expect(parseCountOffWords('ready _ set –')).toEqual(['ready', '-', 'set', '-']);
+    expect(parseCountOffWords('- - hit it')).toEqual(['hit', 'it']);
+    expect(parseCountOffWords('- _ --')).toEqual([]);
+    expect(parseCountOffWords('a - b - c - d - e')).toHaveLength(MAX_COUNT_OFF_WORDS);
+    expect(isCountOffRest('-')).toBe(true);
+    expect(isCountOffRest('go-go')).toBe(false);
+  });
+
+  it('joins words said on one count with a plus', () => {
+    expect(parseCountOffWords('and+a one')).toEqual(['and+a', 'one']);
+    expect(parseCountOffWords('And + a, ONE ++ two')).toEqual(['and+a', 'one+two']);
+    expect(parseCountOffWords('+go+ +')).toEqual(['go']);
+    expect(formatCountOffWords(['and+a', '-', 'one'])).toBe('and+a - one');
+    expect(spokenCountOffWord('and+a', 'custom')).toBe('and a');
+    expect(spokenCountOffWord('and+a', 'custom', 'es')).toBe('and a');
+  });
+
+  it('holds a count silently, so the cue starts earlier', () => {
+    // 16 counts, lead 4: the call is on 13; "ready - - set" ends on 12.
+    const words = ['ready', '-', '-', 'set'];
+    expect(countOffWords(8, lead(4), 'custom', words)).toEqual([
+      { count: 9, word: 'ready' },
+      { count: 12, word: 'set' },
+    ]);
+    expect(countOffWord(10, 8, lead(4), 'custom', words)).toBeNull();
+    expect(countOffSummary(8, lead(4), 'custom', words)).toBe('"ready, –, –, set"');
+    expect(countOffSummary(8, lead(4), 'custom', ['and+a', 'one'])).toBe('"and a, one"');
+    // A hold just before the call: the last word is two counts early.
+    expect(countOffWords(8, lead(4), 'custom', ['go', '-'])).toEqual([{ count: 11, word: 'go' }]);
+  });
+
+  it('counts the holds when the words have to fit', () => {
+    // A 4-count count-in with lead 2 leaves two counts: "go -" fits, "go - -" doesn't.
+    expect(countOffWords(4, lead(2), 'custom', ['go', '-'])).toEqual([{ count: 13, word: 'go' }]);
+    expect(countOffWords(4, lead(2), 'custom', ['go', '-', '-'])).toEqual([]);
+    expect(countOffSummary(4, lead(2), 'custom', ['go', '-', '-'])).toBeNull();
+  });
+
+  it('says which counts are held', () => {
+    expect(customCountOffNote(['ready', '-', 'set'], 8, lead(4))).toBe(
+      'Spoken on counts 10–12, count 11 held, then the call.',
+    );
+    expect(customCountOffNote(['a', '-', 'b', '-'], 8, lead(4))).toBe(
+      'Spoken on counts 9–12, counts 10 and 12 held, then the call.',
+    );
+    expect(customCountOffNote(['a', '-', '-', 'b', '-'], FULL_PHRASE_COUNT_IN, lead(4))).toBe(
+      'Spoken on counts 8–12, counts 9, 10 and 12 held, then the call.',
+    );
+    expect(customCountOffNote(['go', '-', '-'], 4, lead(2))).toBe(
+      '3 counts with the holds but only 2 counts before the call — shorten the lead, lengthen the count-in or drop a word.',
+    );
   });
 });

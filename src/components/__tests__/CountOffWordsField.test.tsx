@@ -60,7 +60,9 @@ describe('<CountOffWordsField>', () => {
     await render(<Harness initial={['ready', 'set']} onChange={onChange} />);
     await fireEvent.changeText(field(), '   ');
     expect(onChange).toHaveBeenLastCalledWith([]);
-    expect(note()).toHaveTextContent(`Type up to ${MAX_COUNT_OFF_WORDS} words, one per count.`);
+    expect(note()).toHaveTextContent(
+      `Type up to ${MAX_COUNT_OFF_WORDS} words, one per count — a - holds a count, and+a says two on one.`,
+    );
   });
 
   it('explains when there are more words than counts before the call', async () => {

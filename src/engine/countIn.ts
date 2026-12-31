@@ -129,20 +129,51 @@ export const MAX_COUNT_OFF_WORD_LENGTH = 16;
 export const DEFAULT_CUSTOM_COUNT_OFF_WORDS: readonly string[] = ['ready', 'set'];
 
 /**
+ * A held count in the performer's own words: typed as a lone "-" (or "_"),
+ * a plain click with nothing said, so a cue can start earlier than the
+ * counts right before the call ("ready - - set" spreads over four counts).
+ */
+export const COUNT_OFF_REST = '-';
+
+/**
+ * Joins two short words said on one count: "and+a" is one count, spoken
+ * "and a" (see spokenCountOffWord).
+ */
+export const COUNT_OFF_JOIN = '+';
+
+/** True for a held count (COUNT_OFF_REST) in the custom words. */
+export function isCountOffRest(word: string): boolean {
+  return word === COUNT_OFF_REST;
+}
+
+/**
  * The custom count-off words typed by the performer: split on spaces and
- * commas, punctuation other than apostrophes and hyphens dropped ("Hit it!" →
- * ["hit", "it"]), lower-cased (the voice reads "SET" as letters on some
- * phones), each word cut to MAX_COUNT_OFF_WORD_LENGTH and at most
+ * commas, punctuation other than apostrophes, hyphens and "+" dropped ("Hit
+ * it!" → ["hit", "it"]), lower-cased (the voice reads "SET" as letters on
+ * some phones), each word cut to MAX_COUNT_OFF_WORD_LENGTH and at most
  * MAX_COUNT_OFF_WORDS words.
+ *
+ * - A lone "-" or "_" is a held count (COUNT_OFF_REST). Holds before the
+ *   first word are dropped: they'd only be silent clicks taking up count-in.
+ * - "+" joins words said on one count ("and + a" or "and+a" → "and+a").
  */
 export function parseCountOffWords(text: string): string[] {
-  return text
+  const tokens = text
     .toLowerCase()
+    .replace(/\s*\+\s*/g, COUNT_OFF_JOIN)
     .split(/[\s,;/]+/)
-    .map((w) => w.replace(/[^\p{L}\p{N}'-]/gu, '').replace(/^['-]+|['-]+$/g, ''))
+    .map((w) =>
+      /^[-_\u2013\u2014]+$/.test(w)
+        ? COUNT_OFF_REST
+        : w
+            .replace(/[^\p{L}\p{N}'+-]/gu, '')
+            .replace(/\++/g, COUNT_OFF_JOIN)
+            .replace(/^['+-]+|['+-]+$/g, ''),
+    )
     .filter((w) => w.length > 0)
-    .map((w) => w.slice(0, MAX_COUNT_OFF_WORD_LENGTH))
-    .slice(0, MAX_COUNT_OFF_WORDS);
+    .map((w) => w.slice(0, MAX_COUNT_OFF_WORD_LENGTH).replace(/\+$/, ''));
+  const first = tokens.findIndex((w) => !isCountOffRest(w));
+  return first < 0 ? [] : tokens.slice(first, first + MAX_COUNT_OFF_WORDS);
 }
 
 /** The words as the text field shows them: "ready set". */
@@ -228,7 +259,8 @@ export function countOffWord(
  */
 function cueWord(words: readonly string[], beforeCall: number, room: number): string | null {
   if (words.length === 0 || room < words.length) return null;
-  return words[words.length - 1 - beforeCall] ?? null;
+  const word = words[words.length - 1 - beforeCall];
+  return word === undefined || isCountOffRest(word) ? null : word;
 }
 
 /** "ready" two counts before the call, "and" right before it. */
@@ -248,14 +280,16 @@ const COUNT_OFF_DIGITS: Readonly<Record<string, number>> = {
 /**
  * A count-off word (as countOffWord gives it, in English) as the voice says
  * it in `language`: "five" → "cinco", "ready" → "listos", "and" → "y". The
- * performer's own words (`custom`) are said as typed, in any language.
+ * performer's own words (`custom`) are said as typed, in any language, with
+ * joined words ("and+a") said as two ("and a").
  */
 export function spokenCountOffWord(
   word: string,
   pattern: CountOffPattern = DEFAULT_COUNT_OFF_PATTERN,
   language: CallLanguage = DEFAULT_CALL_LANGUAGE,
 ): string {
-  if (pattern === 'custom' || language === 'en') return word;
+  if (pattern === 'custom') return word.split(COUNT_OFF_JOIN).join(' ');
+  if (language === 'en') return word;
   const digit = COUNT_OFF_DIGITS[word];
   if (digit !== undefined) return numberWordIn(digit, language);
   if (word === 'ready') return readyWordIn(language);
@@ -271,25 +305,40 @@ export function countsBeforeCall(countIn: number, settings: TossSettings): numbe
 /**
  * The note under the custom words field: when they're spoken, or why not.
  *
- * - no words: "Type up to 8 words, one per count."
+ * - no words: "Type up to 8 words, one per count — a - holds a count, and+a
+ *   says two on one."
  * - they fit: "Spoken on counts 13–15, one word per count, then the call."
+ *   With holds: "Spoken on counts 11–15, count 13 held, then the call."
  * - too many: "4 words but only 2 counts before the call — shorten the lead,
- *   lengthen the count-in or drop a word."
+ *   lengthen the count-in or drop a word." (holds count as words: "4 counts
+ *   with the holds but only 2 …")
  */
 export function customCountOffNote(
   words: readonly string[],
   countIn: number,
   settings: TossSettings,
 ): string {
-  if (words.length === 0) return `Type up to ${MAX_COUNT_OFF_WORDS} words, one per count.`;
+  if (words.length === 0) {
+    return `Type up to ${MAX_COUNT_OFF_WORDS} words, one per count — a ${COUNT_OFF_REST} holds a count, and${COUNT_OFF_JOIN}a says two on one.`;
+  }
   const room = countsBeforeCall(countIn, settings);
+  const holds = words.filter(isCountOffRest).length;
   if (words.length > room) {
     const counts = room === 1 ? '1 count' : `${room} counts`;
-    return `${words.length} words but only ${counts} before the call — shorten the lead, lengthen the count-in or drop a word.`;
+    const asked = holds > 0 ? `${words.length} counts with the holds` : `${words.length} words`;
+    return `${asked} but only ${counts} before the call — shorten the lead, lengthen the count-in or drop a word.`;
   }
   const last = settings.phraseLength - settings.leadCounts;
   const first = last - words.length + 1;
   const where = first === last ? `count ${last}` : `counts ${first}–${last}`;
+  if (holds > 0) {
+    const held = words.flatMap((w, i) => (isCountOffRest(w) ? [first + i] : []));
+    const list =
+      held.length === 1
+        ? `count ${held[0]}`
+        : `counts ${held.slice(0, -1).join(', ')} and ${held[held.length - 1]}`;
+    return `Spoken on ${where}, ${list} held, then the call.`;
+  }
   const each = words.length === 1 ? '' : ', one word per count';
   return `Spoken on ${where}${each}, then the call.`;
 }
@@ -329,8 +378,11 @@ export function countOffSummary(
   const words = countOffWords(countIn, settings, pattern, customWords);
   if (words.length === 0) return null;
   // Words, not digits: quoted so the toggle reads ('Speak the count-off ("ready, and", then the call)').
-  if (pattern === 'ready' || pattern === 'custom')
-    return `"${words.map((w) => w.word).join(', ')}"`;
+  if (pattern === 'ready') return `"${words.map((w) => w.word).join(', ')}"`;
+  // The performer's words as said, a held count as a dash: "ready, –, set".
+  if (pattern === 'custom') {
+    return `"${customWords.map((w) => (isCountOffRest(w) ? '–' : spokenCountOffWord(w, 'custom'))).join(', ')}"`;
+  }
   // A held count (a gap of more than one count) reads as a comma: "5 6, 5 6 7 8".
   return words
     .map((w, i) => {

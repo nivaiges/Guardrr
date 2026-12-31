@@ -266,6 +266,24 @@ describe('createPracticeSession', () => {
       session.stop();
     });
 
+    it('holds a count silently and says joined words on one count', () => {
+      // Lead 4: "and a" on 10, nothing on 11 (held), "go" on 12, the call on 13.
+      const { session, voice } = setup(120, 8, {
+        countOff: true,
+        countOffPattern: 'custom',
+        countOffWords: ['and+a', '-', 'go'],
+      });
+      session.start();
+      jest.advanceTimersByTime(2 * 500);
+      expect(voice.say.mock.calls.map((c) => c[0])).toEqual(['and a']);
+      jest.advanceTimersByTime(500);
+      expect(voice.say.mock.calls.map((c) => c[0])).toEqual(['and a', 'go']);
+      jest.advanceTimersByTime(500);
+      expect(voice.say).toHaveBeenLastCalledWith(speechTextForCall(session.callHistory()[0]));
+      expect(voice.say).not.toHaveBeenCalledWith('-');
+      session.stop();
+    });
+
     it('speaks the count-off and the call in the chosen language', () => {
       // "Calls in: Español": "cinco, seis" on 9 and 11, then the call in Spanish on 13.
       const { session, voice } = setup(120, 8, { countOff: true, callLanguage: 'es' });
