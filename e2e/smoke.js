@@ -509,6 +509,28 @@ async function main() {
       .then(() => true)
       .catch(() => false);
     check('your words are saved', savedWords);
+    // A lone "-" holds a count; "+" joins two words said on one count.
+    await wordsField.fill('go - and+a');
+    check(
+      'a held count shows as a dash and joined words as said',
+      await page.getByText('Speak the count-off ("go, –, and a", then the call)').isVisible(),
+    );
+    check(
+      'the note names the held count',
+      (await page.getByTestId('count-off-words-note').textContent()) ===
+        `Spoken on counts ${16 - LEAD_COUNTS - 2}–${16 - LEAD_COUNTS}, count ${16 - LEAD_COUNTS - 1} held, then the call.`,
+      await page.getByTestId('count-off-words-note').textContent(),
+    );
+    await page.evaluate(() => (window.__speech.length = 0));
+    await page.getByRole('button', { name: 'Start practice' }).click();
+    await page.waitForTimeout((COUNT_IN - LEAD_COUNTS + 1.5) * (60_000 / (BPM + 1)));
+    await page.getByRole('button', { name: 'Stop practice' }).click();
+    const heldWords = await page.evaluate(() => window.__speech.map((u) => u.text));
+    check(
+      'the held count is silent and joined words are said together',
+      heldWords.slice(0, 2).join(' | ') === 'go | and a' && heldWords.length === 3,
+      heldWords.map((t) => `"${t}"`).join(', ') || 'none',
+    );
     await wordsField.fill('one two three four five six seven eight');
     check(
       'too many words are flagged under the field',
