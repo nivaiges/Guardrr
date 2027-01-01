@@ -53,6 +53,9 @@ voice says "next set" ten seconds before, and the next set starts by itself with
 you can get water without walking back to the phone; "Stay stopped" turns the countdown off.
 Pick a number of **Sets** (2–5) as well and the phone runs the whole round ("Set 2 of 3"), then
 says "all sets done"; History marks each session with its place in the round ("✓ Set 2 of 3").
+To learn a toss at a new tempo, **Build up to tempo** (+3, +5 or +10 BPM) makes each set of the
+round faster than the last and ends on your tempo: 4 sets at 155 with +5 play at 140, 145, 150 and
+155 ("140 → 155 BPM" on the practice page). Your tempo setting never moves.
 
 Every session with at least one toss is saved to **History** (on the phone, up to 200 sessions):
 all-time sessions, tosses, catch rate and practice time, your best catch streak and when, the
@@ -267,6 +270,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | Sets in a round                                                                                                                                                   | All sets done                                                                                                                                          |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | ![Settings → Goal → Sets: 2, "2 sets of 10 with 0:30 rests: about 2:40 in all, then practice stops and says “all sets done”."](docs/screenshots/75-set-count.png) | ![Stopped: "All 2 sets done: 20 tosses, 20 caught (2:09 practicing), saved in History. Start begins a new round."](docs/screenshots/76-round-done.png) |
+
+| Build up to tempo                                                                                                                                    | The first set, slower                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Settings → Goal → Build up to tempo: +5, "Sets at 140, 145, 150 and 155 BPM: the last set is at your tempo."](docs/screenshots/81-tempo-build.png) | ![Practicing set 1 of 4 at "140 → 155 BPM · 16 counts · call on 13", "Toss 2 of 20 · Set 1 of 4"](docs/screenshots/82-tempo-build-practice.png) |
 
 | Resume after Stop                                                                                                                                                                                      | Resumed, with the time away, in History                                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |

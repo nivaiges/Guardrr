@@ -1081,6 +1081,31 @@ async function main() {
     await shot(round.page, '76-round-done');
     await round.context.close();
 
+    // Building up to tempo: 4 sets of 20, +5 BPM each, the last at Quads 155.
+    const build = await open('light', { clock: true });
+    await build.page.getByTestId('go-to-settings').click();
+    await build.page.getByRole('radio', { name: '20 tosses, then stop' }).click();
+    await build.page
+      .getByRole('radio', {
+        name: '1 minute rest, then the next set starts by itself',
+        exact: true,
+      })
+      .click();
+    await build.page.getByRole('radio', { name: '4 sets, then stop', exact: true }).click();
+    await build.page
+      .getByRole('radio', { name: '5 BPM faster each set, the last set at your tempo' })
+      .click();
+    await scrollTo(build.page.getByTestId('set-count'));
+    await build.page.waitForTimeout(200);
+    await shot(build.page, '81-tempo-build');
+    await build.page.getByTestId('go-to-practice').click();
+    await build.page.getByRole('button', { name: 'Start practice' }).click();
+    await build.page.clock.runFor(12_000);
+    await build.page.waitForTimeout(300);
+    await shot(build.page, '82-tempo-build-practice');
+    await build.page.getByRole('button', { name: 'Stop practice' }).click();
+    await build.context.close();
+
     // History: which sets were finished, and how far an early stop got.
     const sets = await open('light', { history: setsHistory(Date.now()) });
     await sets.page.getByTestId('go-to-settings').click();

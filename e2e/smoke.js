@@ -1633,6 +1633,31 @@ async function main() {
       roundsLine === 'All sets done in 1 of 1 round',
       roundsLine,
     );
+    // Building up to tempo over the round: the first set slower, the last at the saved tempo.
+    await setPage.getByRole('radio', { name: '5 BPM faster each set', exact: false }).click();
+    const buildNote = await setPage.getByTestId('tempo-build-note').textContent();
+    await setPage.getByTestId('go-to-practice').click();
+    const buildTitle = await setPage
+      .getByText(/ BPM · /)
+      .first()
+      .textContent();
+    await setPage.getByRole('button', { name: 'Start practice' }).click();
+    await setPage.clock.runFor(8_000);
+    await setPage.getByRole('button', { name: 'Stop practice' }).click();
+    await setPage.getByTestId('go-to-settings').click();
+    const builtRow = (await setPage.getByText(/^150 BPM · /).count())
+      ? await setPage
+          .getByText(/^150 BPM · /)
+          .first()
+          .textContent()
+      : null;
+    check(
+      'a round that builds up to tempo plays set 1 at 150 of 155 BPM and History keeps it',
+      buildNote === 'Sets at 150 and 155 BPM: the last set is at your tempo.' &&
+        /^150 → 155 BPM · /.test(buildTitle ?? '') &&
+        /150 BPM/.test(builtRow ?? ''),
+      JSON.stringify({ buildNote, buildTitle, builtRow }),
+    );
     await setCtx.close();
 
     // 5d'''. "Call the ones I drop more often": a drop marked while practicing
