@@ -54,6 +54,14 @@ describe('number of sets', () => {
     expect(setCountNote(2, 10, 30, 34_000)).toMatch(/^2 sets of 10 with 0:30 rests: about 1:38 /);
   });
 
+  it('adds up sets of different lengths (a round that builds up to tempo)', () => {
+    // 2:30 + 2:20 + 2:10 + 2 × 1:00 = 9:00.
+    expect(setCountNote(3, 20, 60, [150_000, 140_000, 130_000])).toMatch(/: about 9:00 in all/);
+    // A short list repeats its last length: 1:00 + 0:50 + 0:50 + 2 × 0:30 = 3:40.
+    expect(setCountNote(3, 10, 30, [60_000, 50_000])).toMatch(/: about 3:40 in all/);
+    expect(setCountNote(3, 20, 60, [130_000])).toBe(setCountNote(3, 20, 60, 130_000));
+  });
+
   it('labels the set within the round', () => {
     expect(roundSetLabel(2, 3)).toBe('Set 2 of 3');
     expect(roundSetLabel(4, 3)).toBe('Set 3 of 3');

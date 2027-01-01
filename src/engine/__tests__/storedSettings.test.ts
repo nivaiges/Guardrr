@@ -45,6 +45,7 @@ const custom: PracticeSettings = {
   tossSet: 20,
   setRest: 60,
   setCount: 3,
+  tempoBuild: 5,
 };
 
 describe('stored settings', () => {
@@ -325,6 +326,15 @@ describe('stored settings', () => {
     expect(parseStoredSettings(JSON.stringify({ setCount: '3' })).setCount).toBe(0);
     // Settings saved before the option existed have no end.
     expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).setCount).toBe(0);
+  });
+
+  it('keeps every set at one tempo unless a build-up was chosen', () => {
+    expect(DEFAULT_PRACTICE_SETTINGS.tempoBuild).toBe(0);
+    expect(parseStoredSettings(JSON.stringify({ tempoBuild: 10 })).tempoBuild).toBe(10);
+    expect(parseStoredSettings(JSON.stringify({ tempoBuild: 4 })).tempoBuild).toBe(0);
+    expect(parseStoredSettings(JSON.stringify({ tempoBuild: '5' })).tempoBuild).toBe(0);
+    // Settings saved before the option existed don't build up.
+    expect(parseStoredSettings(JSON.stringify({ bpm: 120 })).tempoBuild).toBe(0);
   });
 
   it('keeps the normal practice display unless Big was chosen', () => {

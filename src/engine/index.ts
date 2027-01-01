@@ -15,6 +15,7 @@ export * from './streakGoal';
 export * from './tossSet';
 export * from './setRest';
 export * from './setRounds';
+export * from './tempoBuild';
 export * from './accessibility';
 export * from './countIn';
 export * from './voiceRate';

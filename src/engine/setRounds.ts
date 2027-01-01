@@ -50,16 +50,22 @@ export function effectiveSetCount(sets: number, setTosses: number, restSeconds: 
 
 /**
  * The note under the setting: how long the whole round takes, from the
- * length of one set (setDurationMs) and the rests between them.
+ * length of one set (setDurationMs) and the rests between them. `setMs` can
+ * list each set's length instead, first to last, when the sets differ (a
+ * round that builds up to tempo, tempoBuild.ts); a short list repeats its
+ * last length.
  */
 export function setCountNote(
   sets: number,
   setTosses: number,
   restSeconds: number,
-  setMs: number,
+  setMs: number | readonly number[],
 ): string {
   if (sets <= 0) return 'Sets keep coming until Stop (or Stay stopped during a break).';
-  const allMs = sets * setMs + (sets - 1) * restSeconds * 1000;
+  const lengths = typeof setMs === 'number' ? [setMs] : setMs;
+  let setsMs = 0;
+  for (let i = 0; i < sets; i++) setsMs += lengths[Math.min(i, lengths.length - 1)] ?? 0;
+  const allMs = setsMs + (sets - 1) * restSeconds * 1000;
   return (
     `${sets} sets of ${setTosses} with ${setRestLabel(restSeconds)} rests: about ` +
     `${formatDuration(allMs)} in all, then practice stops and says “all sets done”.`
