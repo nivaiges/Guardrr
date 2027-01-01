@@ -1,5 +1,41 @@
 # Changelog
 
+## 2027-01-01
+
+### Added
+
+- **Build up to tempo over a round of sets.** Settings → Goal → Sets → **Build up to tempo**: Off
+  (default), +3, +5 or +10 BPM. Each set of the round plays that much faster than the one before,
+  and the last set is at your tempo — 4 sets of 20 at Quads 155 with +5 play at 140, 145, 150 and 155. The note lists the tempos ("Sets at 140, 145, 150 and 155 BPM: the last set is at your
+  tempo."), the practice page title reads "140 → 155 BPM" until the last set, the round's time in
+  the Sets note adds each set up at its own tempo, and History records each set at the tempo it
+  was played at. The row shows once a number of sets is picked.
+- Engine: `tempoBuild.ts` (`TEMPO_BUILD_OPTIONS`, `setTempo`, `roundTempos`, `effectiveTempoBuild`,
+  `tempoBuildNote`, labels and parsing), `PracticeSettings.tempoBuild`; `setCountNote` takes a list
+  of set lengths; `usePracticeSession().start(atBpm)` starts a new session at a given tempo.
+- 10 new unit and App tests (1236 total), 1 new smoke check (195); screenshots 81-tempo-build and
+  82-tempo-build-practice, and 75-set-count now shows the new row.
+
+### Decisions
+
+- **End on your tempo, don't start there.** A speed-trainer build usually aims _at_ a tempo, so the
+  saved tempo is the last set's, the tempo setting never changes by itself, and a preset's tempo
+  stays the tempo the drill is aimed at. Sets never go below 20 BPM (the note says so if the step
+  would).
+- **Only in a round.** Without a number of sets there's no last set to land on; without a rest
+  each set is started by hand, where the tempo stepper already does the job.
+- **Stop mid-round keeps the tempo for Resume.** After a plain Stop the title still shows that
+  set's tempo (Resume continues it); Start begins a new round at the slowest set.
+- **Not kept with presets yet.** A preset's Goal switch keeps the set, rest and number of sets;
+  whether the build belongs there too is on the roadmap for device testing.
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Settings → Goal: Tosses in a set 10, Rest 0:30, Sets 3, Build up to tempo +10. At 155 BPM the
+  title should read "135 → 155 BPM"; Start and listen for the slower clicks, then the break, then
+  set 2 at 145 and set 3 at 155 ("155 BPM" in the title). History should show 135, 145 and 155.
+
 ## 2026-12-31
 
 ### Added

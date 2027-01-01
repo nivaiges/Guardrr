@@ -380,6 +380,13 @@
       readers hear "resumed once, 4 minutes away", and Share adds a "Minutes away" column.
 - [ ] Time away on device: check whether a coach wants each run's time (or each break) listed
       separately rather than the total, and whether the time away belongs in the totals line.
+- [x] Build up to tempo over a round — Settings → Goal → Sets → **Build up to tempo** (+3 / +5 /
+      +10 BPM): each set of the round faster than the last, the last set at the saved tempo
+      (140, 145, 150, 155); History keeps each set's tempo, the saved tempo never moves.
+- [ ] Build up on device: check whether +3/+5/+10 are the right steps, whether performers want the
+      build kept with a preset (today it isn't), and whether "next set" should say the new tempo.
+- [ ] Build up without a round: a step every N tosses within one long run (needs re-tempo at a
+      phrase boundary, which the session can already do smoothly), if performers ask.
 - [ ] Left the screen: check on device that a short trip to Control Center / a notification
       banner doesn't stop practice (iOS reports `inactive`, not `background`), and what Android
       reports for the notification shade.
