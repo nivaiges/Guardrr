@@ -5,6 +5,7 @@ import {
   SET_REST_OPTIONS,
   STREAK_GOAL_OPTIONS,
   StreakGoal,
+  TEMPO_BUILD_OPTIONS,
   TOSS_SET_OPTIONS,
   setRestAccessibilityLabel,
   setRestLabel,
@@ -14,6 +15,8 @@ import {
   showStreakNote,
   streakGoalAccessibilityLabel,
   streakGoalLabel,
+  tempoBuildAccessibilityLabel,
+  tempoBuildLabel,
   tossSetAccessibilityLabel,
   tossSetLabel,
 } from '../engine';
@@ -24,7 +27,8 @@ import { Segmented, Toggle } from './controls';
  * Settings → Goal: catches in a row to aim for and whether practice stops
  * there, and a set of so many tosses after which it stops (tossSet.ts), with
  * an optional rest before the next set starts by itself (setRest.ts) and,
- * with a rest, how many sets make a round before practice stops (setRounds.ts).
+ * with a rest, how many sets make a round before practice stops (setRounds.ts),
+ * and, in a round, how much faster each set is (tempoBuild.ts).
  */
 export function StreakGoalSettings({
   goal,
@@ -38,6 +42,9 @@ export function StreakGoalSettings({
   setCount,
   onSetCountChange,
   setCountNote,
+  tempoBuild,
+  onTempoBuildChange,
+  tempoBuildNote,
   showStreak = false,
   onShowStreakChange,
 }: {
@@ -58,6 +65,11 @@ export function StreakGoalSettings({
   onSetCountChange?: (sets: number) => void;
   /** How long the round takes (setCountNote). */
   setCountNote?: string;
+  /** BPM faster each set; the row is shown with onTempoBuildChange once a number of sets is on. */
+  tempoBuild?: number;
+  onTempoBuildChange?: (step: number) => void;
+  /** Which tempo each set plays at (tempoBuildNote). */
+  tempoBuildNote?: string;
   /**
    * Without a goal, count catches in a row on the practice page anyway. The
    * toggle shows only with a handler and no goal (a goal's line counts it).
@@ -147,6 +159,24 @@ export function StreakGoalSettings({
                     <Text style={styles.note} testID="set-count-note">
                       {setCountNote}
                     </Text>
+                  ) : null}
+                  {onTempoBuildChange && (setCount ?? 0) > 0 ? (
+                    <View style={styles.set}>
+                      <Segmented
+                        label="Build up to tempo"
+                        options={TEMPO_BUILD_OPTIONS}
+                        value={tempoBuild ?? 0}
+                        onChange={onTempoBuildChange}
+                        optionLabel={tempoBuildLabel}
+                        optionAccessibilityLabel={tempoBuildAccessibilityLabel}
+                        testID="tempo-build"
+                      />
+                      {tempoBuildNote ? (
+                        <Text style={styles.note} testID="tempo-build-note">
+                          {tempoBuildNote}
+                        </Text>
+                      ) : null}
+                    </View>
                   ) : null}
                 </View>
               ) : null}

@@ -98,6 +98,10 @@ import {
   roundOver,
   roundProgressLabel,
   roundSetLabel,
+  roundTempos,
+  setTempo,
+  effectiveTempoBuild,
+  tempoBuildNote,
   voiceTestPhraseIn,
   sessionRecord,
   setDoneNote,
@@ -227,6 +231,12 @@ function GuardrrApp() {
   );
   // Toss set: the session stops itself after so many tosses (tossSet.ts).
   const { tossSet } = saved;
+  // The sets finished so far in this round (setRounds.ts); a fresh Start begins a new one.
+  const [round, setRound] = useState<RoundTotals>(EMPTY_ROUND);
+  const roundSets = effectiveSetCount(saved.setCount, saved.tossSet, saved.setRest);
+  // Building up to tempo (tempoBuild.ts): each set of the round is faster, the last at `bpm`.
+  const tempoStep = effectiveTempoBuild(saved.tempoBuild, roundSets);
+  const playTempo = setTempo(bpm, tempoStep, round.sets + 1, roundSets);
   const onSetDone = useRef<() => void>(() => {});
   const setOptions = useMemo<TossSetOptions>(
     () => ({ tosses: tossSet, onDone: () => onSetDone.current() }),
@@ -246,7 +256,7 @@ function GuardrrApp() {
     stop,
     toggleDrop,
   } = usePracticeSession(
-    bpm,
+    playTempo,
     settings,
     cueOptions,
     countIn,
@@ -277,15 +287,12 @@ function GuardrrApp() {
   // drop is marked (or undone) after Stop. While practicing, it is saved when
   // the app goes to the background, so a session isn't lost if the app is
   // closed from there.
-  // The sets finished so far in this round (setRounds.ts); a fresh Start begins a new one.
-  const [round, setRound] = useState<RoundTotals>(EMPTY_ROUND);
-  const roundSets = effectiveSetCount(saved.setCount, saved.tossSet, saved.setRest);
   // The session is labelled with the tempo, phrase, preset, streak goal, toss set (and
   // which set of the round it is) and whether dropped calls came up more often, at Stop;
   // changing settings after Stop doesn't relabel it (only a late drop re-saves).
   const playing = useMemo<SessionLabel>(
     () => ({
-      bpm,
+      bpm: playTempo,
       phraseLength: activeSettings.phraseLength,
       preset: presetForToss(activeSettings, customPresets)?.name ?? null,
       goal: saved.streakGoal.count,
@@ -294,7 +301,7 @@ function GuardrrApp() {
       round: roundSets > 0 ? { set: round.sets + 1, sets: roundSets } : null,
     }),
     [
-      bpm,
+      playTempo,
       activeSettings,
       customPresets,
       saved.streakGoal.count,
@@ -471,9 +478,10 @@ function GuardrrApp() {
     setResumable(false);
     // Start during a break (or the break running out) goes on with the round.
     if (!rest) setRound(EMPTY_ROUND);
+    const startTempo = rest ? playTempo : setTempo(bpm, tempoStep, 1, roundSets);
     setRest(null);
-    start();
-    AccessibilityInfo.announceForAccessibility(practiceStartedAnnouncement(bpm, settings));
+    start(startTempo);
+    AccessibilityInfo.announceForAccessibility(practiceStartedAnnouncement(startTempo, settings));
   };
   // Continue the interrupted session (same History entry), with a fresh count-in.
   const onResume = () => {
@@ -698,7 +706,8 @@ function GuardrrApp() {
                   Guardrr
                 </Text>
                 <Text style={styles.subtitle}>
-                  {bpm} BPM · {activeSettings.phraseLength} counts · call on{' '}
+                  {playTempo === bpm ? bpm : `${playTempo} → ${bpm}`} BPM ·{' '}
+                  {activeSettings.phraseLength} counts · call on{' '}
                   {activeSettings.phraseLength - activeSettings.leadCounts + 1}
                 </Text>
               </View>
@@ -910,8 +919,14 @@ function GuardrrApp() {
                 saved.setCount,
                 tossSet,
                 saved.setRest,
-                setDurationMs(tossSet, settings, bpm, countIn),
+                // Each set's length at its own tempo, when the round builds up to tempo.
+                roundTempos(bpm, saved.tempoBuild, saved.setCount).map((tempo) =>
+                  setDurationMs(tossSet, settings, tempo, countIn),
+                ),
               )}
+              tempoBuild={saved.tempoBuild}
+              onTempoBuildChange={(next) => update((s) => ({ ...s, tempoBuild: next }))}
+              tempoBuildNote={tempoBuildNote(saved.tempoBuild, bpm, saved.setCount)}
             />
             <CameraSettings camera={camera} onChange={setCamera} />
             <AppearanceSettings

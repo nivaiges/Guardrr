@@ -584,6 +584,30 @@ describe('App', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
     });
 
+    it('builds up to tempo over a round, the last set at the saved tempo', async () => {
+      await renderApp({ ...SAVED, tossSet: 10, setRest: 30, setCount: 2, tempoBuild: 10 });
+      expect(screen.getByText(/110 → 120 BPM/)).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      // Set 1 at 110 BPM: 88 counts of about 545 ms, played in steps.
+      for (let i = 0; i < 100; i++) await playMs(MS_PER_COUNT);
+      expect(mockSpoken.at(-1)).toBe('done');
+      // The break shows the next set's tempo: the saved one, as it's the last.
+      expect(screen.getByText(/^120 BPM/)).toBeTruthy();
+      await playMs(30_500);
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set 2 of 2: 10 tosses');
+      await playMs(20 * MS_PER_COUNT);
+      await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+      const sessions = await storedHistory();
+      // History keeps each set's own tempo (newest first); the saved tempo never moved.
+      expect(sessions.map((r) => r.bpm)).toEqual([120, 110]);
+      expect(JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}').bpm).toBe(120);
+      // Start begins a new round, slow again.
+      await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
+      expect(screen.getByText(/110 → 120 BPM/)).toBeTruthy();
+      expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set 1 of 2: 10 tosses');
+      await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));
+    });
+
     it('keeps the round when Start begins the next set early, not after Stay stopped', async () => {
       await renderApp({ ...SAVED, tossSet: 10, setRest: 60, setCount: 3 });
       await fireEvent.press(screen.getByRole('button', { name: 'Start practice' }));
@@ -680,6 +704,31 @@ describe('App', () => {
       screen.getByRole('radio', { name: 'No rest timer, Start begins the next set' }),
     );
     expect(screen.queryByTestId('set-count')).toBeNull();
+  });
+
+  it('offers building up to tempo once a number of sets is on, and saves it', async () => {
+    await renderApp({ ...SAVED, tossSet: 20, setRest: 60 });
+    await fireEvent.press(screen.getByTestId('go-to-settings'));
+    expect(screen.queryByTestId('tempo-build')).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: '3 sets, then stop' }));
+    expect(screen.getByTestId('tempo-build-note')).toHaveTextContent('Every set at 120 BPM.');
+    const sameTempo = screen.getByTestId('set-count-note').props.children as string;
+    await fireEvent.press(
+      screen.getByRole('radio', { name: '10 BPM faster each set, the last set at your tempo' }),
+    );
+    expect(screen.getByTestId('tempo-build-note')).toHaveTextContent(
+      'Sets at 100, 110 and 120 BPM: the last set is at your tempo.',
+    );
+    // Slower sets take longer: the round's time adds each set up at its own tempo.
+    expect(screen.getByTestId('set-count-note')).not.toHaveTextContent(sameTempo);
+    await playMs(1000);
+    const stored = JSON.parse((await AsyncStorage.getItem(SETTINGS_STORAGE_KEY)) ?? '{}');
+    expect(stored.tempoBuild).toBe(10);
+    // No end, no build-up row (the step stays saved).
+    await fireEvent.press(
+      screen.getByRole('radio', { name: 'No end, sets keep coming until Stop' }),
+    );
+    expect(screen.queryByTestId('tempo-build')).toBeNull();
   });
 
   describe('Call the ones I drop more often', () => {

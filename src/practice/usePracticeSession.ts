@@ -35,7 +35,8 @@ export interface PracticeSessionState {
   pendingChange: PendingSettingsChange | null;
   /** Session count index of the next count (counts played since the latest Start). */
   nextCountIndex: number;
-  start(): void;
+  /** Start a new session; `atBpm` starts it at that tempo instead (a round building up to tempo). */
+  start(atBpm?: number): void;
   /**
    * Start a new run that continues the last session's stats (same start
    * time, tosses, drops; the time stopped isn't counted), with a fresh
@@ -263,7 +264,14 @@ export function usePracticeSession(
     },
     [settings, cueOptions, countIn, voiceRate, voice, syncFromSession],
   );
-  const start = useCallback(() => begin(false), [begin]);
+  const start = useCallback(
+    (atBpm?: number) => {
+      // The tempo for the next render is already on its way; start at it now.
+      if (atBpm !== undefined && !session.current?.running) bpmRef.current = atBpm;
+      begin(false);
+    },
+    [begin],
+  );
   const resume = useCallback(() => begin(true), [begin]);
   const applyNow = useCallback(() => {
     if (!session.current?.running) return;
