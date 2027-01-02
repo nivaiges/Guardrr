@@ -1103,7 +1103,12 @@ async function main() {
     await build.page.clock.runFor(12_000);
     await build.page.waitForTimeout(300);
     await shot(build.page, '82-tempo-build-practice');
-    await build.page.getByRole('button', { name: 'Stop practice' }).click();
+    // Set 1 at 140 BPM runs to its end (about 2:30): the break names set 2's tempo.
+    await build.page.clock.runFor(150_000);
+    await build.page.getByTestId('stay-stopped').waitFor({ timeout: 15_000 });
+    await build.page.waitForTimeout(300);
+    await shot(build.page, '84-tempo-build-rest');
+    await build.page.getByTestId('stay-stopped').click();
     // A preset of your own keeps the build-up with its round ("Keep the goal too").
     await build.page.getByTestId('go-to-settings').click();
     await build.page.getByTestId('call-shortcut-odd').click();

@@ -593,7 +593,13 @@ describe('App', () => {
       expect(mockSpoken.at(-1)).toBe('done');
       // The break shows the next set's tempo: the saved one, as it's the last.
       expect(screen.getByText(/^120 BPM/)).toBeTruthy();
-      await playMs(30_500);
+      expect(screen.getByTestId('interrupted-note')).toHaveTextContent(
+        /Next set in 0:[23]\d at 120 BPM\.$/,
+      );
+      // Ten seconds before, the voice names it too.
+      await playMs(21_000);
+      expect(mockSpoken.at(-1)).toBe('next set, 120');
+      await playMs(9_500);
       expect(screen.getByTestId('goal-progress')).toHaveTextContent('Set 2 of 2: 10 tosses');
       await playMs(20 * MS_PER_COUNT);
       await fireEvent.press(screen.getByRole('button', { name: 'Stop practice' }));

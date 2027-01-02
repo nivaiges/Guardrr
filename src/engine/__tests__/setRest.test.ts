@@ -88,9 +88,23 @@ describe('rest between sets', () => {
     );
   });
 
+  it("names the next set's tempo when the round builds up to it", () => {
+    expect(restCountdownLabel(42, 145)).toBe('Next set in 0:42 at 145 BPM');
+    expect(restCountdownSpoken(42, 145)).toBe('Next set in 42 seconds at 145 BPM');
+    expect(restCountdownLabel(42, 0)).toBe('Next set in 0:42');
+    expect(
+      setRestingNote({ tosses: 20, catches: 18, duration: '2:10' }, 58, 'Set 1 of 4', 145),
+    ).toBe(
+      'Set 1 of 4 done: 20 tosses, 18 caught (2:10), saved in History. Next set in 0:58 at 145 BPM.',
+    );
+    expect(restHeadsUpSpeechText('en', 145)).toBe('next set, 145');
+    expect(restHeadsUpSpeechText('es', 150)).toBe('siguiente serie, 150');
+    expect(restHeadsUpSpeechText('en', undefined)).toBe('next set');
+  });
+
   it('says "next set" in every call language', () => {
     expect(restHeadsUpSpeechText()).toBe('next set');
-    const words = CALL_LANGUAGES.map(restHeadsUpSpeechText);
+    const words = CALL_LANGUAGES.map((language) => restHeadsUpSpeechText(language));
     expect(new Set(words).size).toBe(CALL_LANGUAGES.length);
     for (const w of words) expect(w.length).toBeGreaterThan(0);
   });

@@ -92,29 +92,41 @@ export function restHeadsUpDue(
   );
 }
 
-/** The countdown on the practice page: "Next set in 0:42". */
-export function restCountdownLabel(secondsLeft: number): string {
-  return `Next set in ${formatDuration(secondsLeft * 1000)}`;
+/**
+ * " at 145 BPM" when the round builds up to tempo (tempoBuild.ts) and the
+ * next set plays at `nextBpm`; nothing otherwise.
+ */
+const atTempo = (nextBpm?: number) =>
+  nextBpm !== undefined && nextBpm > 0 ? ` at ${Math.round(nextBpm)} BPM` : '';
+
+/**
+ * The countdown on the practice page: "Next set in 0:42", or "Next set in
+ * 0:42 at 145 BPM" when the round builds up to tempo.
+ */
+export function restCountdownLabel(secondsLeft: number, nextBpm?: number): string {
+  return `Next set in ${formatDuration(secondsLeft * 1000)}${atTempo(nextBpm)}`;
 }
 
-/** The same for screen readers: "Next set in 42 seconds". */
-export function restCountdownSpoken(secondsLeft: number): string {
-  return `Next set in ${spokenDuration(secondsLeft * 1000)}`;
+/** The same for screen readers: "Next set in 42 seconds (at 145 BPM)". */
+export function restCountdownSpoken(secondsLeft: number, nextBpm?: number): string {
+  return `Next set in ${spokenDuration(secondsLeft * 1000)}${atTempo(nextBpm)}`;
 }
 
 /**
  * The note on the practice page after a set, while the break counts down.
- * In a round of sets (setRounds.ts) it starts with which one: "Set 1 of 3 done".
+ * In a round of sets (setRounds.ts) it starts with which one: "Set 1 of 3 done",
+ * and, building up to tempo, ends with the next set's: "Next set in 0:42 at 145 BPM."
  */
 export function setRestingNote(
   summary: Pick<StatsSummary, 'tosses' | 'catches' | 'duration'>,
   secondsLeft: number,
   setOfRound: string | null = null,
+  nextBpm?: number,
 ): string {
   const tosses = `${summary.tosses} ${summary.tosses === 1 ? 'toss' : 'tosses'}`;
   return (
     `${setOfRound ?? 'Set'} done: ${tosses}, ${summary.catches} caught (${summary.duration}), saved in History. ` +
-    `${restCountdownLabel(secondsLeft)}.`
+    `${restCountdownLabel(secondsLeft, nextBpm)}.`
   );
 }
 
@@ -128,7 +140,15 @@ const NEXT_SET: Readonly<Record<CallLanguage, string>> = {
   pt: 'próxima série',
 };
 
-/** What the voice says shortly before the next set, in the calls' language. */
-export function restHeadsUpSpeechText(language: CallLanguage = DEFAULT_CALL_LANGUAGE): string {
-  return NEXT_SET[language];
+/**
+ * What the voice says shortly before the next set, in the calls' language:
+ * "next set", or "next set, 145" when the round builds up to tempo, so the
+ * performer hears the step coming (the number is read in the voice's language).
+ */
+export function restHeadsUpSpeechText(
+  language: CallLanguage = DEFAULT_CALL_LANGUAGE,
+  nextBpm?: number,
+): string {
+  const words = NEXT_SET[language];
+  return nextBpm !== undefined && nextBpm > 0 ? `${words}, ${Math.round(nextBpm)}` : words;
 }

@@ -237,6 +237,8 @@ function GuardrrApp() {
   // Building up to tempo (tempoBuild.ts): each set of the round is faster, the last at `bpm`.
   const tempoStep = effectiveTempoBuild(saved.tempoBuild, roundSets);
   const playTempo = setTempo(bpm, tempoStep, round.sets + 1, roundSets);
+  // Building up, the break names the next set's tempo ("Next set in 0:42 at 145 BPM").
+  const nextSetTempo = tempoStep > 0 ? playTempo : undefined;
   const onSetDone = useRef<() => void>(() => {});
   const setOptions = useMemo<TossSetOptions>(
     () => ({ tosses: tossSet, onDone: () => onSetDone.current() }),
@@ -552,7 +554,7 @@ function GuardrrApp() {
       if (!rest) return 0;
       const left = restSecondsLeft(rest.endsAt, now);
       if (restHeadsUpDue(previous, left, rest.seconds)) {
-        sayAloud(restHeadsUpSpeechText(cueOptions.callLanguage));
+        sayAloud(restHeadsUpSpeechText(cueOptions.callLanguage, nextSetTempo));
       }
       setRestLeft(left);
       if (restOver(rest.endsAt, now)) onStart();
@@ -625,7 +627,12 @@ function GuardrrApp() {
             ? interrupted.roundDone
               ? roundDoneNote(interrupted.roundDone)
               : rest
-                ? setRestingNote(interrupted.summary, restLeft, interrupted.setOfRound ?? null)
+                ? setRestingNote(
+                    interrupted.summary,
+                    restLeft,
+                    interrupted.setOfRound ?? null,
+                    nextSetTempo,
+                  )
                 : setDoneNote(interrupted.summary)
             : interrupted.byStop
               ? stopResumeNote(interrupted.summary)
@@ -659,7 +666,7 @@ function GuardrrApp() {
             style={({ pressed }) => [styles.resumeButton, pressed && styles.pressed]}
             onPress={onStayStopped}
             accessibilityRole="button"
-            accessibilityLabel={`Stay stopped. ${restCountdownSpoken(restLeft)}`}
+            accessibilityLabel={`Stay stopped. ${restCountdownSpoken(restLeft, nextSetTempo)}`}
             accessibilityHint="Turns the rest timer off; Start begins the next set"
           >
             <Text style={styles.resumeText}>Stay stopped</Text>
