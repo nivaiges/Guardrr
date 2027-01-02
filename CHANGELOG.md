@@ -1,5 +1,42 @@
 # Changelog
 
+## 2027-01-02
+
+### Added
+
+- **Presets keep the build-up to tempo.** A preset saved with **Keep the goal too** now keeps
+  Settings → Goal → Sets → Build up to tempo with its round: the goal line reads "Goal: 4 sets of
+  20, 1:00 rests, +5 BPM each", applying the preset sets the step (Off too), and changing the step
+  offers "Save goal to …". "Keep goal: …" on a preset already saved keeps it as well.
+- **The break names the next set's tempo.** In a round that builds up to tempo, the note after a
+  set reads "Set 1 of 4 done: … Next set in 0:38 at 145 BPM.", screen readers hear the tempo with
+  the countdown, and the voice says "next set, 145" ten seconds before the set starts.
+- Engine: `PresetRound.build` (presetGoal.ts) through `presetRoundOf`, `presetRoundDiffers`,
+  `applyPresetRound` and `parseStoredPresetRound`; `restCountdownLabel`, `restCountdownSpoken`,
+  `setRestingNote` and `restHeadsUpSpeechText` take the next set's tempo.
+- 8 new unit, component and App tests (1244 total), 1 new smoke check (196); screenshots
+  83-preset-build and 84-tempo-build-rest.
+
+### Decisions
+
+- **The step lives with the round.** It only means something in a round with rests and a number of
+  sets, so that's the only time a preset keeps it; a preset whose round has no end leaves the
+  step as it is, like the hidden number of sets without a rest.
+- **Presets from before today leave the step alone** (they have no `build`), so nothing changes for
+  drills already saved until they're saved again; a broken stored step loses only itself.
+- **Say the tempo only while building up.** A round without a build still hears just "next set";
+  the tempo is added as digits, which each voice reads in its own language ("siguiente serie,
+  150").
+
+### To test on your phone
+
+- No new native code: works in the current development build or Expo Go.
+- Settings → Goal: Tosses in a set 10, Rest 0:30, Sets 3, Build up to tempo +10. Save a preset with
+  Keep the goal too; the goal line should end "+10 BPM each". Set Build up to Off, apply another
+  preset, then yours: +10 should be back.
+- Start that round: after set 1 the note should say "… at 145 BPM" (at 155), and ten seconds
+  before set 2 you should hear "next set, 145". Check the number is clear and not rushed.
+
 ## 2027-01-01
 
 ### Added

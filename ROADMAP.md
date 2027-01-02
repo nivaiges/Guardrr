@@ -51,7 +51,7 @@
 - [x] Morning check: typecheck, lint, unit tests, iOS/Android/web bundles and a headless web smoke test, every morning (GitHub workflow + scheduled task that notifies on failure).
 - [x] Display: the 16-dot phrase strip wrapped onto a second line on a 390-pt-wide phone — dots now shrink to fit, long phrases split into even rows (`phraseStripLayout`).
 - [ ] Morning check on real platforms: Maestro flows on an Android emulator in CI (free), and iOS simulator later (needs macOS runners).
-- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History) the streak goal columns in Share, Resume after a plain Stop, Show my streak, Resumed in History, the time away and held / joined count-off words: done.
+- [ ] Extend the smoke test as features land (e.g. count-in options). Hand-picked calls, call shortcuts, History editing, custom presets, the voice list (novelty row, search), dropped calls more often (note, History mark) and toss sets (History mark, kept with a preset too, rest between sets, a round of sets, a round in History, rounds counted in History) the streak goal columns in Share, Resume after a plain Stop, Show my streak, Resumed in History, the time away, held / joined count-off words and the build-up kept with a preset: done.
 
 - [x] Validate that a called toss count fits inside the phrase (e.g. a 7-count toss in an 8-count phrase is fine; in a 4-count phrase it isn't).
 - [ ] Decide whether TTS lead time needs compensation for speech-engine latency (measure on device).
@@ -383,8 +383,12 @@
 - [x] Build up to tempo over a round — Settings → Goal → Sets → **Build up to tempo** (+3 / +5 /
       +10 BPM): each set of the round faster than the last, the last set at the saved tempo
       (140, 145, 150, 155); History keeps each set's tempo, the saved tempo never moves.
-- [ ] Build up on device: check whether +3/+5/+10 are the right steps, whether performers want the
-      build kept with a preset (today it isn't), and whether "next set" should say the new tempo.
+- [x] Build up with presets: a preset kept with its goal keeps the step with its round ("4 sets of
+      20, 1:00 rests, +5 BPM each"), 0 to turn it off; older presets leave the step alone.
+- [x] Build up in the break: "Next set in 0:42 at 145 BPM" on the practice page, and the voice says
+      "next set, 145" ten seconds before.
+- [ ] Build up on device: check whether +3/+5/+10 are the right steps, and that "next set, 145" is
+      quick enough to follow in the break (or whether the number alone is better).
 - [ ] Build up without a round: a step every N tosses within one long run (needs re-tempo at a
       phrase boundary, which the session can already do smoothly), if performers ask.
 - [ ] Left the screen: check on device that a short trip to Control Center / a notification
