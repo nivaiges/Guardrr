@@ -115,7 +115,8 @@ export function presetSoundsDiffer(settings: PracticeSettings, preset: PracticeP
 
 /**
  * True when the preset keeps its goal and the current streak goal, or the
- * set (or the round: rest and number of sets) it keeps with it, is another one.
+ * set (or the round: rest, number of sets and build-up step) it keeps with it,
+ * is another one.
  */
 export function presetGoalDiffers(settings: PracticeSettings, preset: PracticePreset): boolean {
   if (!preset.goal) return false;
@@ -123,13 +124,13 @@ export function presetGoalDiffers(settings: PracticeSettings, preset: PracticePr
     !samePresetGoal(preset.goal, settings.streakGoal) ||
     presetSetDiffers(preset.set, settings.tossSet) ||
     (preset.set !== undefined &&
-      presetRoundDiffers(preset.round, settings.setRest, settings.setCount))
+      presetRoundDiffers(preset.round, settings.setRest, settings.setCount, settings.tempoBuild))
   );
 }
 
 /** The round a preset kept with its goal now saves with its set (undefined without a set). */
 function roundToSave(settings: PracticeSettings): PresetRound | undefined {
-  return presetRoundOf(settings.tossSet, settings.setRest, settings.setCount);
+  return presetRoundOf(settings.tossSet, settings.setRest, settings.setCount, settings.tempoBuild);
 }
 
 /**

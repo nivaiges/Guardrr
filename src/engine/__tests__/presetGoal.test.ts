@@ -278,9 +278,9 @@ describe('the round kept with the set', () => {
 
   it('is only kept with a set, and the number of sets only with a rest', () => {
     expect(presetRoundOf(0, 60, 3)).toBeUndefined();
-    expect(presetRoundOf(20, 60, 3)).toEqual({ rest: 60, sets: 3 });
+    expect(presetRoundOf(20, 60, 3)).toEqual({ rest: 60, sets: 3, build: 0 });
     expect(presetRoundOf(20, 0, 3)).toEqual({ rest: 0, sets: 0 });
-    expect(save(round).saved!.round).toEqual({ rest: 60, sets: 3 });
+    expect(save(round).saved!.round).toEqual({ rest: 60, sets: 3, build: 0 });
     expect(save({ ...round, tossSet: 0 }).saved).not.toHaveProperty('round');
     expect(save(round, false).saved).not.toHaveProperty('round');
   });
@@ -321,6 +321,7 @@ describe('the round kept with the set', () => {
     expect(updateCustomPreset(presets, presets[0].id, four).changed!.round).toEqual({
       rest: 60,
       sets: 4,
+      build: 0,
     });
     const noSet = updateCustomPreset(presets, presets[0].id, { ...round, tossSet: 0 }).changed!;
     expect(noSet.set).toBe(0);
@@ -339,7 +340,7 @@ describe('the round kept with the set', () => {
 
   it('round-trips through storage; a broken round, or one without a set, is dropped', () => {
     const { presets } = save(round);
-    expect(serializeCustomPresets(presets)).toMatch(/"round":\{"rest":60,"sets":3\}/);
+    expect(serializeCustomPresets(presets)).toMatch(/"round":\{"rest":60,"sets":3,"build":0\}/);
     expect(parseStoredCustomPresets(serializeCustomPresets(presets))).toEqual(presets);
     const raw = JSON.parse(serializeCustomPresets(presets));
     raw.presets[0].round = { rest: 45, sets: 3 };
@@ -350,5 +351,73 @@ describe('the round kept with the set', () => {
     for (const junk of [null, 60, { rest: 60 }, { rest: 60, sets: 9 }, { rest: '60', sets: 3 }])
       expect(parseStoredPresetRound(junk)).toBeUndefined();
     expect(parseStoredPresetRound({ rest: 0, sets: 4 })).toEqual({ rest: 0, sets: 0 });
+  });
+});
+
+describe('the build-up kept with the round', () => {
+  /** 4 sets of 20 with a minute between, 5 BPM faster each set. */
+  const building: PracticeSettings = {
+    ...drill,
+    tossSet: 20,
+    setRest: 60,
+    setCount: 4,
+    tempoBuild: 5,
+  };
+  const save = (settings: PracticeSettings) =>
+    saveCustomPreset([], settings, 'Build', 1000, { goal: true });
+
+  it('is kept only with rests and a number of sets, 0 for none', () => {
+    expect(presetRoundOf(20, 60, 4, 5)).toEqual({ rest: 60, sets: 4, build: 5 });
+    expect(presetRoundOf(20, 60, 0, 5)).toEqual({ rest: 60, sets: 0 });
+    expect(presetRoundOf(20, 0, 4, 5)).toEqual({ rest: 0, sets: 0 });
+    expect(save(building).saved!.round).toEqual({ rest: 60, sets: 4, build: 5 });
+    expect(save({ ...building, tempoBuild: 0 }).saved!.round!.build).toBe(0);
+  });
+
+  it('says the step with the round', () => {
+    const round = { rest: 60, sets: 4, build: 5 };
+    expect(describePresetGoal(NO_GOAL, 20, round)).toBe('4 sets of 20, 1:00 rests, +5 BPM each');
+    expect(describePresetGoal(NO_GOAL, 20, { ...round, build: 0 })).toBe(
+      '4 sets of 20, 1:00 rests',
+    );
+    expect(keepGoalLinkText(TEN_STOP, 20, round)).toBe(
+      'Keep goal: 10 in a row, 4 sets of 20, 1:00 rests, +5 BPM each',
+    );
+  });
+
+  it('sets the step when applied; older presets and rounds without an end leave it alone', () => {
+    const elsewhere: PracticeSettings = { ...DEFAULT_PRACTICE_SETTINGS, tempoBuild: 10 };
+    expect(applyPreset(elsewhere, save(building).saved!).tempoBuild).toBe(5);
+    expect(applyPreset(elsewhere, save({ ...building, tempoBuild: 0 }).saved!).tempoBuild).toBe(0);
+    const older = save(building).saved!;
+    const { build: _build, ...oldRound } = older.round!;
+    expect(applyPreset(elsewhere, { ...older, round: oldRound }).tempoBuild).toBe(10);
+    expect(applyPreset(elsewhere, save({ ...building, setCount: 0 }).saved!).tempoBuild).toBe(10);
+  });
+
+  it('offers "Save goal to …" when the step changes, only for presets that keep one', () => {
+    const { presets } = save(building);
+    expect(presetUpdateOffer(building, presets, null)).toBeNull();
+    expect(presetUpdateOffer({ ...building, tempoBuild: 10 }, presets, null)?.kind).toBe('goal');
+    const { build: _build, ...oldRound } = presets[0].round!;
+    const older = [{ ...presets[0], round: oldRound }];
+    expect(presetUpdateOffer({ ...building, tempoBuild: 10 }, older, null)).toBeNull();
+    expect(presetRoundDiffers({ rest: 60, sets: 4, build: 5 }, 60, 4)).toBe(false);
+  });
+
+  it('round-trips through storage; a broken step loses only itself', () => {
+    const { presets } = save(building);
+    expect(parseStoredCustomPresets(serializeCustomPresets(presets))).toEqual(presets);
+    for (const junk of [7, '5', -5, null])
+      expect(parseStoredPresetRound({ rest: 60, sets: 4, build: junk })).toEqual({
+        rest: 60,
+        sets: 4,
+      });
+    expect(parseStoredPresetRound({ rest: 60, sets: 0, build: 5 })).toEqual({ rest: 60, sets: 0 });
+    expect(parseStoredPresetRound({ rest: 60, sets: 4, build: 10 })).toEqual({
+      rest: 60,
+      sets: 4,
+      build: 10,
+    });
   });
 });

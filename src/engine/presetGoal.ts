@@ -23,6 +23,12 @@
  * rest stays as it is for the next drill that has one. The number of sets is
  * only applied when the kept rest is on (it's hidden otherwise).
  *
+ * A round with an end can build up to tempo (tempoBuild.ts). A preset kept
+ * since the build came along keeps its step with the round, as `build`
+ * ("4 sets of 20, 1:00 rests, +5 BPM each"), 0 for none so a preset without a
+ * build turns it off. Only a round with rests and a number of sets keeps one
+ * (the step means nothing otherwise); older presets leave the step alone.
+ *
  * Pure, no React. Stored data is untrusted: `parseStoredPresetGoal` never
  * throws and returns undefined for anything it can't use.
  */
@@ -30,40 +36,72 @@
 import { SET_REST_OPTIONS, setRestLabel } from './setRest';
 import { SET_COUNT_OPTIONS } from './setRounds';
 import { STREAK_GOAL_OPTIONS, StreakGoal } from './streakGoal';
+import { TEMPO_BUILD_OPTIONS } from './tempoBuild';
 import { TOSS_SET_OPTIONS } from './tossSet';
 
-/** The rest between sets and the number of sets (0 = no end) a preset keeps with its set. */
+/**
+ * The rest between sets and the number of sets (0 = no end) a preset keeps
+ * with its set, and the build-up step (BPM faster each set, 0 = none) when
+ * the round has both; presets kept before the build have no `build`.
+ */
 export interface PresetRound {
   rest: number;
   sets: number;
+  build?: number;
 }
+
+/** True when the round has rests and an end: the only kind that builds up to tempo. */
+const buildsUp = (round: PresetRound) => round.rest > 0 && round.sets > 0;
 
 /**
  * The round a preset saved now keeps with its set, or undefined without a
- * set. The number of sets is 0 when there's no rest (it only counts with one).
+ * set. The number of sets is 0 when there's no rest (it only counts with one),
+ * and the build-up step (`tempoBuild`) is kept only with rests and an end.
  */
 export function presetRoundOf(
   tossSet: number,
   setRest: number,
   setCount: number,
+  tempoBuild = 0,
 ): PresetRound | undefined {
   if (tossSet <= 0) return undefined;
-  return { rest: setRest, sets: setRest > 0 ? setCount : 0 };
+  const round = { rest: setRest, sets: setRest > 0 ? setCount : 0 };
+  return buildsUp(round) ? { ...round, build: tempoBuild } : round;
 }
 
-/** True when a preset keeping `round` (undefined: none kept) would change the current round. */
+/**
+ * True when a preset keeping `round` (undefined: none kept) would change the
+ * current round. The build only counts when the preset keeps one.
+ */
 export function presetRoundDiffers(
   round: PresetRound | undefined,
   setRest: number,
   setCount: number,
+  tempoBuild?: number,
 ): boolean {
   if (!round) return false;
-  return round.rest !== setRest || (round.rest > 0 && round.sets !== setCount);
+  return (
+    round.rest !== setRest ||
+    (round.rest > 0 && round.sets !== setCount) ||
+    (round.build !== undefined && tempoBuild !== undefined && round.build !== tempoBuild)
+  );
 }
 
-/** The settings a kept round sets: the rest, and the number of sets when the rest is on. */
-export function applyPresetRound(round: PresetRound): { setRest: number; setCount?: number } {
-  return round.rest > 0 ? { setRest: round.rest, setCount: round.sets } : { setRest: 0 };
+/**
+ * The settings a kept round sets: the rest, the number of sets when the rest
+ * is on, and the build-up step when the preset keeps one.
+ */
+export function applyPresetRound(round: PresetRound): {
+  setRest: number;
+  setCount?: number;
+  tempoBuild?: number;
+} {
+  if (round.rest <= 0) return { setRest: 0 };
+  return {
+    setRest: round.rest,
+    setCount: round.sets,
+    ...(round.build !== undefined && round.sets > 0 ? { tempoBuild: round.build } : {}),
+  };
 }
 
 /** True when the two goals do the same: "stop" only matters with a goal set. */
@@ -76,11 +114,15 @@ export function presetSetDiffers(set: number | undefined, current: number): bool
   return set !== undefined && set !== current;
 }
 
-/** "set of 20", "sets of 20, 1:00 rests" (no end) or "3 sets of 20, 1:00 rests". */
+/**
+ * "set of 20", "sets of 20, 1:00 rests" (no end), "3 sets of 20, 1:00 rests"
+ * or, building up, "3 sets of 20, 1:00 rests, +5 BPM each".
+ */
 function describeSet(set: number, round?: PresetRound): string {
   if (!round || round.rest <= 0) return `set of ${set}`;
   const sets = round.sets > 0 ? `${round.sets} sets` : 'sets';
-  return `${sets} of ${set}, ${setRestLabel(round.rest)} rests`;
+  const build = buildsUp(round) && (round.build ?? 0) > 0 ? `, +${round.build} BPM each` : '';
+  return `${sets} of ${set}, ${setRestLabel(round.rest)} rests${build}`;
 }
 
 /**
@@ -143,5 +185,10 @@ export function parseStoredPresetRound(raw: unknown): PresetRound | undefined {
   const { rest, sets } = raw as Record<string, unknown>;
   if (typeof rest !== 'number' || !SET_REST_OPTIONS.includes(rest)) return undefined;
   if (typeof sets !== 'number' || !SET_COUNT_OPTIONS.includes(sets)) return undefined;
-  return { rest, sets: rest > 0 ? sets : 0 };
+  const round = { rest, sets: rest > 0 ? sets : 0 };
+  // A broken step only loses itself: the round still loads, leaving the build alone.
+  const { build } = raw as Record<string, unknown>;
+  return buildsUp(round) && typeof build === 'number' && TEMPO_BUILD_OPTIONS.includes(build)
+    ? { ...round, build }
+    : round;
 }

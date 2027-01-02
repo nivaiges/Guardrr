@@ -137,7 +137,8 @@ export function presetById(id: string): PracticePreset | undefined {
  * kept. A preset with a rotation map also turns on "Say calls as: Rotations"
  * with that map, a preset that keeps its sounds sets the clicks and the
  * count-off, and one that keeps its goal sets the streak goal (and the toss
- * set, when it keeps one, with the rest and number of sets kept with it).
+ * set, when it keeps one, with the rest, number of sets and build-up step
+ * kept with it).
  */
 export function applyPreset(settings: PracticeSettings, preset: PracticePreset): PracticeSettings {
   let cue = settings.cue;
