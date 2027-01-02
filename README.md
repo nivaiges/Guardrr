@@ -275,6 +275,10 @@ practice screen is Chromium's fake camera; on the phone it's you.
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![Settings → Goal → Build up to tempo: +5, "Sets at 140, 145, 150 and 155 BPM: the last set is at your tempo."](docs/screenshots/81-tempo-build.png) | ![Practicing set 1 of 4 at "140 → 155 BPM · 16 counts · call on 13", "Toss 2 of 20 · Set 1 of 4"](docs/screenshots/82-tempo-build-practice.png) |
 
+| A preset keeps the build-up                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Presets: "Odd build" selected, "Goal: 4 sets of 20, 1:00 rests, +5 BPM each" under its description](docs/screenshots/83-preset-build.png) |
+
 | Resume after Stop                                                                                                                                                                                      | Resumed, with the time away, in History                                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | ![Stopped: "Stopped after 1 toss (0:05), saved in History. Resume within 2 minutes keeps counting this session; Start begins a new one." with Resume · toss 2](docs/screenshots/77-stopped-resume.png) | ![History card: one session of 2 tosses with "Resumed · 4 s away" under the drill](docs/screenshots/80-history-resumed.png) |

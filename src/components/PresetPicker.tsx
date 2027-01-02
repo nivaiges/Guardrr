@@ -98,11 +98,11 @@ export function PresetPicker({
   const [error, setError] = useState<string | null>(null);
   // "Keep the sounds too" in the save form; off each time the form opens.
   const [keepSounds, setKeepSounds] = useState(false);
-  // "Keep the goal too" (the streak goal and the toss set, with its round), offered once either is in use.
+  // "Keep the goal too" (the streak goal and the toss set, with its round and build-up), offered once either is in use.
   const [keepGoal, setKeepGoal] = useState(false);
   const goal = settings.streakGoal;
   const tossSet = settings.tossSet;
-  const round = presetRoundOf(tossSet, settings.setRest, settings.setCount);
+  const round = presetRoundOf(tossSet, settings.setRest, settings.setCount, settings.tempoBuild);
   const goalOffered = canKeepGoal(goal, customPresets, tossSet);
   const [deleted, setDeleted] = useState<DeletedPreset | null>(null);
   // The custom preset applied (or saved) last, so tweaks can be written back to it.

@@ -1104,6 +1104,17 @@ async function main() {
     await build.page.waitForTimeout(300);
     await shot(build.page, '82-tempo-build-practice');
     await build.page.getByRole('button', { name: 'Stop practice' }).click();
+    // A preset of your own keeps the build-up with its round ("Keep the goal too").
+    await build.page.getByTestId('go-to-settings').click();
+    await build.page.getByTestId('call-shortcut-odd').click();
+    await build.page.getByTestId('preset-save').click();
+    await build.page.getByTestId('preset-name').fill('Odd build');
+    await build.page.getByRole('switch', { name: 'Keep the goal too' }).click();
+    await build.page.getByTestId('preset-save-confirm').click();
+    await build.page.getByTestId('preset-goal').waitFor();
+    await scrollTo(exact(build.page, 'Presets'));
+    await build.page.waitForTimeout(200);
+    await shot(build.page, '83-preset-build');
     await build.context.close();
 
     // History: which sets were finished, and how far an early stop got.

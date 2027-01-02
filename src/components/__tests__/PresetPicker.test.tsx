@@ -114,6 +114,10 @@ function Harness({
         onPress={() => setSettings((s) => ({ ...s, setRest: 0, setCount: 0 }))}
       />
       <Text testID="round">{`rest ${settings.setRest} sets ${settings.setCount}`}</Text>
+      {/* Stand-in for Settings → Goal → Sets → Build up to tempo: +5, or Off. */}
+      <Pressable testID="build-5" onPress={() => setSettings((s) => ({ ...s, tempoBuild: 5 }))} />
+      <Pressable testID="build-off" onPress={() => setSettings((s) => ({ ...s, tempoBuild: 0 }))} />
+      <Text testID="build">{`build ${settings.tempoBuild}`}</Text>
       {/* Stand-in for Settings → Calls → Say calls as / the rotation map. */}
       <NamingProbe
         settings={settings}
@@ -509,6 +513,51 @@ describe('<PresetPicker>', () => {
       expect(screen.getByTestId('round')).toHaveTextContent('rest 0 sets 0');
       await fireEvent.press(chip('Rounds, your preset'));
       expect(screen.getByTestId('round')).toHaveTextContent('rest 60 sets 3');
+    });
+
+    it('keeps the build-up to tempo with the round', async () => {
+      await render(<Harness />);
+      await fireEvent.press(screen.getByTestId('set-20'));
+      await fireEvent.press(screen.getByTestId('round-3'));
+      await fireEvent.press(screen.getByTestId('build-5'));
+      await fireEvent.press(screen.getByTestId('preset-save'));
+      await fireEvent(keepGoal(), 'valueChange', true);
+      expect(
+        screen.getByText(
+          'No streak goal; 3 sets of 20, 1:00 rests, +5 BPM each. Applying the preset sets both.',
+        ),
+      ).toBeOnTheScreen();
+      await fireEvent.changeText(screen.getByTestId('preset-name'), 'Build');
+      await fireEvent.press(screen.getByTestId('preset-save-confirm'));
+      expect(screen.getByTestId('preset-goal')).toHaveTextContent(
+        'Goal: 3 sets of 20, 1:00 rests, +5 BPM each',
+      );
+
+      // Turning the build off is offered as an update; applying the preset brings it back.
+      await fireEvent.press(screen.getByTestId('build-off'));
+      expect(
+        screen.getByRole('button', { name: 'Save the goal to preset Build' }),
+      ).toBeOnTheScreen();
+      await fireEvent.press(chip('Build, your preset'));
+      expect(screen.getByTestId('build')).toHaveTextContent('build 5');
+    });
+
+    it('keeps the build-up when the goal is added to a preset already saved', async () => {
+      await render(<Harness />);
+      await fireEvent.press(screen.getByTestId('preset-save'));
+      await fireEvent.changeText(screen.getByTestId('preset-name'), 'Plain');
+      await fireEvent.press(screen.getByTestId('preset-save-confirm'));
+      await fireEvent.press(screen.getByTestId('set-20'));
+      await fireEvent.press(screen.getByTestId('round-3'));
+      await fireEvent.press(screen.getByTestId('build-5'));
+      await fireEvent.press(
+        screen.getByRole('button', {
+          name: 'Keep goal: 3 sets of 20, 1:00 rests, +5 BPM each, with preset Plain',
+        }),
+      );
+      expect(screen.getByTestId('preset-goal')).toHaveTextContent(
+        'Goal: 3 sets of 20, 1:00 rests, +5 BPM each',
+      );
     });
   });
 });

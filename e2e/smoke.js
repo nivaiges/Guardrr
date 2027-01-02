@@ -1658,6 +1658,24 @@ async function main() {
         /150 BPM/.test(builtRow ?? ''),
       JSON.stringify({ buildNote, buildTitle, builtRow }),
     );
+    // A preset kept with its goal keeps the build-up too: turn it off, apply, back to +5.
+    await setPage.getByTestId('preset-save').click();
+    await setPage.getByTestId('preset-name').fill('Build');
+    await setPage.getByRole('switch', { name: 'Keep the goal too' }).click();
+    await setPage.getByTestId('preset-save-confirm').click();
+    const keptBuild = await setPage.getByTestId('preset-goal').textContent();
+    const buildRadio = (name) => setPage.getByRole('radio', { name, exact: false });
+    await buildRadio('Off, every set at the same tempo').click();
+    const buildOffer = await setPage.getByTestId('preset-update').textContent();
+    await setPage.getByRole('radio', { name: 'Quick 8', exact: true }).click();
+    await setPage.getByRole('radio', { name: 'Build, your preset', exact: true }).click();
+    check(
+      'a preset keeps the build-up to tempo with its round and sets it again',
+      /2 sets of 10, 0:30 rests, \+5 BPM each$/.test(keptBuild ?? '') &&
+        buildOffer === 'Save goal to “Build”' &&
+        (await buildRadio('5 BPM faster each set').getAttribute('aria-checked')) === 'true',
+      JSON.stringify({ keptBuild, buildOffer }),
+    );
     await setCtx.close();
 
     // 5d'''. "Call the ones I drop more often": a drop marked while practicing
